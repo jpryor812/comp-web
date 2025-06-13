@@ -18,6 +18,7 @@ const navLinks = [
   { name: 'Compete', href: '/compete', icon: Trophy },
   { name: 'Challenges', href: '/challenges', icon: Target },
   { name: 'Jobs', href: '/careers', icon: Briefcase },
+  { name: 'Post a Job', href: '/employer', icon: Briefcase },
   { name: 'Profile', href: '/profile', icon: User },
   { name: 'Messages', href: '/messages', icon: MessageCircle },
 ];

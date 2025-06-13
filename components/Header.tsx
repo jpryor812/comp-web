@@ -6,6 +6,7 @@ export default function Header() {
   const username = 'Jane Doe';
   const profilePic = '/profile_picture.jpg'; // Use a placeholder image in your public folder
   const userTitle = 'Senior Analyst';
+  const userLevel = 8;
   const badgeCounts = {
     bronze: { count: 3, total: 12 },
     silver: { count: 2, total: 9 },
@@ -88,9 +89,14 @@ export default function Header() {
             </div>
           </div>
         </div>
-        {/* Username and Title */}
-        <div className="flex flex-col items-end mr-2">
-          <span className="font-semibold text-gray-800 text-base">{username}</span>
+        {/* Username and Title with Level Banner */}
+        <div className="flex flex-col items-end mr-2 relative">
+          <span className="font-semibold text-gray-800 text-base flex items-center">
+            {username}
+            <span className="ml-2 px-2 py-0.5 bg-purple-600 text-white text-xs font-bold rounded-full shadow-sm absolute -top-3 right-0 translate-x-1/2">
+              Lv.{userLevel}
+            </span>
+          </span>
           <span className="text-xs text-gray-500 italic mt-0.5">"{userTitle}"</span>
         </div>
         {/* Profile Pic */}
