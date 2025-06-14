@@ -24,3 +24,35 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Ensure Quill lists display bullets and numbers */
+.ql-editor ul {
+  list-style-type: disc !important;
+  margin-left: 1.5em;
+  line-height: 1.5;
+  color: #000;
+}
+.ql-editor ol {
+  list-style-type: decimal !important;
+  margin-left: 1.5em;
+  color: #000;
+  line-height: 1.5;
+}
+.ql-editor li {
+  display: list-item;
+  color: #000;
+  line-height: 1.5;
+}
+.ql-editor {
+  caret-color: #000 !important; /* Black cursor */
+}
+.ql-editor a {
+  color: #2563eb !important; /* Tailwind blue-600, or use your preferred color */
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.ql-editor a:hover {
+  color: #1d4ed8 !important; /* Tailwind blue-700 for hover */
+}
