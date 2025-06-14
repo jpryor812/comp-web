@@ -55,18 +55,17 @@ export default function Header() {
         <div className="flex flex-col w-72">
           <span className="text-sm font-semibold text-gray-700 mb-1">Active competitions: {competitions.length}</span>
           <div className="flex flex-col gap-1 mt-1">
-            {competitions.map((comp) => (
-              <div key={comp.name} className="flex items-center justify-between text-xs text-gray-700">
-                <span className="truncate max-w-[140px]">{comp.name}:</span>
-                <span className="ml-2 font-semibold">{comp.progress}/{comp.total}</span>
-                <div className="flex-1 mx-2 h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-purple-500 rounded-full transition-all"
-                    style={{ width: `${(comp.progress / comp.total) * 100}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+            {/* Example hardcoded percentiles for each competition, with progress/total */}
+            <div className="flex items-center justify-between text-xs text-gray-700">
+              <span className="truncate max-w-[140px]">PPS Investment League:</span>
+              <span className="ml-2 font-semibold">72/300</span>
+              <span className="ml-2 font-semibold text-purple-600">73rd percentile</span>
+            </div>
+            <div className="flex items-center justify-between text-xs text-gray-700">
+              <span className="truncate max-w-[140px]">Jane Street Options Trading:</span>
+              <span className="ml-2 font-semibold">32/400</span>
+              <span className="ml-2 font-semibold text-purple-600">92nd percentile</span>
+            </div>
           </div>
         </div>
       </div>

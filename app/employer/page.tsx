@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { Plus, ChevronDown } from "lucide-react";
-import { fetchChallengeOptions } from "@/utils/supabase"; // adjust path as needed
+import { fetchChallengeOptions, fetchEducationModules, fetchCompetitionOptions } from "@/utils/supabase"; // adjust path as needed
 import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
 import '@/app/globals.css';
@@ -21,19 +21,33 @@ export default function PostJobPage() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [jobDescription, setJobDescription] = useState("");
   const [investmentThesisRequirement, setInvestmentThesisRequirement] = useState<boolean | null>(null);
+  const [educationModules, setEducationModules] = useState<{ id: string, label: string }[]>([]);
+const [selectedModules, setSelectedModules] = useState<string[]>([]);
+const [educationDropdownOpen, setEducationDropdownOpen] = useState(false);
+const educationDropdownRef = useRef<HTMLDivElement>(null);
 
   // Add new state variables for each dropdown
   const [challengesDropdownOpen, setChallengesDropdownOpen] = useState(false);
   const [investmentDropdownOpen, setInvestmentDropdownOpen] = useState(false);
   const [competitionDropdownOpen, setCompetitionDropdownOpen] = useState(false);
-
+  const [competitionOptions, setCompetitionOptions] = useState<{ id: string, label: string }[]>([]);
+  const [selectedCompetitions, setSelectedCompetitions] = useState<string[]>([]);
   // Update dropdown refs if needed (optional, for outside click handling)
   const challengesDropdownRef = useRef<HTMLDivElement>(null);
   const investmentDropdownRef = useRef<HTMLDivElement>(null);
   const competitionDropdownRef = useRef<HTMLDivElement>(null);
 
+  // Add state for competition rankings
+  const competitionRankingOptions = [
+    { id: 'top_50', label: 'Top 50%' },
+    { id: 'top_25', label: 'Top 25%' },
+    { id: 'top_10', label: 'Top 10%' },
+  ];
+  const [selectedCompetitionRanking, setSelectedCompetitionRanking] = useState<string | null>(null);
+
   useEffect(() => {
     console.log("useEffect running");
+    // Fetch challenge options
     fetchChallengeOptions().then((options) => {
       console.log("Challenge options fetched:", options);
       setChallengeOptions(options);
@@ -41,6 +55,21 @@ export default function PostJobPage() {
     }).catch((err) => {
       console.error("Error fetching challenge options:", err);
       setLoading(false);
+    });
+
+    // Fetch education modules
+    fetchEducationModules().then((modules) => {
+      console.log("Education modules fetched:", modules);
+      setEducationModules(modules);
+    }).catch((err) => {
+      console.error("Error fetching education modules:", err);
+    });
+
+    // Fetch competition options
+    fetchCompetitionOptions().then((options) => {
+      setCompetitionOptions(options);
+    }).catch((err) => {
+      console.error("Error fetching competition options:", err);
     });
   }, []);
 
@@ -62,6 +91,11 @@ export default function PostJobPage() {
       ) {
         setCompetitionDropdownOpen(false);
       }
+      if (
+        educationDropdownRef.current && !educationDropdownRef.current.contains(event.target as Node)
+      ) {
+        setEducationDropdownOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -69,6 +103,19 @@ export default function PostJobPage() {
 
   console.log('URL', process.env.NEXT_PUBLIC_SUPABASE_URL)
 console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
+
+  // Calculate eligible users
+  const totalUsers = 10000;
+  const numEducation = selectedModules.length;
+  const numChallenges = selectedChallenges.length;
+  let competitionSubtract = 0;
+  if (selectedCompetitionRanking === 'top_50') competitionSubtract = 2832;
+  else if (selectedCompetitionRanking === 'top_25') competitionSubtract = 3721;
+  else if (selectedCompetitionRanking === 'top_10') competitionSubtract = 4783;
+  const eligibleUsers = Math.max(
+    totalUsers - (numEducation * 1000) - (numChallenges * 2000) - competitionSubtract,
+    0
+  );
 
   return (
     <div className="min-h-screen flex flex-col items-center py-10">
@@ -92,26 +139,92 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
 
         {/* Platform Requirements */}
         <div className="bg-white rounded-2xl p-6 shadow-sm mb-2">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-2">
             <h2 className="text-lg font-semibold text-gray-900">Platform Requirements</h2>
             <button
-              className="px-4 py-2 rounded-xl bg-purple-500 text-white font-medium shadow-sm hover:bg-purple-600 text-base"
+              className="px-2 py-2 rounded-xl bg-purple-500 text-white font-semibold shadow-sm hover:bg-purple-600 text-xs"
               // onClick={() => ...} // Add AI autofill logic later
             >
               Autofill with AI
             </button>
           </div>
           <p className="text-xs text-gray-500 mb-4">
-            Select requirements yourself or get suggested recommendations based on your job description.
+            Select requirements yourself or get AI-suggested recommendations based on your job description.
           </p>
           <div className="space-y-6">
             <div>
               <div className="font-medium text-gray-800 mb-1">Education Modules</div>
               <div className="text-sm text-gray-500 mb-2">Required completed learning modules</div>
-              <button className="w-full flex items-center justify-between rounded-xl bg-gray-50 border border-gray-200 px-4 py-3 text-base text-gray-500 font-medium hover:bg-purple-50">
-                Add education requirement
-                <ChevronDown className="h-5 w-5" />
-              </button>
+              <div className="relative" ref={educationDropdownRef}>
+                <button
+                  type="button"
+                  className="w-full flex items-center justify-between rounded-xl bg-gray-50 border border-gray-200 px-4 py-3 text-base text-gray-500 font-medium hover:bg-purple-50"
+                  onClick={() => setEducationDropdownOpen((open) => !open)}
+                >
+                  Add education requirement
+                  <ChevronDown className="h-5 w-5 ml-2" />
+                </button>
+                {educationDropdownOpen && (
+                  <div className="absolute z-10 mt-2 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-auto">
+                    {educationModules.map((module, idx) => {
+                      const isSelected = selectedModules.includes(module.id);
+                      const isLast = idx === educationModules.length - 1;
+                      return (
+                        <div
+                          key={module.id}
+                          className={`group flex items-center justify-between w-full px-4 py-2 hover:bg-purple-50 ${
+                            isSelected ? "bg-purple-100 font-semibold" : ""
+                          } ${!isLast ? 'border-b border-gray-200' : ''}`}
+                        >
+                          <button
+                            className="text-left text-gray-500 flex-1"
+                            onClick={() => {
+                              if (isSelected) {
+                                setSelectedModules(selectedModules.filter(id => id !== module.id));
+                              } else {
+                                setSelectedModules([...selectedModules, module.id]);
+                              }
+                              setEducationDropdownOpen(false);
+                            }}
+                          >
+                            {module.label}
+                          </button>
+                          <button
+                            className="ml-2 px-3 py-1 bg-purple-500 text-white rounded-lg font-medium shadow-sm hover:bg-purple-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                            tabIndex={-1}
+                          >
+                            Preview
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              
+              {/* Selected education modules stack */}
+              {selectedModules.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {selectedModules.map(id => {
+                    const label = educationModules.find(mod => mod.id === id)?.label || id;
+                    return (
+                      <span
+                        key={id}
+                        className="flex items-center bg-purple-100 text-purple-800 rounded-lg px-3 py-1 text-sm font-medium"
+                      >
+                        {label}
+                        <button
+                          className="ml-2 text-purple-500 hover:text-purple-700 focus:outline-none"
+                          onClick={() => setSelectedModules(selectedModules.filter(mid => mid !== id))}
+                          aria-label={`Remove ${label}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <div>
               <div className="font-medium text-gray-800 mb-1">Completed Challenges</div>
@@ -127,14 +240,15 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
                 </button>
                 {challengesDropdownOpen && (
                   <div className="absolute z-10 mt-2 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-auto">
-                    {challengeOptions.map(opt => {
+                    {challengeOptions.map((opt, idx) => {
                       const isSelected = selectedChallenges.includes(opt.id);
+                      const isLast = idx === challengeOptions.length - 1;
                       return (
                         <div
                           key={opt.id}
                           className={`group flex items-center justify-between w-full px-4 py-2 hover:bg-purple-50 ${
                             isSelected ? "bg-purple-100 font-semibold" : ""
-                          }`}
+                          } ${!isLast ? 'border-b border-gray-200' : ''}`}
                         >
                           <button
                             className="text-left text-gray-500 flex-1"
@@ -151,7 +265,6 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
                           </button>
                           <button
                             className="ml-2 px-3 py-1 bg-purple-500 text-white rounded-lg font-medium shadow-sm hover:bg-purple-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                            // onClick={() => ...} // Add preview logic later
                             tabIndex={-1}
                           >
                             Preview
@@ -200,10 +313,48 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
                 </button>
                 {competitionDropdownOpen && (
                   <div className="absolute z-10 mt-2 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-auto">
-                    {/* ...competition options... */}
+                    {competitionRankingOptions.map((opt, idx) => {
+                      const isSelected = selectedCompetitionRanking === opt.id;
+                      const isLast = idx === competitionRankingOptions.length - 1;
+                      return (
+                        <div
+                          key={opt.id}
+                          className={`group flex items-center justify-between w-full px-4 py-2 hover:bg-purple-50 ${
+                            isSelected ? "bg-purple-100 font-semibold" : ""
+                          } ${!isLast ? 'border-b border-gray-200' : ''}`}
+                        >
+                          <button
+                            className="text-left text-gray-500 flex-1"
+                            onClick={() => {
+                              setSelectedCompetitionRanking(opt.id);
+                              setCompetitionDropdownOpen(false);
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
+              {/* Selected competition ranking tag */}
+              {selectedCompetitionRanking && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <span
+                    className="flex items-center bg-purple-100 text-purple-800 rounded-lg px-3 py-1 text-sm font-medium"
+                  >
+                    {competitionRankingOptions.find(opt => opt.id === selectedCompetitionRanking)?.label || selectedCompetitionRanking}
+                    <button
+                      className="ml-2 text-purple-500 hover:text-purple-700 focus:outline-none"
+                      onClick={() => setSelectedCompetitionRanking(null)}
+                      aria-label="Remove competition ranking"
+                    >
+                      ×
+                    </button>
+                  </span>
+                </div>
+              )}
             </div>
             <div>
               <div className="font-medium text-gray-800 mb-1">Investment Thesis Requirement</div>
@@ -262,6 +413,16 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
                 )}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Show eligible users section under investment thesis requirement */}
+        <div className="bg-white rounded-2xl p-4 shadow-sm mb-2">
+          <span className="text-base font-semibold text-gray-800">
+            {eligibleUsers.toLocaleString()}/10,000 users meet your requirements
+          </span>
+          <div className="text-[11px] text-gray-500 mt-1">
+            If this is too low, maybe expand the parameters. We also send each job posting to all users as a signal to complete certain tasks to become eligible for the job, so expect this number to increase quickly!
           </div>
         </div>
 

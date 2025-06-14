@@ -25,4 +25,42 @@ export async function fetchChallengeOptions() {
       label: `${row.challenges.name} (${row.difficulty})`,
     }));
   }
+
+  export async function fetchEducationModules() {
+    console.log('fetchEducationModules called');
+    
+    const { data, error } = await supabase
+      .from('education_chapters')
+      .select('id, title, order_index')
+      .order('order_index', { ascending: true });
+    
+    console.log('Supabase education data:', data, 'error:', error);
+    
+    if (error) {
+      console.error(error);
+      return [];
+    }
+    
+    return data.map((chapter) => ({
+      id: chapter.id,
+      label: `Chapter #${chapter.order_index}: ${chapter.title}`
+    }));
+  }
+
+  export async function fetchCompetitionOptions() {
+    console.log('fetchCompetitionOptions called');
+    const { data, error } = await supabase
+      .from('competitions')
+      .select('id, title')
+      .order('date_start', { ascending: true });
+    console.log('Supabase competitions data:', data, 'error:', error);
+    if (error) {
+      console.error(error);
+      return [];
+    }
+    return data.map((row) => ({
+      id: row.id,
+      label: row.title,
+    }));
+  }
   
