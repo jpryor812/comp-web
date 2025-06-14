@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Plus, ChevronDown } from "lucide-react";
 import { fetchChallengeOptions } from "@/utils/supabase"; // adjust path as needed
 
@@ -12,6 +12,8 @@ export default function PostJobPage() {
   const [challengeOptions, setChallengeOptions] = useState<{ id: string, label: string }[]>([]);
   const [selectedChallenges, setSelectedChallenges] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     console.log("useEffect running");
@@ -24,6 +26,20 @@ export default function PostJobPage() {
       setLoading(false);
     });
   }, []);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  console.log('URL', process.env.NEXT_PUBLIC_SUPABASE_URL)
+console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
 
   return (
     <div className="min-h-screen flex flex-col items-center py-10">
@@ -80,34 +96,76 @@ export default function PostJobPage() {
             <div>
               <div className="font-medium text-gray-800 mb-1">Completed Challenges</div>
               <div className="text-sm text-gray-500 mb-2">Required skill challenges</div>
-              <div className="relative">
-                <select
-                  multiple
-                  className="w-full rounded-xl bg-gray-50 border border-gray-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-purple-400 text-gray-700"
-                  value={selectedChallenges}
-                  onChange={e => {
-                    const options = Array.from(e.target.selectedOptions).map(opt => opt.value);
-                    setSelectedChallenges(options);
-                  }}
-                  style={{ minHeight: 120 }}
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  type="button"
+                  className="w-full flex items-center justify-between rounded-xl bg-gray-50 border border-gray-200 px-4 py-3 text-base text-gray-500 font-medium hover:bg-purple-50"
+                  onClick={() => setDropdownOpen((open) => !open)}
                 >
-                  {challengeOptions.map(opt => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                {/* Preview Button */}
-                <div className="flex justify-end mt-2">
-                  <button
-                    className="px-4 py-2 bg-purple-500 text-white rounded-lg font-medium shadow-sm hover:bg-purple-600"
-                    // onClick={() => ...} // Add preview logic later
-                  >
-                    Preview
-                  </button>
-                </div>
+                  Add challenge requirement
+                  <ChevronDown className="h-5 w-5 ml-2" />
+                </button>
+                {dropdownOpen && (
+                  <div className="absolute z-10 mt-2 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-auto">
+                    {challengeOptions.map(opt => {
+                      const isSelected = selectedChallenges.includes(opt.id);
+                      return (
+                        <div
+                          key={opt.id}
+                          className={`group flex items-center justify-between w-full px-4 py-2 hover:bg-purple-50 ${
+                            isSelected ? "bg-purple-100 font-semibold" : ""
+                          }`}
+                        >
+                          <button
+                            className="text-left text-gray-500 flex-1"
+                            onClick={() => {
+                              if (isSelected) {
+                                setSelectedChallenges(selectedChallenges.filter(id => id !== opt.id));
+                              } else {
+                                setSelectedChallenges([...selectedChallenges, opt.id]);
+                              }
+                              setDropdownOpen(false);
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                          <button
+                            className="ml-2 px-3 py-1 bg-purple-500 text-white rounded-lg font-medium shadow-sm hover:bg-purple-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                            // onClick={() => ...} // Add preview logic later
+                            tabIndex={-1}
+                          >
+                            Preview
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
+            {/* Selected challenges stack */}
+            {selectedChallenges.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {selectedChallenges.map(id => {
+                  const label = challengeOptions.find(opt => opt.id === id)?.label || id;
+                  return (
+                    <span
+                      key={id}
+                      className="flex items-center bg-purple-100 text-purple-800 rounded-lg px-3 py-1 text-sm font-medium"
+                    >
+                      {label}
+                      <button
+                        className="ml-2 text-purple-500 hover:text-purple-700 focus:outline-none"
+                        onClick={() => setSelectedChallenges(selectedChallenges.filter(cid => cid !== id))}
+                        aria-label={`Remove ${label}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
             <div>
               <div className="font-medium text-gray-800 mb-1">Competition Performance</div>
               <div className="text-sm text-gray-500 mb-2">Required competition rankings</div>
