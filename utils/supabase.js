@@ -63,4 +63,46 @@ export async function fetchChallengeOptions() {
       label: row.title,
     }));
   }
+
+  export async function saveJobDescription(jobDescription) {
+    const { data, error } = await supabase
+      .from('job_postings')
+      .insert([{ description: jobDescription, created_at: new Date().toISOString() }])
+      .select();
+    
+    if (error) {
+      console.error('Error saving job description:', error);
+      return null;
+    }
+    
+    return data[0];
+  }
+
+  export async function fetchEducationModulesWithDescriptions() {
+    const { data, error } = await supabase
+      .from('education_chapters')
+      .select('id, title, order_index, ai_description')
+      .order('order_index', { ascending: true });
+    
+    if (error) {
+      console.error(error);
+      return [];
+    }
+    
+    return data;
+  }
+
+  export async function fetchChallengesWithDescriptions() {
+    const { data, error } = await supabase
+      .from('challenge_levels')
+      .select('id, difficulty, challenge_id, ai_description, challenges(name, description)')
+      .order('name', { foreignTable: 'challenges', ascending: true });
+    
+    if (error) {
+      console.error(error);
+      return [];
+    }
+    
+    return data;
+  }
   

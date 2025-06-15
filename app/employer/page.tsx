@@ -1,10 +1,11 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { Plus, ChevronDown } from "lucide-react";
-import { fetchChallengeOptions, fetchEducationModules, fetchCompetitionOptions } from "@/utils/supabase"; // adjust path as needed
+import { Plus, ChevronDown, Save, MessageSquare } from "lucide-react";
+import { fetchChallengeOptions, fetchEducationModules, fetchCompetitionOptions, saveJobDescription } from "@/utils/supabase"; // adjust path as needed
 import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
 import '@/app/globals.css';
+import AISuggestionsChat from "@/components/AISuggestionsChat";
 
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
@@ -22,9 +23,9 @@ export default function PostJobPage() {
   const [jobDescription, setJobDescription] = useState("");
   const [investmentThesisRequirement, setInvestmentThesisRequirement] = useState<boolean | null>(null);
   const [educationModules, setEducationModules] = useState<{ id: string, label: string }[]>([]);
-const [selectedModules, setSelectedModules] = useState<string[]>([]);
-const [educationDropdownOpen, setEducationDropdownOpen] = useState(false);
-const educationDropdownRef = useRef<HTMLDivElement>(null);
+  const [selectedModules, setSelectedModules] = useState<string[]>([]);
+  const [educationDropdownOpen, setEducationDropdownOpen] = useState(false);
+  const educationDropdownRef = useRef<HTMLDivElement>(null);
 
   // Add new state variables for each dropdown
   const [challengesDropdownOpen, setChallengesDropdownOpen] = useState(false);
@@ -44,6 +45,14 @@ const educationDropdownRef = useRef<HTMLDivElement>(null);
     { id: 'top_10', label: 'Top 10%' },
   ];
   const [selectedCompetitionRanking, setSelectedCompetitionRanking] = useState<string | null>(null);
+  
+  // Add state for AI processing
+  const [isSaving, setIsSaving] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  
+  // Add state for AI chat window
+  const [isAIChatOpen, setIsAIChatOpen] = useState(false);
 
   useEffect(() => {
     console.log("useEffect running");
@@ -102,7 +111,7 @@ const educationDropdownRef = useRef<HTMLDivElement>(null);
   }, []);
 
   console.log('URL', process.env.NEXT_PUBLIC_SUPABASE_URL)
-console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
+  console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
 
   // Calculate eligible users
   const totalUsers = 10000;
@@ -117,6 +126,61 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
     0
   );
 
+  // Handle saving job description to Supabase
+  const handleSaveJobDescription = async () => {
+    if (!jobDescription || jobDescription.trim() === '') {
+      alert('Please enter a job description first');
+      return;
+    }
+    
+    setIsSaving(true);
+    try {
+      const savedJob = await saveJobDescription(jobDescription);
+      if (savedJob) {
+        setJobId(savedJob.id);
+        alert('Job description saved successfully!');
+      } else {
+        alert('Failed to save job description');
+      }
+    } catch (error) {
+      console.error('Error saving job description:', error);
+      alert('An error occurred while saving the job description');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Handle AI suggestions - now opens the chat window
+  const handleAiSuggestions = () => {
+    if (!jobDescription || jobDescription.trim() === '') {
+      alert('Please enter a job description first');
+      return;
+    }
+    
+    setIsProcessing(true);
+    setIsAIChatOpen(true);
+  };
+  
+  // Handle selecting a module from AI suggestions
+  const handleSelectModule = (id: string) => {
+    if (!selectedModules.includes(id)) {
+      setSelectedModules([...selectedModules, id]);
+    }
+  };
+  
+  // Handle selecting a challenge from AI suggestions
+  const handleSelectChallenge = (id: string) => {
+    if (!selectedChallenges.includes(id)) {
+      setSelectedChallenges([...selectedChallenges, id]);
+    }
+  };
+  
+  // Handle closing the AI chat window
+  const handleCloseAIChat = () => {
+    setIsAIChatOpen(false);
+    setIsProcessing(false);
+  };
+
   return (
     <div className="min-h-screen flex flex-col items-center py-10">
       <div className="w-full max-w-2xl space-y-8">
@@ -126,7 +190,17 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
         </div>
         {/* Job Details */}
         <div className="bg-white rounded-2xl p-6 shadow-sm mb-2">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Job Details</h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-900">Job Details</h2>
+            <button
+              className={`px-3 py-2 rounded-xl bg-blue-500 text-white font-semibold shadow-sm hover:bg-blue-600 text-xs flex items-center ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
+              onClick={handleSaveJobDescription}
+              disabled={isSaving}
+            >
+              <Save className="h-4 w-4 mr-1" />
+              {isSaving ? 'Saving...' : 'Save Description'}
+            </button>
+          </div>
           <p className="text-sm text-gray-500 mb-4">Paste your job description here.</p>
           <ReactQuill
             theme="snow"
@@ -142,10 +216,12 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-lg font-semibold text-gray-900">Platform Requirements</h2>
             <button
-              className="px-2 py-2 rounded-xl bg-purple-500 text-white font-semibold shadow-sm hover:bg-purple-600 text-xs"
-              // onClick={() => ...} // Add AI autofill logic later
+              className={`px-3 py-2 rounded-xl bg-purple-500 text-white font-semibold shadow-sm hover:bg-purple-600 text-xs flex items-center ${isProcessing ? 'opacity-70 cursor-not-allowed' : ''}`}
+              onClick={handleAiSuggestions}
+              disabled={isProcessing}
             >
-              Autofill with AI
+              <MessageSquare className="h-4 w-4 mr-1" />
+              {isProcessing ? 'Processing...' : 'Get AI Suggestions'}
             </button>
           </div>
           <p className="text-xs text-gray-500 mb-4">
@@ -432,6 +508,20 @@ console.log('KEY', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.slice(0,8)+'...')
           <button className="flex-1 py-3 rounded-xl bg-white border border-gray-200 text-gray-700 font-semibold text-lg shadow-sm">Save as Draft</button>
         </div>
       </div>
+      
+      {/* AI Suggestions Chat Component */}
+      <AISuggestionsChat
+        isOpen={isAIChatOpen}
+        onClose={handleCloseAIChat}
+        isProcessing={isProcessing}
+        jobDescription={jobDescription}
+        educationModules={educationModules}
+        challengeOptions={challengeOptions}
+        onSelectModule={handleSelectModule}
+        onSelectChallenge={handleSelectChallenge}
+        onSelectInvestmentThesis={setInvestmentThesisRequirement}
+        onSelectCompetitionRanking={setSelectedCompetitionRanking}
+      />
     </div>
   );
 } 
