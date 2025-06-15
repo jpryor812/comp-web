@@ -38,6 +38,7 @@ export default function AISuggestionsChat({
   const [suggestedInvestmentThesis, setSuggestedInvestmentThesis] = useState<boolean | null>(null);
   const [suggestedCompetitionRanking, setSuggestedCompetitionRanking] = useState<string | null>(null);
   const [aiMessage, setAiMessage] = useState<string>('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen && jobDescription && !isProcessing) {
@@ -46,8 +47,9 @@ export default function AISuggestionsChat({
   }, [isOpen, jobDescription, isProcessing]);
 
   const fetchAISuggestions = async () => {
+    setLoading(true);
     try {
-      const response = await fetch('/api/ai-suggestions', {
+      const response = await fetch('/api/ai-job-description-suggestions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -103,6 +105,8 @@ export default function AISuggestionsChat({
     } catch (error) {
       console.error('Error getting AI suggestions:', error);
       setAiMessage('Sorry, I had trouble analyzing the job description. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -127,7 +131,7 @@ export default function AISuggestionsChat({
 
       {/* Content */}
       <div className="flex-1 overflow-auto p-4">
-        {isProcessing ? (
+        {loading ? (
           <div className="flex flex-col items-center justify-center h-full">
             <div className="animate-pulse flex space-x-2 mb-3">
               <div className="h-2 w-2 bg-purple-500 rounded-full"></div>

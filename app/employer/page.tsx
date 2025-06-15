@@ -11,6 +11,8 @@ const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
 export default function PostJobPage() {
   console.log("Employer page loaded"); // Top-level log
+  // Log OpenAI API key (first 8 chars) for debugging
+  console.log('OpenAI API key (first 8):', process.env.OPENAI_API_KEY?.slice(0, 8));
 
   const [customReq, setCustomReq] = useState("");
   const [customReqs, setCustomReqs] = useState<string[]>([]);

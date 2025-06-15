@@ -86,7 +86,7 @@ export default function EducationPage() {
             {filteredModules.map(module => (
               <EducationModuleCard 
                 key={module.id} 
-                module={module}
+                module={module as any}
                 isExpanded={expandedModules.includes(module.id)}
                 toggleExpansion={toggleModuleExpansion}
               />

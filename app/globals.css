@@ -45,6 +45,7 @@ body {
 }
 .ql-editor {
   caret-color: #000 !important; /* Black cursor */
+  color: #000 !important;
 }
 .ql-editor a {
   color: #2563eb !important; /* Tailwind blue-600, or use your preferred color */

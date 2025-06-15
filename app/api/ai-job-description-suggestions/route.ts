@@ -8,11 +8,16 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+console.log('[AI API] ENV KEY:', process.env.OPENAI_API_KEY?.slice(0, 8));
+
 export async function POST(req: NextRequest) {
   try {
+    console.log('[AI API] Received POST request');
     const { jobDescription } = await req.json();
+    console.log('[AI API] jobDescription:', jobDescription);
     
     if (!jobDescription || typeof jobDescription !== 'string' || jobDescription.trim() === '') {
+      console.log('[AI API] Missing or invalid jobDescription');
       return NextResponse.json(
         { error: 'Job description is required' },
         { status: 400 }
@@ -24,6 +29,8 @@ export async function POST(req: NextRequest) {
       fetchEducationModulesWithDescriptions(),
       fetchChallengesWithDescriptions(),
     ]);
+    console.log('[AI API] Fetched educationModules:', educationModules.length);
+    console.log('[AI API] Fetched challenges:', challenges.length);
 
     // Format the data for OpenAI
     const educationModulesFormatted = educationModules.map(module => ({
@@ -65,6 +72,7 @@ export async function POST(req: NextRequest) {
     }
     `;
 
+    console.log('[AI API] Sending prompt to OpenAI...');
     // Call OpenAI API
     const response = await openai.chat.completions.create({
       model: "gpt-4o-mini",
@@ -74,15 +82,26 @@ export async function POST(req: NextRequest) {
       ],
       response_format: { type: "json_object" }
     });
+    console.log('[AI API] OpenAI response:', response);
 
     // Parse the response
-    const aiSuggestions = JSON.parse(response.choices[0].message.content || '{}');
+    let aiSuggestions = {};
+    try {
+      aiSuggestions = JSON.parse(response.choices[0].message.content || '{}');
+      console.log('[AI API] Parsed AI suggestions:', aiSuggestions);
+    } catch (parseError) {
+      console.error('[AI API] Error parsing OpenAI response:', parseError, response.choices[0].message.content);
+      return NextResponse.json(
+        { error: 'Failed to parse AI suggestions', raw: response.choices[0].message.content },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json(aiSuggestions);
   } catch (error) {
-    console.error('Error in AI suggestions API:', error);
+    console.error('[AI API] Error in AI suggestions API:', error);
     return NextResponse.json(
-      { error: 'Failed to process AI suggestions' },
+      { error: 'Failed to process AI suggestions', details: (error as any)?.message },
       { status: 500 }
     );
   }
