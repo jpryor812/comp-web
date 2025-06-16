@@ -1,4 +1,3 @@
-// app/api/ai-suggestions/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 import { fetchEducationModulesWithDescriptions, fetchChallengesWithDescriptions } from '@/utils/supabase';
@@ -59,6 +58,9 @@ export async function POST(req: NextRequest) {
     ${challengesFormatted.map(c => `ID: ${c.id} - ${c.title}\nDescription: ${c.description}`).join('\n\n')}
     
     Based on the job description, identify which education modules and challenges would be most relevant for this job.
+    
+    IMPORTANT: You must suggest at least 1-3 education modules AND at least 1-3 challenges that are most relevant to the job description.
+    
     Return your response as JSON in the following format:
     {
       "educationModules": [
@@ -67,15 +69,14 @@ export async function POST(req: NextRequest) {
       "challenges": [
         { "id": "challenge_id", "reason": "Brief explanation of why this challenge is relevant" }
       ],
-      "investmentThesisRequired": true/false,
-      "competitionRanking": "top_50"/"top_25"/"top_10"/null
+      "message": "Brief overall explanation of your recommendations"
     }
-    `;
+  `;
 
     console.log('[AI API] Sending prompt to OpenAI...');
     // Call OpenAI API
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-3.5-turbo",
       messages: [
         { role: "system", content: "You are a helpful assistant that analyzes job descriptions and suggests relevant educational requirements." },
         { role: "user", content: prompt }

@@ -57,3 +57,7 @@ body {
 .ql-editor a:hover {
   color: #1d4ed8 !important; /* Tailwind blue-700 for hover */
 }
+.my-black-input {
+  color: #000 !important;
+  caret-color: #000 !important;
+}

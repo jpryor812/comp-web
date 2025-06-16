@@ -47,8 +47,10 @@ export default function AISuggestionsChat({
   }, [isOpen, jobDescription, isProcessing]);
 
   const fetchAISuggestions = async () => {
+    console.log('Starting fetchAISuggestions');
     setLoading(true);
     try {
+      console.log('Sending request to API with job description:', jobDescription.substring(0, 100) + '...');
       const response = await fetch('/api/ai-job-description-suggestions', {
         method: 'POST',
         headers: {
@@ -57,23 +59,34 @@ export default function AISuggestionsChat({
         body: JSON.stringify({ jobDescription }),
       });
       
+      console.log('Response status:', response.status);
+      
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Error response:', errorText);
         throw new Error(`Error: ${response.status}`);
       }
       
       const suggestions = await response.json();
+      console.log('Received suggestions:', JSON.stringify(suggestions));
       
       // Process education module suggestions
+      console.log('Processing education modules');
       if (suggestions.educationModules && Array.isArray(suggestions.educationModules)) {
+        console.log('Found education modules:', suggestions.educationModules.length);
         const moduleSuggestions = suggestions.educationModules.map((module: any) => {
           const moduleInfo = educationModules.find(m => m.id === module.id);
+          console.log('Module info for', module.id, ':', moduleInfo);
           return {
             id: module.id,
             label: moduleInfo?.label || module.id,
             reason: module.reason || 'Recommended for this job'
           };
         });
+        console.log('Setting suggested modules:', moduleSuggestions);
         setSuggestedModules(moduleSuggestions);
+      } else {
+        console.log('No education modules found in response');
       }
       
       // Process challenge suggestions
@@ -100,12 +113,14 @@ export default function AISuggestionsChat({
       }
 
       // Set AI message
+      console.log('Setting AI message');
       setAiMessage(suggestions.message || "Based on the job description, I've identified these requirements as most relevant:");
       
     } catch (error) {
       console.error('Error getting AI suggestions:', error);
       setAiMessage('Sorry, I had trouble analyzing the job description. Please try again.');
     } finally {
+      console.log('Setting loading to false');
       setLoading(false);
     }
   };

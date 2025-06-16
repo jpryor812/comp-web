@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
 import '@/app/globals.css';
 import AISuggestionsChat from "@/components/AISuggestionsChat";
+import JobPostPreview from "@/components/JobPostPreview";
 
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
@@ -55,6 +56,11 @@ export default function PostJobPage() {
   
   // Add state for AI chat window
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
+
+  const [jobTitle, setJobTitle] = useState("");
+  const [companyName, setCompanyName] = useState("");
+
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   useEffect(() => {
     console.log("useEffect running");
@@ -137,7 +143,7 @@ export default function PostJobPage() {
     
     setIsSaving(true);
     try {
-      const savedJob = await saveJobDescription(jobDescription);
+      const savedJob = await saveJobDescription(jobDescription, companyName, jobTitle);
       if (savedJob) {
         setJobId(savedJob.id);
         alert('Job description saved successfully!');
@@ -154,12 +160,14 @@ export default function PostJobPage() {
 
   // Handle AI suggestions - now opens the chat window
   const handleAiSuggestions = () => {
+    console.log('AI suggestions button clicked');
     if (!jobDescription || jobDescription.trim() === '') {
       alert('Please enter a job description first');
       return;
     }
     
-    setIsProcessing(true);
+    console.log('Setting isProcessing to true and isAIChatOpen to true');
+    setIsProcessing(false); // Try setting this to false to see if it helps
     setIsAIChatOpen(true);
   };
   
@@ -179,6 +187,7 @@ export default function PostJobPage() {
   
   // Handle closing the AI chat window
   const handleCloseAIChat = () => {
+    console.log('Closing AI chat, setting isAIChatOpen to false and isProcessing to false');
     setIsAIChatOpen(false);
     setIsProcessing(false);
   };
@@ -203,6 +212,37 @@ export default function PostJobPage() {
               {isSaving ? 'Saving...' : 'Save Description'}
             </button>
           </div>
+          
+          {/* Company and Job Title inputs */}
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div>
+              <label htmlFor="companyName" className="block text-sm font-medium text-gray-700 mb-1">
+                Company Name
+              </label>
+              <input
+                type="text"
+                id="companyName"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                className="my-black-input w-full px-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                placeholder="Enter company name"
+              />
+            </div>
+            <div>
+              <label htmlFor="jobTitle" className="block text-sm font-medium text-gray-700 mb-1">
+                Job Title
+              </label>
+              <input
+                type="text"
+                id="jobTitle"
+                value={jobTitle}
+                onChange={(e) => setJobTitle(e.target.value)}
+                className="my-black-input w-full px-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                placeholder="Enter job title"
+              />
+            </div>
+          </div>
+          
           <p className="text-sm text-gray-500 mb-4">Paste your job description here.</p>
           <ReactQuill
             theme="snow"
@@ -507,7 +547,12 @@ export default function PostJobPage() {
         {/* Action Buttons */}
         <div className="flex gap-4 mt-6">
           <button className="flex-1 py-3 rounded-xl bg-purple-400 hover:bg-purple-500 text-white font-semibold text-lg shadow-sm">Post Job</button>
-          <button className="flex-1 py-3 rounded-xl bg-white border border-gray-200 text-gray-700 font-semibold text-lg shadow-sm">Save as Draft</button>
+          <button
+            className="flex-1 py-3 rounded-xl bg-white border border-gray-200 text-gray-700 font-semibold text-lg shadow-sm"
+            onClick={() => setIsPreviewOpen(true)}
+          >
+            Preview Job Post
+          </button>
         </div>
       </div>
       
@@ -524,6 +569,18 @@ export default function PostJobPage() {
         onSelectInvestmentThesis={setInvestmentThesisRequirement}
         onSelectCompetitionRanking={setSelectedCompetitionRanking}
       />
+
+      {isPreviewOpen && (
+        <JobPostPreview
+          jobTitle={jobTitle}
+          companyName={companyName}
+          jobDescription={jobDescription}
+          educationModules={educationModules.filter(m => selectedModules.includes(m.id))}
+          challenges={challengeOptions.filter(c => selectedChallenges.includes(c.id))}
+          userMetRequirements={[]}
+          onClose={() => setIsPreviewOpen(false)}
+        />
+      )}
     </div>
   );
 } 
