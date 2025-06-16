@@ -143,7 +143,7 @@ export default function PostJobPage() {
     
     setIsSaving(true);
     try {
-      const savedJob = await saveJobDescription(jobDescription, companyName, jobTitle);
+      const savedJob = await saveJobDescription(jobDescription);
       if (savedJob) {
         setJobId(savedJob.id);
         alert('Job description saved successfully!');
