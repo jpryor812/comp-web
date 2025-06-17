@@ -61,3 +61,24 @@ body {
   color: #000 !important;
   caret-color: #000 !important;
 }
+.prose .ql-ui li {
+  display: list-item;
+}
+.prose ul {
+  list-style-type: disc !important;
+  margin-left: 1.5em;
+  padding-left: 1.5em;
+}
+.prose ol {
+  list-style-type: decimal !important;
+  margin-left: 1.5em;
+  padding-left: 1.5em;
+}
+.prose li {
+  display: list-item;
+  margin-bottom: 0.5em;
+}
+/* Remove any list-style-type set by Quill on spans inside li */
+.prose li span[style*="list-style-type"] {
+  list-style-type: inherit !important;
+} 

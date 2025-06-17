@@ -7,17 +7,21 @@ import { useState, Suspense } from 'react';
 
 export default function JobPreviewPage() {
   const searchParams = useSearchParams();
-  const jobTitle = searchParams.get('jobTitle') || '';
-  const companyName = searchParams.get('companyName') || '';
-  const aboutCompany = searchParams.get('aboutCompany') || '';
-  const jobDescription = searchParams.get('jobDescription') || '';
-  const tasks = searchParams.get('tasks') || '';
-  const minQualifications = searchParams.get('minQualifications') || '';
-  const niceToHaves = searchParams.get('niceToHaves') || '';
-  const salaryBenefits = searchParams.get('salaryBenefits') || '';
-  const additionalInfo = searchParams.get('additionalInfo') || '';
-  const educationModules = searchParams.get('educationModules') ? JSON.parse(searchParams.get('educationModules')!) : [];
-  const challenges = searchParams.get('challenges') ? JSON.parse(searchParams.get('challenges')!) : [];
+  const jobTitle = decodeURIComponent(searchParams.get('jobTitle') || '');
+  const companyName = decodeURIComponent(searchParams.get('companyName') || '');
+  const aboutCompany = decodeURIComponent(searchParams.get('aboutCompany') || '');
+  const jobDescription = decodeURIComponent(searchParams.get('jobDescription') || '');
+  const tasks = decodeURIComponent(searchParams.get('tasks') || '');
+  const minQualifications = decodeURIComponent(searchParams.get('minQualifications') || '');
+  const niceToHaves = decodeURIComponent(searchParams.get('niceToHaves') || '');
+  const salaryBenefits = decodeURIComponent(searchParams.get('salaryBenefits') || '');
+  const additionalInfo = decodeURIComponent(searchParams.get('additionalInfo') || '');
+  const educationModules = searchParams.get('educationModules')
+    ? JSON.parse(decodeURIComponent(searchParams.get('educationModules')!))
+    : [];
+  const challenges = searchParams.get('challenges')
+    ? JSON.parse(decodeURIComponent(searchParams.get('challenges')!))
+    : [];
   const competitionRanking = searchParams.get('competitionRanking') || '';
   const investmentThesisRequired = searchParams.get('investmentThesisRequired');
   const resumeRequirement = searchParams.get('resumeRequirement') || '';
@@ -94,7 +98,10 @@ export default function JobPreviewPage() {
           {/* Expected Tasks and Responsibilities */}
           <div className="mb-8">
             <h2 className="text-xl font-bold text-blue-600 mb-2">Expected Tasks and Responsibilities</h2>
-            <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: tasks || '<em>No information provided.</em>' }} />
+            <div
+              className="prose prose-lg text-gray-700"
+              dangerouslySetInnerHTML={{ __html: tasks || '<em>No information provided.</em>' }}
+            />
           </div>
           {/* Minimum Qualifications */}
           <div className="mb-8">
