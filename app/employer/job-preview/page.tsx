@@ -44,7 +44,6 @@ export default function JobPreviewPage() {
       : competitionRanking;
 
   return (
-    <Suspense fallback={<div>Loading...</div>}>
       <div className="min-h-screen flex flex-col items-center py-10 bg-white">
         <div className="w-full max-w-2xl">
           {/* Share Button */}
@@ -204,6 +203,5 @@ export default function JobPreviewPage() {
           </motion.div>
         </div>
       </div>
-    </Suspense>
   );
 } 
