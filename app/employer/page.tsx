@@ -69,10 +69,10 @@ export default function PostJobPage() {
   const [additionalInfo, setAdditionalInfo] = useState("");
 
   // Add state for applicant requirements
-  const [resumeRequirement, setResumeRequirement] = useState('not_required');
-  const [coverLetterRequirement, setCoverLetterRequirement] = useState('not_required');
-  const [portfolioRequirement, setPortfolioRequirement] = useState('not_required');
-  const [otherRequirement, setOtherRequirement] = useState('not_required');
+  const [resumeRequirement, setResumeRequirement] = useState('required');
+  const [coverLetterRequirement, setCoverLetterRequirement] = useState('optional');
+  const [portfolioRequirement, setPortfolioRequirement] = useState('optional');
+  const [otherRequirement, setOtherRequirement] = useState('none');
   const [otherText, setOtherText] = useState('');
 
   useEffect(() => {

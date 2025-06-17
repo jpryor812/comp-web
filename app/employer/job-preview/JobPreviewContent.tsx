@@ -202,6 +202,38 @@ export default function JobPreviewPage() {
               </motion.li>
             </ul>
           </motion.div>
+          {/* Submission Requirements Section */}
+          {(resumeRequirement !== 'none' || coverLetterRequirement !== 'none' || portfolioRequirement !== 'none' || (otherRequirement !== 'none' && otherText)) && (
+            <div className="bg-white rounded-2xl p-6 shadow-sm mb-8">
+              <h2 className="text-lg font-bold text-blue-600 mb-4">Submission Requirements</h2>
+              <div className="space-y-4">
+                {resumeRequirement !== 'none' && (
+                  <div>
+                    <label className="block font-semibold mb-1">Resume {resumeRequirement === 'required' && <span className="text-red-500">*</span>}</label>
+                    <input type="file" className="block w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" disabled />
+                  </div>
+                )}
+                {coverLetterRequirement !== 'none' && (
+                  <div>
+                    <label className="block font-semibold mb-1">Cover Letter {coverLetterRequirement === 'required' && <span className="text-red-500">*</span>}</label>
+                    <input type="file" className="block w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" disabled />
+                  </div>
+                )}
+                {portfolioRequirement !== 'none' && (
+                  <div>
+                    <label className="block font-semibold mb-1">Portfolio/Website {portfolioRequirement === 'required' && <span className="text-red-500">*</span>}</label>
+                    <input type="text" className="block w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="Enter portfolio or website URL" disabled />
+                  </div>
+                )}
+                {otherRequirement !== 'none' && otherText && (
+                  <div>
+                    <label className="block font-semibold mb-1">{otherText} {otherRequirement === 'required' && <span className="text-red-500">*</span>}</label>
+                    <input type="file" className="block w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" disabled />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </Suspense>
