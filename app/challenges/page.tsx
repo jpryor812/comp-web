@@ -33,7 +33,7 @@ export default function ChallengesTab() {
   const challenges: Challenge[] = [
     {
       id: 1,
-      title: "Excel Formula Quiz",
+      title: "Excel Formulas",
       description: "Test your Excel skills with advanced formulas and functions",
       icon: BarChart3,
       difficulty: "Intermediate",
@@ -81,7 +81,7 @@ export default function ChallengesTab() {
     },
     {
       id: 5,
-      title: "Financial Ratios Quiz",
+      title: "Financial Ratios",
       description: "Master key financial ratios and their interpretations",
       icon: Brain,
       difficulty: "Easy",

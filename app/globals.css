@@ -82,3 +82,12 @@ body {
 .prose li span[style*="list-style-type"] {
   list-style-type: inherit !important;
 } 
+/* Hide number input spinners for all browsers */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type=number] {
+  -moz-appearance: textfield; /* Firefox */
+}
