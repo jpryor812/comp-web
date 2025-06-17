@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Share2 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 
 export default function JobPreviewPage() {
   const searchParams = useSearchParams();
@@ -44,164 +44,166 @@ export default function JobPreviewPage() {
       : competitionRanking;
 
   return (
-    <div className="min-h-screen flex flex-col items-center py-10 bg-white">
-      <div className="w-full max-w-2xl">
-        {/* Share Button */}
-        <button
-          className="absolute top-4 left-4 text-gray-400 hover:text-blue-500 text-2xl z-10"
-          onClick={handleShare}
-          aria-label="Share"
-        >
-          <Share2 className="w-7 h-7" />
-        </button>
-        {shared && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="absolute top-16 left-1/2 -translate-x-1/2 bg-green-400 text-white px-4 py-2 rounded-xl shadow-lg text-sm font-bold z-20"
+    <Suspense fallback={<div>Loading...</div>}>
+      <div className="min-h-screen flex flex-col items-center py-10 bg-white">
+        <div className="w-full max-w-2xl">
+          {/* Share Button */}
+          <button
+            className="absolute top-4 left-4 text-gray-400 hover:text-blue-500 text-2xl z-10"
+            onClick={handleShare}
+            aria-label="Share"
           >
-            Link copied!
+            <Share2 className="w-7 h-7" />
+          </button>
+          {shared && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="absolute top-16 left-1/2 -translate-x-1/2 bg-green-400 text-white px-4 py-2 rounded-xl shadow-lg text-sm font-bold z-20"
+            >
+              Link copied!
+            </motion.div>
+          )}
+          {/* Fun Energetic Intro */}
+          <motion.div
+            initial={{ y: -30, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.1 }}
+            className="text-center text-3xl md:text-4xl font-extrabold text-gray-900 py-8 select-none"
+          >
+            🚀 You Got This! Apply Now!
           </motion.div>
-        )}
-        {/* Fun Energetic Intro */}
-        <motion.div
-          initial={{ y: -30, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.1 }}
-          className="text-center text-3xl md:text-4xl font-extrabold text-gray-900 py-8 select-none"
-        >
-          🚀 You Got This! Apply Now!
-        </motion.div>
-        {/* Job Title & Company */}
-        <div className="text-center mb-2 flex flex-col items-center">
-          <span className="text-2xl font-bold text-purple-700 drop-shadow-sm">{jobTitle || 'Job Title'}</span>
-          <span className="flex items-center justify-center gap-2 mt-1 mr-10">
-            <img src="/finance-company-logo.jpg" alt="Company Logo" className="w-8 h-8 rounded-full object-cover border border-gray-200" />
-            <span className="block text-xl font-semibold text-blue-600">{companyName || 'Company Name'}</span>
-          </span>
-        </div>
-        {/* About our Company */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-blue-600 mb-2">About our Company</h2>
-          <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: aboutCompany || '<em>No information provided.</em>' }} />
-        </div>
-        {/* Job Description */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-blue-600 mb-2">Job Description</h2>
-          <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: jobDescription || '<em>No description provided.</em>' }} />
-        </div>
-        {/* Expected Tasks and Responsibilities */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-blue-600 mb-2">Expected Tasks and Responsibilities</h2>
-          <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: tasks || '<em>No information provided.</em>' }} />
-        </div>
-        {/* Minimum Qualifications */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-blue-600 mb-2">Minimum Qualifications</h2>
-          <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: minQualifications || '<em>No information provided.</em>' }} />
-        </div>
-        {/* Nice to Haves */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-blue-600 mb-2">Nice to Haves</h2>
-          <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: niceToHaves || '<em>No information provided.</em>' }} />
-        </div>
-        {/* Salary and Benefits */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-green-600 mb-2">Salary and Benefits</h2>
-          <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: salaryBenefits || '<em>No information provided.</em>' }} />
-        </div>
-        {/* Additional Information */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-blue-600 mb-2">Additional Information</h2>
-          <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: additionalInfo || '<em>No information provided.</em>' }} />
-        </div>
-        {/* Education Modules */}
-        <motion.div
-          initial={{ x: -40, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          transition={{ delay: 0.3, type: 'spring', bounce: 0.4 }}
-          viewport={{ once: true }}
-          className="mb-6"
-        >
-          <div className="font-bold text-lg text-pink-600 mb-2 flex items-center gap-2">📚 Education Modules</div>
-          <ul className="space-y-2">
-            {educationModules.length > 0 ? educationModules.map((mod: { id: string, label: string }) => (
+          {/* Job Title & Company */}
+          <div className="text-center mb-2 flex flex-col items-center">
+            <span className="text-2xl font-bold text-purple-700 drop-shadow-sm">{jobTitle || 'Job Title'}</span>
+            <span className="flex items-center justify-center gap-2 mt-1 mr-10">
+              <img src="/finance-company-logo.jpg" alt="Company Logo" className="w-8 h-8 rounded-full object-cover border border-gray-200" />
+              <span className="block text-xl font-semibold text-blue-600">{companyName || 'Company Name'}</span>
+            </span>
+          </div>
+          {/* About our Company */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-blue-600 mb-2">About our Company</h2>
+            <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: aboutCompany || '<em>No information provided.</em>' }} />
+          </div>
+          {/* Job Description */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-blue-600 mb-2">Job Description</h2>
+            <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: jobDescription || '<em>No description provided.</em>' }} />
+          </div>
+          {/* Expected Tasks and Responsibilities */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-blue-600 mb-2">Expected Tasks and Responsibilities</h2>
+            <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: tasks || '<em>No information provided.</em>' }} />
+          </div>
+          {/* Minimum Qualifications */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-blue-600 mb-2">Minimum Qualifications</h2>
+            <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: minQualifications || '<em>No information provided.</em>' }} />
+          </div>
+          {/* Nice to Haves */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-blue-600 mb-2">Nice to Haves</h2>
+            <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: niceToHaves || '<em>No information provided.</em>' }} />
+          </div>
+          {/* Salary and Benefits */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-green-600 mb-2">Salary and Benefits</h2>
+            <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: salaryBenefits || '<em>No information provided.</em>' }} />
+          </div>
+          {/* Additional Information */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-blue-600 mb-2">Additional Information</h2>
+            <div className="prose prose-lg text-gray-700" dangerouslySetInnerHTML={{ __html: additionalInfo || '<em>No information provided.</em>' }} />
+          </div>
+          {/* Education Modules */}
+          <motion.div
+            initial={{ x: -40, opacity: 0 }}
+            whileInView={{ x: 0, opacity: 1 }}
+            transition={{ delay: 0.3, type: 'spring', bounce: 0.4 }}
+            viewport={{ once: true }}
+            className="mb-6"
+          >
+            <div className="font-bold text-lg text-pink-600 mb-2 flex items-center gap-2">📚 Education Modules</div>
+            <ul className="space-y-2">
+              {educationModules.length > 0 ? educationModules.map((mod: { id: string, label: string }) => (
+                <motion.li
+                  key={mod.id}
+                  initial={{ x: -20, opacity: 0 }}
+                  whileInView={{ x: 0, opacity: 1 }}
+                  transition={{ type: 'spring', bounce: 0.5 }}
+                  className={`rounded-xl px-4 py-2 text-base font-semibold flex items-center gap-2 shadow-sm bg-purple-100 text-purple-800`}
+                >
+                  📖 {mod.label}
+                </motion.li>
+              )) : <li className="text-gray-400">No modules required</li>}
+            </ul>
+          </motion.div>
+          {/* Challenges */}
+          <motion.div
+            initial={{ x: 40, opacity: 0 }}
+            whileInView={{ x: 0, opacity: 1 }}
+            transition={{ delay: 0.4, type: 'spring', bounce: 0.4 }}
+            viewport={{ once: true }}
+            className="mb-8"
+          >
+            <div className="font-bold text-lg text-blue-600 mb-2 flex items-center gap-2">🎯 Challenges</div>
+            <ul className="space-y-2">
+              {challenges.length > 0 ? challenges.map((chal: { id: string, label: string }) => (
+                <motion.li
+                  key={chal.id}
+                  initial={{ x: 20, opacity: 0 }}
+                  whileInView={{ x: 0, opacity: 1 }}
+                  transition={{ type: 'spring', bounce: 0.5 }}
+                  className={`rounded-xl px-4 py-2 text-base font-semibold flex items-center gap-2 shadow-sm bg-blue-100 text-blue-800`}
+                >
+                  🏆 {chal.label}
+                </motion.li>
+              )) : <li className="text-gray-400">No challenges required</li>}
+            </ul>
+          </motion.div>
+          {/* Competition Performance */}
+          <motion.div
+            initial={{ x: -40, opacity: 0 }}
+            whileInView={{ x: 0, opacity: 1 }}
+            transition={{ delay: 0.5, type: 'spring', bounce: 0.4 }}
+            viewport={{ once: true }}
+            className="mb-6"
+          >
+            <div className="font-bold text-lg text-violet-600 mb-2 flex items-center gap-2">📈 Competition Performance</div>
+            <ul className="space-y-2">
               <motion.li
-                key={mod.id}
                 initial={{ x: -20, opacity: 0 }}
                 whileInView={{ x: 0, opacity: 1 }}
                 transition={{ type: 'spring', bounce: 0.5 }}
-                className={`rounded-xl px-4 py-2 text-base font-semibold flex items-center gap-2 shadow-sm bg-purple-100 text-purple-800`}
+                className="rounded-xl px-4 py-2 text-base font-semibold flex items-center gap-2 shadow-sm bg-violet-100 text-violet-800"
               >
-                📖 {mod.label}
+                {competitionRankingDisplay ? competitionRankingDisplay : <span className="text-gray-400">No competition ranking required</span>}
               </motion.li>
-            )) : <li className="text-gray-400">No modules required</li>}
-          </ul>
-        </motion.div>
-        {/* Challenges */}
-        <motion.div
-          initial={{ x: 40, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          transition={{ delay: 0.4, type: 'spring', bounce: 0.4 }}
-          viewport={{ once: true }}
-          className="mb-8"
-        >
-          <div className="font-bold text-lg text-blue-600 mb-2 flex items-center gap-2">🎯 Challenges</div>
-          <ul className="space-y-2">
-            {challenges.length > 0 ? challenges.map((chal: { id: string, label: string }) => (
+            </ul>
+          </motion.div>
+          {/* Investment Thesis Submission */}
+          <motion.div
+            initial={{ x: 40, opacity: 0 }}
+            whileInView={{ x: 0, opacity: 1 }}
+            transition={{ delay: 0.6, type: 'spring', bounce: 0.4 }}
+            viewport={{ once: true }}
+            className="mb-8"
+          >
+            <div className="font-bold text-lg text-green-700 mb-2 flex items-center gap-2">📝 Investment Thesis Submission</div>
+            <ul className="space-y-2">
               <motion.li
-                key={chal.id}
                 initial={{ x: 20, opacity: 0 }}
                 whileInView={{ x: 0, opacity: 1 }}
                 transition={{ type: 'spring', bounce: 0.5 }}
-                className={`rounded-xl px-4 py-2 text-base font-semibold flex items-center gap-2 shadow-sm bg-blue-100 text-blue-800`}
+                className="rounded-xl px-4 py-2 text-base font-semibold flex items-center gap-2 shadow-sm bg-green-100 text-green-800"
               >
-                🏆 {chal.label}
+                {investmentThesisRequired === 'true' ? <><span role="img" aria-label="money bag">📨</span> Required</> : investmentThesisRequired === 'false' ? 'Not required' : <span className="text-gray-400">No investment thesis requirement</span>}
               </motion.li>
-            )) : <li className="text-gray-400">No challenges required</li>}
-          </ul>
-        </motion.div>
-        {/* Competition Performance */}
-        <motion.div
-          initial={{ x: -40, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          transition={{ delay: 0.5, type: 'spring', bounce: 0.4 }}
-          viewport={{ once: true }}
-          className="mb-6"
-        >
-          <div className="font-bold text-lg text-violet-600 mb-2 flex items-center gap-2">📈 Competition Performance</div>
-          <ul className="space-y-2">
-            <motion.li
-              initial={{ x: -20, opacity: 0 }}
-              whileInView={{ x: 0, opacity: 1 }}
-              transition={{ type: 'spring', bounce: 0.5 }}
-              className="rounded-xl px-4 py-2 text-base font-semibold flex items-center gap-2 shadow-sm bg-violet-100 text-violet-800"
-            >
-              {competitionRankingDisplay ? competitionRankingDisplay : <span className="text-gray-400">No competition ranking required</span>}
-            </motion.li>
-          </ul>
-        </motion.div>
-        {/* Investment Thesis Submission */}
-        <motion.div
-          initial={{ x: 40, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          transition={{ delay: 0.6, type: 'spring', bounce: 0.4 }}
-          viewport={{ once: true }}
-          className="mb-8"
-        >
-          <div className="font-bold text-lg text-green-700 mb-2 flex items-center gap-2">📝 Investment Thesis Submission</div>
-          <ul className="space-y-2">
-            <motion.li
-              initial={{ x: 20, opacity: 0 }}
-              whileInView={{ x: 0, opacity: 1 }}
-              transition={{ type: 'spring', bounce: 0.5 }}
-              className="rounded-xl px-4 py-2 text-base font-semibold flex items-center gap-2 shadow-sm bg-green-100 text-green-800"
-            >
-              {investmentThesisRequired === 'true' ? <><span role="img" aria-label="money bag">📨</span> Required</> : investmentThesisRequired === 'false' ? 'Not required' : <span className="text-gray-400">No investment thesis requirement</span>}
-            </motion.li>
-          </ul>
-        </motion.div>
+            </ul>
+          </motion.div>
+        </div>
       </div>
-    </div>
+    </Suspense>
   );
 } 
