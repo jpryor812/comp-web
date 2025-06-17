@@ -9,6 +9,7 @@ import {
   Brain, 
   Award 
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 interface Challenge {
   id: number;
@@ -25,6 +26,9 @@ interface Challenge {
 
 export default function ChallengesTab() {
   const [selectedDifficulty, setSelectedDifficulty] = useState('Easy');
+  const [showModal, setShowModal] = useState(false);
+  const [selectedQuiz, setSelectedQuiz] = useState<string | null>(null);
+  const router = useRouter();
 
   const challenges: Challenge[] = [
     {
@@ -113,6 +117,19 @@ export default function ChallengesTab() {
     }
   };
 
+  const handleStart = (quizId: string) => {
+    setSelectedQuiz(quizId);
+    setShowModal(true);
+  };
+
+  const handleLevelSelect = (level: string) => {
+    if (selectedQuiz) {
+      router.push(`/challenges/${selectedQuiz}/${level}`);
+      setShowModal(false);
+      setSelectedQuiz(null);
+    }
+  };
+
   return (
     <div className="flex-1">
       {/* Difficulty Filter Tabs */}
@@ -178,7 +195,7 @@ export default function ChallengesTab() {
                 <span className="text-sm text-gray-500">⏱️ {challenge.timeEstimate}</span>
               </div>
 
-              <button className="w-full bg-purple-600 rounded-xl py-3.5 text-white font-semibold hover:bg-purple-700 transition-colors">
+              <button className="w-full bg-purple-600 rounded-xl py-3.5 text-white font-semibold hover:bg-purple-700 transition-colors" onClick={() => handleStart(challenge.title.toLowerCase().replace(/\s+/g, '-'))}>
                 Start Challenge
               </button>
             </div>
@@ -203,6 +220,32 @@ export default function ChallengesTab() {
 
       {/* Bottom padding */}
       <div className="h-24" />
+
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-8 shadow-lg flex flex-col items-center">
+            <h3 className="text-lg font-bold mb-4">Select Level</h3>
+            <div className="flex gap-4">
+              {['easy', 'medium', 'hard'].map((level) => (
+                <button
+                  key={level}
+                  className="px-4 py-2 bg-green-500 text-white rounded-lg font-semibold"
+                  onClick={() => handleLevelSelect(level)}
+                >
+                  {level.charAt(0).toUpperCase() + level.slice(1)}
+                </button>
+              ))}
+            </div>
+            <button
+              className="mt-6 text-gray-500 underline"
+              onClick={() => setShowModal(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 } 

@@ -11,12 +11,14 @@ import {
   MessageCircle,
   Settings,
   Gift,
+  TrendingUp,
 } from 'lucide-react';
 
 const navLinks = [
   { name: 'Learn', href: '/education', icon: BookOpen },
   { name: 'Compete', href: '/compete', icon: Trophy },
   { name: 'Challenges', href: '/challenges', icon: Target },
+  { name: 'Invest', href: '/invest', icon: TrendingUp },
   { name: 'Jobs', href: '/careers', icon: Briefcase },
   { name: 'Post a Job', href: '/employer', icon: Briefcase },
   { name: 'Profile', href: '/profile', icon: User },

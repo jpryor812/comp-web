@@ -6,7 +6,6 @@ import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
 import '@/app/globals.css';
 import AISuggestionsChat from "@/components/AISuggestionsChat";
-import JobPostPreview from "@/components/JobPostPreview";
 
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
@@ -61,6 +60,20 @@ export default function PostJobPage() {
   const [companyName, setCompanyName] = useState("");
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  const [aboutCompany, setAboutCompany] = useState("");
+  const [tasks, setTasks] = useState("");
+  const [minQualifications, setMinQualifications] = useState("");
+  const [niceToHaves, setNiceToHaves] = useState("");
+  const [salaryBenefits, setSalaryBenefits] = useState("");
+  const [additionalInfo, setAdditionalInfo] = useState("");
+
+  // Add state for applicant requirements
+  const [resumeRequirement, setResumeRequirement] = useState('not_required');
+  const [coverLetterRequirement, setCoverLetterRequirement] = useState('not_required');
+  const [portfolioRequirement, setPortfolioRequirement] = useState('not_required');
+  const [otherRequirement, setOtherRequirement] = useState('not_required');
+  const [otherText, setOtherText] = useState('');
 
   useEffect(() => {
     console.log("useEffect running");
@@ -192,6 +205,34 @@ export default function PostJobPage() {
     setIsProcessing(false);
   };
 
+  const handlePreviewJobPost = () => {
+    const queryParams = new URLSearchParams({
+      jobTitle,
+      companyName,
+      aboutCompany,
+      jobDescription,
+      tasks,
+      minQualifications,
+      niceToHaves,
+      salaryBenefits,
+      additionalInfo,
+      educationModules: JSON.stringify(
+        educationModules.filter(mod => selectedModules.includes(mod.id))
+      ),
+      challenges: JSON.stringify(
+        challengeOptions.filter(opt => selectedChallenges.includes(opt.id))
+      ),
+      competitionRanking: selectedCompetitionRanking || '',
+      investmentThesisRequired: investmentThesisRequirement !== null ? String(investmentThesisRequirement) : '',
+      resumeRequirement,
+      coverLetterRequirement,
+      portfolioRequirement,
+      otherRequirement,
+      otherText,
+    });
+    window.open(`/employer/job-preview?${queryParams.toString()}`, '_blank');
+  };
+
   return (
     <div className="min-h-screen flex flex-col items-center py-10">
       <div className="w-full max-w-2xl space-y-8">
@@ -243,14 +284,157 @@ export default function PostJobPage() {
             </div>
           </div>
           
-          <p className="text-sm text-gray-500 mb-4">Paste your job description here.</p>
-          <ReactQuill
-            theme="snow"
-            value={jobDescription}
-            onChange={setJobDescription}
-            placeholder="Paste your job description here..."
-            className="bg-[#fdfdfd] rounded-xl"
-          />
+          {/* Multi-section Quill editors */}
+          <div className="space-y-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">About our Company</label>
+              <ReactQuill
+                theme="snow"
+                value={aboutCompany}
+                onChange={setAboutCompany}
+                placeholder="Tell candidates about your company..."
+                className="bg-[#fdfdfd] rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Job Description</label>
+              <ReactQuill
+                theme="snow"
+                value={jobDescription}
+                onChange={setJobDescription}
+                placeholder="Describe the role..."
+                className="bg-[#fdfdfd] rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Expected Tasks and Responsibilities</label>
+              <ReactQuill
+                theme="snow"
+                value={tasks}
+                onChange={setTasks}
+                placeholder="List the main tasks and responsibilities..."
+                className="bg-[#fdfdfd] rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Minimum Qualifications</label>
+              <ReactQuill
+                theme="snow"
+                value={minQualifications}
+                onChange={setMinQualifications}
+                placeholder="What are the must-have qualifications?"
+                className="bg-[#fdfdfd] rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Nice to Haves</label>
+              <ReactQuill
+                theme="snow"
+                value={niceToHaves}
+                onChange={setNiceToHaves}
+                placeholder="What are the nice-to-have skills or experiences?"
+                className="bg-[#fdfdfd] rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Salary and Benefits</label>
+              <ReactQuill
+                theme="snow"
+                value={salaryBenefits}
+                onChange={setSalaryBenefits}
+                placeholder="Share salary range, perks, and benefits..."
+                className="bg-[#fdfdfd] rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Additional Information</label>
+              <ReactQuill
+                theme="snow"
+                value={additionalInfo}
+                onChange={setAdditionalInfo}
+                placeholder="Anything else candidates should know?"
+                className="bg-[#fdfdfd] rounded-xl"
+              />
+            </div>
+            {/* Applicant Requirements Section */}
+            <div className="bg-white rounded-2xl p-6 shadow-sm mb-6">
+              <h2 className="text-lg font-bold text-gray-900 mb-4">Applicant Requirements</h2>
+              <div className="grid grid-cols-4 gap-4 font-semibold text-gray-700 mb-2">
+                <div></div>
+                <div className="text-center">Required</div>
+                <div className="text-center">Optional</div>
+                <div className="text-center">None</div>
+              </div>
+              {/* Resume Row */}
+              <div className="grid grid-cols-4 gap-6 items-center mb-2">
+                <div>Resume</div>
+                {['required', 'optional', 'none'].map(option => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setResumeRequirement(option)}
+                    className={`w-full py-2 rounded-lg border text-center transition-all
+                      ${resumeRequirement === option ? 'bg-blue-100 border-blue-500 font-bold text-blue-700' : 'bg-gray-50 border-gray-300 text-gray-500 hover:bg-gray-100'}`}
+                  >
+                    {option === 'required' ? 'Required' : option === 'optional' ? 'Optional' : 'None'}
+                  </button>
+                ))}
+              </div>
+              {/* Cover Letter Row */}
+              <div className="grid grid-cols-4 gap-6 items-center mb-2">
+                <div>Cover Letter</div>
+                {['required', 'optional', 'none'].map(option => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setCoverLetterRequirement(option)}
+                    className={`w-full py-2 rounded-lg border text-center transition-all
+                      ${coverLetterRequirement === option ? 'bg-blue-100 border-blue-500 font-bold text-blue-700' : 'bg-gray-50 border-gray-300 text-gray-500 hover:bg-gray-100'}`}
+                  >
+                    {option === 'required' ? 'Required' : option === 'optional' ? 'Optional' : 'None'}
+                  </button>
+                ))}
+              </div>
+              {/* Portfolio/Website Row */}
+              <div className="grid grid-cols-4 gap-6 items-center mb-2">
+                <div>Portfolio/Website</div>
+                {['required', 'optional', 'none'].map(option => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setPortfolioRequirement(option)}
+                    className={`w-full py-2 rounded-lg border text-center transition-all
+                      ${portfolioRequirement === option ? 'bg-blue-100 border-blue-500 font-bold text-blue-700' : 'bg-gray-50 border-gray-300 text-gray-500 hover:bg-gray-100'}`}
+                  >
+                    {option === 'required' ? 'Required' : option === 'optional' ? 'Optional' : 'None'}
+                  </button>
+                ))}
+              </div>
+              {/* Something else? Row with text input and boxes */}
+              <div className="grid grid-cols-4 gap-6 items-center mb-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={otherText}
+                    onChange={e => setOtherText(e.target.value)}
+                    placeholder="Something else?"
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 bg-gray-50 placeholder-gray-400 w-full"
+                  />
+                </div>
+                {['required', 'optional', 'none'].map(option => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setOtherRequirement(option)}
+                    className={`w-full py-2 rounded-lg border text-center transition-all
+                      ${otherRequirement === option ? 'bg-blue-100 border-blue-500 font-bold text-blue-700' : 'bg-gray-50 border-gray-300 text-gray-500 hover:bg-gray-100'}`}
+                  >
+                    {option === 'required' ? 'Required' : option === 'optional' ? 'Optional' : 'None'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Platform Requirements */}
@@ -549,7 +733,7 @@ export default function PostJobPage() {
           <button className="flex-1 py-3 rounded-xl bg-purple-400 hover:bg-purple-500 text-white font-semibold text-lg shadow-sm">Post Job</button>
           <button
             className="flex-1 py-3 rounded-xl bg-white border border-gray-200 text-gray-700 font-semibold text-lg shadow-sm"
-            onClick={() => setIsPreviewOpen(true)}
+            onClick={handlePreviewJobPost}
           >
             Preview Job Post
           </button>
@@ -569,18 +753,6 @@ export default function PostJobPage() {
         onSelectInvestmentThesis={setInvestmentThesisRequirement}
         onSelectCompetitionRanking={setSelectedCompetitionRanking}
       />
-
-      {isPreviewOpen && (
-        <JobPostPreview
-          jobTitle={jobTitle}
-          companyName={companyName}
-          jobDescription={jobDescription}
-          educationModules={educationModules.filter(m => selectedModules.includes(m.id))}
-          challenges={challengeOptions.filter(c => selectedChallenges.includes(c.id))}
-          userMetRequirements={[]}
-          onClose={() => setIsPreviewOpen(false)}
-        />
-      )}
     </div>
   );
 } 
