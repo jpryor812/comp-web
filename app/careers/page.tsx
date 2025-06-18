@@ -1,142 +1,123 @@
 'use client';
 
+import { useState } from 'react';
 import { Search, MapPin, BookOpen, Clock } from 'lucide-react';
 
-export default function CareerPage() {
+const fakeJobs = [
+  {
+    id: 1,
+    title: 'Investment Analyst Intern',
+    company: 'BlackRock',
+    location: 'New York, NY',
+    type: 'Internship',
+    posted: '2 days ago',
+    summary: 'Analyze investment opportunities and support portfolio managers.',
+  },
+  {
+    id: 2,
+    title: 'Equity Research Intern',
+    company: 'Goldman Sachs',
+    location: 'Chicago, IL',
+    type: 'Internship',
+    posted: '1 day ago',
+    summary: 'Assist in equity research and financial modeling.',
+  },
+  // Add more fake jobs as needed
+];
+
+function JobSummaryCard({ job, selected, onClick }: any) {
   return (
-    <div className="min-h-screen flex-1 px-12 pt-3 max-w-3xl mx-auto">
-      <div >
-        <h1 className="text-2xl font-bold text-gray-800 mb-2 mt-4">Career Center</h1>
-        <p className="text-base text-gray-600">Find opportunities in finance and investing</p>
-      </div>
+    <div
+      className={`cursor-pointer p-4 mb-2 rounded-xl border transition-all ${
+        selected
+          ? 'bg-purple-50 border-purple-400 shadow-lg'
+          : 'bg-white border-gray-200 hover:bg-gray-50'
+      }`}
+      onClick={onClick}
+    >
+      <div className="font-bold text-lg text-gray-900">{job.title}</div>
+      <div className="text-sm text-gray-600">{job.company} • {job.location}</div>
+      <div className="text-xs text-gray-400 mt-1">{job.type} • {job.posted}</div>
+      <div className="text-sm text-gray-700 mt-2 line-clamp-2">{job.summary}</div>
+    </div>
+  );
+}
 
-      <div className="relative mb-5">
-        <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-gray-400" />
+function JobPreviewPane({ job }: any) {
+  if (!job) {
+    return (
+      <div className="flex items-center justify-center h-full text-gray-400 text-xl">
+        Select a job to preview
+      </div>
+    );
+  }
+  return (
+    <div className="p-8">
+      <div className="text-2xl font-extrabold text-purple-700 mb-2">{job.title}</div>
+      <div className="text-lg text-gray-700 mb-1">{job.company} • {job.location}</div>
+      <div className="text-sm text-gray-400 mb-4">{job.type} • {job.posted}</div>
+      <div className="mb-6 text-gray-800">
+        <p>
+          <b>About the Role:</b> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque euismod, nisi eu consectetur consectetur, nisl nisi consectetur nisi, eu consectetur nisl nisi euismod nisi.
+        </p>
+        <p className="mt-4">
+          <b>Responsibilities:</b> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque euismod, nisi eu consectetur consectetur.
+        </p>
+        <p className="mt-4">
+          <b>Requirements:</b> Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+        </p>
+      </div>
+      <button className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-purple-700 transition">
+        Apply Now
+      </button>
+    </div>
+  );
+}
+
+export default function CareersPage() {
+  const [selectedJobIdx, setSelectedJobIdx] = useState(0);
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Search and Filter Bar */}
+      <div className="sticky top-0 z-10 bg-gray-50 px-8 pt-8 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-gray-100">
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          <div className="relative w-full md:w-72">
+            <input
+              type="text"
+              placeholder="Search jobs, companies, or locations..."
+              className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-200"
+            />
+            <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+          </div>
+          <button className="ml-2 px-4 py-2 rounded-xl bg-purple-100 text-purple-700 font-semibold text-sm hover:bg-purple-200 transition">Search</button>
         </div>
-        <input
-          type="text"
-          placeholder="Search jobs, internships..."
-          className="w-full h-12 pl-12 pr-4 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500"
-        />
-      </div>
-
-      <div className="flex space-x-2 overflow-x-auto pb-4 mb-6 scrollbar-hide">
-        {['Entry Level', 'Internships', 'Remote', 'Finance', 'Tech'].map((filter) => (
-          <button
-            key={filter}
-            className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-full text-sm font-medium text-gray-600 whitespace-nowrap hover:bg-gray-100"
-          >
-            {filter}
-          </button>
-        ))}
-      </div>
-
-      <div className="mb-6">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold text-gray-800">Featured Opportunities</h2>
-          <button className="text-sm font-medium text-purple-600 hover:text-purple-700">
-            See All
-          </button>
-        </div>
-
-        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-          <div className="flex justify-between mb-3">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-800 mb-1.5">Investment Analyst Intern</h3>
-              <div className="flex items-center text-sm">
-                <span className="text-gray-600 font-medium">BlackRock</span>
-                <span className="mx-1.5 text-gray-400">•</span>
-                <div className="flex items-center text-gray-500">
-                  <MapPin className="h-3.5 w-3.5 mr-1" />
-                  <span>New York, NY</span>
-                </div>
-              </div>
-            </div>
-            <span className="text-sm text-gray-500">2 days ago</span>
-          </div>
-
-          <div className="flex space-x-2 mb-4">
-            <span className="px-3 py-1.5 bg-gray-100 rounded-xl text-sm font-medium text-gray-600">
-              Internship
-            </span>
-            <span className="px-3 py-1.5 bg-gray-100 rounded-xl text-sm font-medium text-gray-600">
-              High School Possible
-            </span>
-          </div>
-
-          <div className="mb-5">
-            <h4 className="text-base font-semibold text-gray-800 mb-3">Requirements:</h4>
-            <div className="space-y-2">
-              <div className="flex items-start">
-                <BookOpen className="h-4 w-4 text-gray-500 mt-0.5 mr-2.5" />
-                <p className="text-sm text-green-600">
-                  Completed Investing Fundamentals, Risk Management, and Portfolio Management
-                </p>
-              </div>
-              <div className="flex items-start">
-                <Clock className="h-4 w-4 text-gray-500 mt-0.5 mr-2.5" />
-                <p className="text-sm text-green-600">
-                  Completed Mental Math Quiz: Intermediate, Excel Formula Quiz: Hard, Financial Ratios Quiz: Hard
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <button className="w-full bg-purple-600 text-white font-semibold py-3.5 rounded-xl hover:bg-purple-700 transition-colors">
-            Apply Now
-          </button>
+        <div className="flex gap-2 flex-wrap">
+          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">Internship</button>
+          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">Full-time</button>
+          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">Remote</button>
+          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">New York, NY</button>
+          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">Chicago, IL</button>
         </div>
       </div>
-
-      <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm mt-6">
-        <div className="flex justify-between mb-3">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-800 mb-1.5">Equity Research Intern</h3>
-            <div className="flex items-center text-sm">
-              <span className="text-gray-600 font-medium">Goldman Sachs</span>
-              <span className="mx-1.5 text-gray-400">•</span>
-              <div className="flex items-center text-gray-500">
-                <MapPin className="h-3.5 w-3.5 mr-1" />
-                <span>Chicago, IL</span>
-              </div>
-            </div>
-          </div>
-          <span className="text-sm text-gray-500">1 day ago</span>
+      {/* Double Pane Layout */}
+      <div className="flex flex-1 min-h-0">
+        {/* Left Pane: Job List */}
+        <div className="w-full max-w-xs border-r border-gray-200 bg-white p-4 overflow-y-auto h-[calc(100vh-96px)]">
+          <h2 className="text-xl font-bold mb-4 text-gray-800">Jobs</h2>
+          {fakeJobs.map((job, idx) => (
+            <JobSummaryCard
+              key={job.id}
+              job={job}
+              selected={selectedJobIdx === idx}
+              onClick={() => setSelectedJobIdx(idx)}
+            />
+          ))}
         </div>
-
-        <div className="flex space-x-2 mb-4">
-          <span className="px-3 py-1.5 bg-gray-100 rounded-xl text-sm font-medium text-gray-600">
-            Internship
-          </span>
-          <span className="px-3 py-1.5 bg-gray-100 rounded-xl text-sm font-medium text-gray-600">
-            Undergraduate
-          </span>
+        {/* Right Pane: Job Preview */}
+        <div className="flex-1 bg-gray-50 flex flex-col">
+          <JobPreviewPane job={fakeJobs[selectedJobIdx]} />
         </div>
-
-        <div className="mb-5">
-          <h4 className="text-base font-semibold text-gray-800 mb-3">Requirements:</h4>
-          <div className="space-y-2">
-            <div className="flex items-start">
-              <BookOpen className="h-4 w-4 text-gray-500 mt-0.5 mr-2.5" />
-              <p className="text-sm">
-                <span className="text-green-600">Completed Investing Fundamentals, Risk Management, </span>
-                <span className="text-orange-500 font-semibold">Valuation Fundamentals</span>
-              </p>
-            </div>
-            <div className="flex items-start">
-              <Clock className="h-4 w-4 text-gray-500 mt-0.5 mr-2.5" />
-              <p className="text-sm">
-                <span className="text-green-600">Completed Mental Math Quiz: Intermediate, Excel Formula Quiz: Hard, </span>
-                <span className="text-orange-500 font-semibold">Financial Ratios Quiz: Medium</span>
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <button className="w-full bg-purple-200 text-white font-semibold py-3.5 rounded-xl">
-          Apply Now
-        </button>
       </div>
     </div>
   );

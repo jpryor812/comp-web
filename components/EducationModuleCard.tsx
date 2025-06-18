@@ -53,12 +53,6 @@ export default function EducationModuleCard({ module, isExpanded, toggleExpansio
   return (
     <div className="mb-4 rounded-xl overflow-hidden shadow-lg border border-gray-200">
       <div className="relative">
-        <Image
-          src="/images/bg-w-chart.png"
-          alt="Background"
-          fill
-          className="object-cover opacity-100"
-        />
         <button 
           className="relative w-full flex items-center p-4"
           onClick={() => !module.locked && toggleExpansion(module.id)}

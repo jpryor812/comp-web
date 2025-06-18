@@ -109,9 +109,37 @@ export async function fetchChallengeOptions() {
   export async function fetchEducationLessons() {
     const { data, error } = await supabase
       .from('education_lessons')
-      .select('id, chapter_id, title, order_index')
+      .select('id, chapter_id, title, content, order_index')
       .order('order_index', { ascending: true });
 
+    if (error) {
+      console.error(error);
+      return [];
+    }
+    return data;
+  }
+
+
+  // Fetch questions for a quiz
+  export async function fetchQuizQuestions(lessonId) {
+    const { data: questions, error } = await supabase
+      .from('education_quiz_questions')
+      .select('*, education_quizzes!inner(lesson_id)')
+      .eq('education_quizzes.lesson_id', lessonId);
+    if (error) {
+      console.error(error);
+      return [];
+    }
+    return questions;
+  }
+
+  // Fetch options for a set of question IDs
+  export async function fetchQuizOptions(questionIds) {
+    if (!questionIds.length) return [];
+    const { data, error } = await supabase
+      .from('education_quiz_options')
+      .select('*')
+      .in('question_id', questionIds);
     if (error) {
       console.error(error);
       return [];
