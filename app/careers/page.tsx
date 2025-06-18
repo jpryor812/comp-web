@@ -4,7 +4,7 @@ import { Search, MapPin, BookOpen, Clock } from 'lucide-react';
 
 export default function CareerPage() {
   return (
-    <div className="min-h-screen flex-1 px-5">
+    <div className="min-h-screen flex-1 px-12 pt-3 max-w-3xl mx-auto">
       <div >
         <h1 className="text-2xl font-bold text-gray-800 mb-2 mt-4">Career Center</h1>
         <p className="text-base text-gray-600">Find opportunities in finance and investing</p>

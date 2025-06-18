@@ -16,7 +16,6 @@ interface Challenge {
   title: string;
   description: string;
   icon: any;
-  difficulty: string;
   points: number;
   timeEstimate: string;
   color: [string, string];
@@ -36,7 +35,6 @@ export default function ChallengesTab() {
       title: "Excel Formulas",
       description: "Test your Excel skills with advanced formulas and functions",
       icon: BarChart3,
-      difficulty: "Intermediate",
       points: 250,
       timeEstimate: "15 min",
       color: ['#10B981', '#059669'],
@@ -48,7 +46,6 @@ export default function ChallengesTab() {
       title: "Mental Math Challenge",
       description: "Quick calculations and number crunching under pressure",
       icon: Calculator,
-      difficulty: "Easy",
       points: 150,
       timeEstimate: "10 min",
       color: ['#3B82F6', '#1D4ED8'],
@@ -60,7 +57,6 @@ export default function ChallengesTab() {
       title: "Build-a-DCF",
       description: "Create a discounted cash flow model from scratch",
       icon: TrendingUp,
-      difficulty: "Hard",
       points: 500,
       timeEstimate: "45 min",
       color: ['#8B5CF6', '#7C3AED'],
@@ -72,7 +68,6 @@ export default function ChallengesTab() {
       title: "Market Analysis",
       description: "Analyze market trends and make investment predictions",
       icon: Target,
-      difficulty: "Intermediate",
       points: 300,
       timeEstimate: "30 min",
       color: ['#F59E0B', '#D97706'],
@@ -84,7 +79,6 @@ export default function ChallengesTab() {
       title: "Financial Ratios",
       description: "Master key financial ratios and their interpretations",
       icon: Brain,
-      difficulty: "Easy",
       points: 200,
       timeEstimate: "20 min",
       color: ['#EF4444', '#DC2626'],
@@ -96,7 +90,6 @@ export default function ChallengesTab() {
       title: "Options Strategy Builder",
       description: "Design and analyze complex options trading strategies",
       icon: Award,
-      difficulty: "Expert",
       points: 750,
       timeEstimate: "60 min",
       color: ['#6366F1', '#4F46E5'],
@@ -104,8 +97,6 @@ export default function ChallengesTab() {
       schoolDemand: null
     }
   ];
-
-  const difficultyTabs = ['Easy', 'Medium', 'Hard', 'Expert'];
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -132,24 +123,8 @@ export default function ChallengesTab() {
 
   return (
     <div className="flex-1">
-      {/* Difficulty Filter Tabs */}
-      <div className="flex px-5 pt-4 pb-5">
-        {difficultyTabs.map((difficulty) => (
-          <button
-            key={difficulty}
-            className={`flex-1 py-2 px-3 mx-0.5 rounded-lg text-xs font-semibold transition-colors ${
-              selectedDifficulty === difficulty
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-100 text-gray-800 border border-gray-200'
-            }`}
-            onClick={() => setSelectedDifficulty(difficulty)}
-          >
-            {difficulty}
-          </button>
-        ))}
-      </div>
 
-      <div className="px-5 pt-3">
+      <div className="px-12 pt-3 max-w-3xl mx-auto">
         {challenges.map((challenge) => (
           <div key={challenge.id} className="bg-white rounded-2xl overflow-hidden mb-5 shadow-sm">
             <div 
@@ -188,9 +163,6 @@ export default function ChallengesTab() {
               
               <div className="flex justify-between items-center mb-4">
                 <div className="flex items-center">
-                  <span className={`px-2 py-1 rounded-lg text-xs font-semibold text-white ${getDifficultyColor(challenge.difficulty)}`}>
-                    {challenge.difficulty}
-                  </span>
                 </div>
                 <span className="text-sm text-gray-500">⏱️ {challenge.timeEstimate}</span>
               </div>

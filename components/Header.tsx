@@ -22,7 +22,7 @@ export default function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-gray-100 flex items-center justify-between px-8 py-4 h-28 w-full">
+    <header className="sticky top-0 z-30 bg-white border-b border-gray-100 flex items-center justify-between px-8 py-4 h-24 w-full">
       {/* Main Progress Area */}
       <div className="flex-1 flex justify-evenly items-center gap-8">
         {/* Education Modules */}

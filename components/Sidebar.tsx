@@ -12,6 +12,7 @@ import {
   Settings,
   Gift,
   TrendingUp,
+  User2,
 } from 'lucide-react';
 
 const navLinks = [
@@ -26,6 +27,7 @@ const navLinks = [
 ];
 
 const bottomLinks = [
+  { name: 'Applicants', href: '/applicants', icon: User2 },
   { name: 'Settings', href: '/settings', icon: Settings },
   { name: 'Refer', href: '/refer', icon: Gift },
 ];

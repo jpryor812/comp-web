@@ -105,4 +105,17 @@ export async function fetchChallengeOptions() {
     
     return data;
   }
+
+  export async function fetchEducationLessons() {
+    const { data, error } = await supabase
+      .from('education_lessons')
+      .select('id, chapter_id, title, order_index')
+      .order('order_index', { ascending: true });
+
+    if (error) {
+      console.error(error);
+      return [];
+    }
+    return data;
+  }
   
