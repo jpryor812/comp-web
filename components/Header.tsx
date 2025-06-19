@@ -89,7 +89,7 @@ export default function Header() {
           </div>
         </div>
         {/* Username and Title with Level Banner */}
-        <div className="flex flex-col items-end mr-2 relative">
+        <div className="flex flex-col items-center relative">
           <span className="font-semibold text-gray-800 text-base flex items-center">
             {username}
             <span className="ml-2 px-2 py-0.5 bg-purple-600 text-white text-xs font-bold rounded-full shadow-sm absolute -top-3 right-0 translate-x-1/2">
