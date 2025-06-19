@@ -19,6 +19,9 @@ import {
   Star,
   Edit
 } from 'lucide-react';
+import { BadgeGrid } from './components/BadgeGrid';
+import { BadgeData } from './components/BadgeGrid';
+import { Badge } from './components/Badge';
 
 const TABS = [
   { key: 'comp', label: 'Comp Info' },
@@ -77,6 +80,52 @@ export default function ProfilePage() {
     { name: "Financial Ratios", difficulty: "hard", completed: true },
   ];
 
+  // Badge data
+  const badges: BadgeData[] = [
+    {
+      icon: "🏆",
+      name: "Market Master",
+      description: "Beat the S&P500 in a quarter",
+      variant: "gold" as const,
+      earned: true
+    },
+    {
+      icon: "📈",
+      name: "Streak Champion",
+      description: "Complete at least one challenge a day for a week",
+      variant: "silver" as const,
+      earned: true
+    },
+    {
+      icon: "🎯",
+      name: "Sharp Shooter",
+      description: "Make 5 successful trades with over 20% profit",
+      variant: "gold" as const,
+      earned: false
+    },
+    {
+      icon: "📚",
+      name: "Knowledge Seeker",
+      description: "Complete all basic education modules",
+      variant: "bronze" as const,
+      earned: true
+    },
+    {
+      icon: "⭐",
+      name: "Rising Star",
+      description: "Featured in the top 10 performers of the month",
+      variant: "special" as const,
+      earned: false
+    },
+    {
+      icon: "🔥",
+      name: "Hot Streak",
+      description: "Maintain a winning streak of 10 trades",
+      variant: "gold" as const,
+      earned: false
+    }
+  ];
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -115,7 +164,8 @@ export default function ProfilePage() {
 
         {/* Tab Content */}
         {activeTab === 'comp' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 gap-6">
+
             {/* Education Modules Completed */}
             <div className="bg-white rounded-2xl p-6 shadow flex flex-col">
               <div className="text-lg font-bold mb-">Education Modules Completed</div>
@@ -187,33 +237,37 @@ export default function ProfilePage() {
                 </span>
               </div>
             </div>
-            {/* Competitions */}
-            <div className="bg-white rounded-2xl p-6 shadow col-span-1 md:col-span-2">
+            {/* Badges */}
+            <div className="bg-white rounded-2xl p-6 shadow col-span-4 md:col-span-4">
+              <div className="flex justify-between items-center mb-4">
+                <div className="text-lg font-bold">Badges</div>
+                <button className="text-purple-600 text-sm font-semibold hover:text-purple-700">See More</button>
+              </div>
+              <div className="overflow-x-auto pb-6 pt-2 px-4">
+                <div className="flex gap-12 min-w-max">
+                  {badges.slice(0, 4).map((badge, index) => (
+                    <Badge
+                      key={index}
+                      icon={badge.icon}
+                      name={badge.name}
+                      description={badge.description}
+                      variant={badge.variant}
+                      earned={badge.earned}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+                        {/* Competitions */}
+            <div className="bg-white rounded-2xl p-6 shadow col-span-2 md:col-span-2">
               <div className="flex justify-between items-center mb-2">
                 <div className="text-lg font-bold">Competitions</div>
                 <span className="text-xs text-gray-400">Active: 2 • Next: Stock Wars (starts in 3 days)</span>
               </div>
               <div className="text-gray-700">You are currently ranked 5th in "Stock Wars".</div>
             </div>
-            {/* Streak */}
-            <div className="bg-white rounded-2xl p-6 shadow">
-              <div className="text-lg font-bold mb-2">Streak</div>
-              <div className="text-3xl font-extrabold text-emerald-600">7 days</div>
-            </div>
-            {/* Badges */}
-            <div className="bg-white rounded-2xl p-6 shadow">
-              <div className="flex justify-between items-center mb-2">
-                <div className="text-lg font-bold">Badges</div>
-                <button className="text-purple-600 text-sm font-semibold">See More</button>
-              </div>
-              <div className="flex gap-2">
-                <span className="text-2xl">🏅</span>
-                <span className="text-2xl">📚</span>
-                <span className="text-2xl">🔥</span>
-              </div>
-            </div>
             {/* Level Progress */}
-            <div className="bg-white rounded-2xl p-6 shadow col-span-1 md:col-span-2">
+            <div className="bg-white rounded-2xl p-6 shadow col-span-2 md:col-span-2">
               <div className="flex justify-between items-center mb-2">
                 <div className="text-lg font-bold">Level</div>
                 <span className="text-sm text-gray-500">Level 8</span>
@@ -239,7 +293,7 @@ export default function ProfilePage() {
               <h2 className="text-xl font-bold mb-2">Education</h2>
               <div className="mb-2">
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-900">Columbia University</span>
+                  <span className="font-semibold text-gray-900">Carnegie Mellon University</span>
                   <span className="text-gray-500 text-sm">2021 – 2025</span>
                 </div>
                 <div className="text-gray-700 text-sm italic">B.A. in Economics, Minor in Computer Science</div>

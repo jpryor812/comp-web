@@ -811,6 +811,11 @@ export function InvestmentThesisForm({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+        <div className="flex">
+            <p className="text-md underline text-gray-800">
+                Build a DCF to support your analysis?
+            </p>
+        </div>
 
         <Button type="submit">Submit Investment Thesis</Button>
       </form>

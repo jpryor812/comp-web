@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Search, MapPin, BookOpen, Clock } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 const fakeJobs = [
   {
@@ -44,6 +45,8 @@ function JobSummaryCard({ job, selected, onClick }: any) {
 }
 
 function JobPreviewPane({ job }: any) {
+  const router = useRouter();
+  
   if (!job) {
     return (
       <div className="flex items-center justify-center h-full text-gray-400 text-xl">
@@ -51,6 +54,39 @@ function JobPreviewPane({ job }: any) {
       </div>
     );
   }
+
+  const handleApplyNow = () => {
+    // Create URL parameters with job data
+    const params = new URLSearchParams({
+      jobTitle: job.title,
+      companyName: job.company,
+      aboutCompany: 'We are a leading financial services company committed to excellence and innovation.',
+      jobDescription: 'This role involves analyzing investment opportunities and supporting portfolio managers in making informed decisions.',
+      tasks: '• Analyze market trends and investment opportunities\n• Support portfolio managers with research\n• Prepare investment reports and presentations\n• Collaborate with team members on various projects',
+      minQualifications: '• Currently pursuing a degree in Finance, Economics, or related field\n• Strong analytical and quantitative skills\n• Proficiency in Excel and financial modeling\n• Excellent communication skills',
+      niceToHaves: '• Experience with Bloomberg Terminal\n• Knowledge of programming languages (Python, R)\n• Previous internship experience in finance\n• CFA or progress toward CFA designation',
+      salaryBenefits: '• Competitive salary\n• Health, dental, and vision insurance\n• 401(k) matching\n• Professional development opportunities\n• Flexible work arrangements',
+      additionalInfo: 'This is a great opportunity to gain hands-on experience in the investment industry and work with experienced professionals.',
+      educationModules: JSON.stringify([
+        { id: '1', label: 'Financial Modeling Fundamentals' },
+        { id: '2', label: 'Investment Analysis Techniques' }
+      ]),
+      challenges: JSON.stringify([
+        { id: '1', label: 'Stock Pitch Competition' },
+        { id: '2', label: 'Portfolio Management Challenge' }
+      ]),
+      competitionRanking: 'top_25',
+      investmentThesisRequired: 'true',
+      resumeRequirement: 'required',
+      coverLetterRequirement: 'required',
+      portfolioRequirement: 'optional',
+      otherRequirement: 'none',
+      otherText: ''
+    });
+
+    router.push(`/careers/apply?${params.toString()}`);
+  };
+
   return (
     <div className="p-8">
       <div className="text-2xl font-extrabold text-purple-700 mb-2">{job.title}</div>
@@ -67,7 +103,10 @@ function JobPreviewPane({ job }: any) {
           <b>Requirements:</b> Lorem ipsum dolor sit amet, consectetur adipiscing elit.
         </p>
       </div>
-      <button className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-purple-700 transition">
+      <button 
+        onClick={handleApplyNow}
+        className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-purple-700 transition"
+      >
         Apply Now
       </button>
     </div>

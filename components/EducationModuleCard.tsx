@@ -51,7 +51,7 @@ export default function EducationModuleCard({ module, isExpanded, toggleExpansio
   }, [module.progressPercentage]);
 
   return (
-    <div className="mb-4 rounded-xl overflow-hidden shadow-lg border border-gray-200">
+    <div className="mb-4 rounded-xl overflow-hidden">
       <div className="relative">
         <button 
           className="relative w-full flex items-center p-4"
@@ -119,7 +119,7 @@ export default function EducationModuleCard({ module, isExpanded, toggleExpansio
       
       {/* Lessons dropdown */}
       {isExpanded && !module.locked && module.lessonsList && (
-        <div className="p-4 pt-0 border-t border-gray-100 bg-white">
+        <div className="px-4 pt-0 border-t border-gray-100 bg-white">
           {module.lessonsList.map(lesson => (
             <button
               key={lesson.id}

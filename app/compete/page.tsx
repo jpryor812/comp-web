@@ -97,6 +97,88 @@ export default function CompetePage() {
 
           {/* Featured Competition Cards */}
           <div className="space-y-6 bg-gray-100 rounded-2xl p-5 mb-6 shadow-sm">
+          <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
+              <div className="h-[100px] bg-gradient-to-r from-purple-600 to-blue-500 flex items-center px-4">
+                <div className="w-[50px] h-[50px] rounded-full bg-white/20 flex items-center justify-center mr-2.5">
+                  <Trophy className="h-8 w-8 text-white" />
+                </div>
+                <div className="flex-1 bg-black/20 rounded-2xl px-4 py-2.5">
+                  <p className="text-white font-semibold text-base">Prize: $1,000</p>
+                  <p className="text-white font-semibold text-base">Top Prize: $250</p>
+                </div>
+              </div>
+
+              <div className="p-5">
+                <h3 className="text-xl font-bold text-gray-800 mb-1">Comp Quarterly Push Competition</h3>
+                <p className="text-base text-gray-500 mb-4">Comp</p>
+                
+                <div className="space-y-2.5 mb-4">
+                  <div className="flex items-center">
+                    <Calendar className="h-5 w-5 text-gray-500 mr-2.5" />
+                    <span className="text-base text-gray-600">Sep 23, 2025 - Dec 23, 2025</span>
+                  </div>
+                  
+                  <div className="flex items-center">
+                    <Users className="h-5 w-5 text-gray-500 mr-2.5" />
+                    <span className="text-base text-gray-600">2500 participants</span>
+                  </div>
+                </div>
+                
+                <p className="text-base text-gray-600 leading-6 mb-5">
+                  Pursue whichever strategies you think best to earn the best return this quarter.
+                </p>
+                
+                <button 
+                  onClick={() => router.push('/compete/quarterly-push')}
+                  className="bg-purple-600 text-white font-semibold py-3.5 px-5 rounded-2xl inline-flex items-center hover:bg-purple-700 transition-colors"
+                >
+                  Register Now
+                  <ChevronRight className="h-5 w-5 ml-2" />
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
+              <div className="h-[100px] bg-gradient-to-r from-purple-600 to-blue-500 flex items-center px-4">
+                <div className="w-[50px] h-[50px] rounded-full bg-white/20 flex items-center justify-center mr-2.5">
+                  <Trophy className="h-8 w-8 text-white" />
+                </div>
+                <div className="flex-1 bg-black/20 rounded-2xl px-4 py-2.5">
+                  <p className="text-white font-semibold text-base">Prize: $10,000</p>
+                  <p className="text-white font-semibold text-base">Top Prize: $2,000</p>
+                </div>
+              </div>
+
+              <div className="p-5">
+                <h3 className="text-xl font-bold text-gray-800 mb-1">Comp Annual Returns Competition</h3>
+                <p className="text-base text-gray-500 mb-4">Comp</p>
+                
+                <div className="space-y-2.5 mb-4">
+                  <div className="flex items-center">
+                    <Calendar className="h-5 w-5 text-gray-500 mr-2.5" />
+                    <span className="text-base text-gray-600">Sep 12, 2025 - Sep 12, 2026</span>
+                  </div>
+                  
+                  <div className="flex items-center">
+                    <Users className="h-5 w-5 text-gray-500 mr-2.5" />
+                    <span className="text-base text-gray-600">10000 participants</span>
+                  </div>
+                </div>
+                
+                <p className="text-base text-gray-600 leading-6 mb-5">
+                  Pursue whichever strategies you think best to earn the best return this year.
+                </p>
+                
+                <button 
+                  onClick={() => router.push('/compete/annual-returns')}
+                  className="bg-purple-600 text-white font-semibold py-3.5 px-5 rounded-2xl inline-flex items-center hover:bg-purple-700 transition-colors"
+                >
+                  Register Now
+                  <ChevronRight className="h-5 w-5 ml-2" />
+                </button>
+              </div>
+            </div>
+
             {/* Jane Street Card */}
             <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
               <div className="h-[100px] bg-gradient-to-r from-purple-600 to-blue-500 flex items-center px-4">
@@ -128,7 +210,10 @@ export default function CompetePage() {
                   Use options strategies to maximize returns in this high-stakes competition.
                 </p>
                 
-                <button className="bg-purple-600 text-white font-semibold py-3.5 px-5 rounded-2xl inline-flex items-center hover:bg-purple-700 transition-colors">
+                <button 
+                  onClick={() => router.push('/compete/jane-street-options')}
+                  className="bg-purple-600 text-white font-semibold py-3.5 px-5 rounded-2xl inline-flex items-center hover:bg-purple-700 transition-colors"
+                >
                   Register Now
                   <ChevronRight className="h-5 w-5 ml-2" />
                 </button>
@@ -166,7 +251,10 @@ export default function CompetePage() {
                   Test your mental math skills to impress one of the top universities in the world
                 </p>
                 
-                <button className="bg-purple-600 text-white font-semibold py-3.5 px-5 rounded-2xl inline-flex items-center hover:bg-purple-700 transition-colors">
+                <button 
+                  onClick={() => router.push('/compete/carnegie-mellon-math')}
+                  className="bg-purple-600 text-white font-semibold py-3.5 px-5 rounded-2xl inline-flex items-center hover:bg-purple-700 transition-colors"
+                >
                   Register Now
                   <ChevronRight className="h-5 w-5 ml-2" />
                 </button>

@@ -66,11 +66,11 @@ export default function EducationPage() {
   if (loading) return <div>Loading...</div>;
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen animated-gradient-bg">
       {/* Header */}
-      <div className="flex flex-col items-center justify-center px-5 pt-6 pb-6">
+      <div className="flex flex-col items-center justify-center px-5 pt-6 pb-6 bg-transparent">
         <h1 className="text-3xl font-bold text-gray-800 mb-2">Education</h1>
-        <p className="text-gray-500 text-base mb-4">Complete modules to level up your financial knowledge</p>
+        <p className="text-gray-600 text-base mb-4">Complete modules to level up your financial knowledge</p>
         <div className="flex gap-6">
           <div className="flex items-center">
             <Trophy className="h-[20px] w-[20px] text-yellow-500" />
@@ -103,7 +103,7 @@ export default function EducationPage() {
                   }}
                 >
                   <div
-                    className="w-80"
+                    className="w-80 bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200"
                     style={{
                       marginLeft: isLeft ? 0 : 'auto',
                       marginRight: isLeft ? 'auto' : 0,
