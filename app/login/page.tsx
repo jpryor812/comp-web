@@ -8,6 +8,7 @@ import Link from 'next/link';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [isLogin, setIsLogin] = useState(true);
@@ -31,17 +32,26 @@ export default function LoginPage() {
     setMessage('');
     
     try {
-      const result = isLogin 
-        ? await logIn(email, password)
-        : await signUp(email, password);
-      
-      if (result.error) {
-        setMessage(result.error.message);
-      } else if (result.user) {
-        if (!isLogin) {
-          setMessage('Sign up successful! Please check your email for verification.');
-        } else {
+      if (isLogin) {
+        const result = await logIn(email, password);
+        if (result.error) {
+          setMessage(result.error.message);
+        } else if (result.user) {
           router.push('/');
+        }
+      } else {
+        // Validate username during signup
+        if (!username.trim()) {
+          setMessage('Username is required');
+          setLoading(false);
+          return;
+        }
+        
+        const result = await signUp(email, password, username);
+        if (result.error) {
+          setMessage(result.error.message);
+        } else if (result.user) {
+          setMessage('Sign up successful! Please check your email for verification.');
         }
       }
     } catch (error) {
@@ -69,6 +79,21 @@ export default function LoginPage() {
         
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="-space-y-px rounded-md shadow-sm">
+            {!isLogin && (
+              <div>
+                <label htmlFor="username" className="sr-only">Username</label>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  required
+                  className="relative block w-full rounded-t-md border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                  placeholder="Username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
+              </div>
+            )}
             <div>
               <label htmlFor="email" className="sr-only">Email address</label>
               <input
@@ -76,7 +101,7 @@ export default function LoginPage() {
                 name="email"
                 type="email"
                 required
-                className="relative block w-full rounded-t-md border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                className={`relative block w-full ${!isLogin ? "" : "rounded-t-md"} border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6`}
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

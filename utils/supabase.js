@@ -148,12 +148,25 @@ export async function fetchChallengeOptions() {
   }
 
   // Sign up a new user
-  export async function signUp(email, password) {
+  export async function signUp(email, password, username) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
     });
-    return { user: data.user, error };
+    
+    if (data?.user) {
+      // Create a profile with the provided username
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          user_id: data.user.id,
+          username: username || email.split('@')[0], // Use provided username or fallback to email prefix
+        });
+        
+      if (profileError) console.error('Error creating profile:', profileError);
+    }
+    
+    return { user: data?.user, error };
   }
 
   // Log in an existing user
