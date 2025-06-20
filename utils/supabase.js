@@ -146,4 +146,28 @@ export async function fetchChallengeOptions() {
     }
     return data;
   }
+
+  // Sign up a new user
+  export async function signUp(email, password) {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+    });
+    return { user: data.user, error };
+  }
+
+  // Log in an existing user
+  export async function logIn(email, password) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    return { user: data.user, error };
+  }
+
+  // Log out the current user
+  export async function logOut() {
+    const { error } = await supabase.auth.signOut();
+    return { error };
+  }
   

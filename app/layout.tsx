@@ -1,8 +1,14 @@
+"use client";
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import { useEffect, useState } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import { supabase } from '@/utils/supabase';
+import { User } from "@supabase/supabase-js";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,6 +30,62 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const publicPaths = ['/login', '/signup', '/reset-password']; // Add any public paths here
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        
+        if (!data.session && !publicPaths.includes(pathname)) {
+          router.push('/login');
+        } else if (data.session) {
+          setUser(data.session.user);
+        }
+      } catch (error) {
+        console.error('Auth check error:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuth();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_IN' && session) {
+          setUser(session.user);
+          if (pathname === '/login') router.push('/');
+        } else if (event === 'SIGNED_OUT') {
+          setUser(null);
+          if (!publicPaths.includes(pathname)) router.push('/login');
+        }
+      }
+    );
+
+    return () => {
+      if (authListener && authListener.subscription) {
+        authListener.subscription.unsubscribe();
+      }
+    };
+  }, [pathname, router]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="h-12 w-12 rounded-full border-4 border-t-indigo-600 border-indigo-200 animate-spin mx-auto"></div>
+          <div className="mt-4">Loading...</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
@@ -35,4 +97,26 @@ export default function RootLayout({
       </body>
     </html>
   );
+}
+
+export async function signUp(email: string, password: string) {
+  // Sign up the user
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+  });
+  
+  if (data?.user) {
+    // Create a profile for the new user
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .insert({
+        user_id: data.user.id,
+        username: email.split('@')[0], // Default username from email
+      });
+      
+    if (profileError) console.error('Error creating profile:', profileError);
+  }
+  
+  return { user: data?.user, error };
 }

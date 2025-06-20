@@ -13,6 +13,7 @@ import {
   Gift,
   TrendingUp,
   User2,
+  Building2,
 } from 'lucide-react';
 
 const navLinks = [
@@ -24,6 +25,7 @@ const navLinks = [
   { name: 'Post a Job', href: '/employer', icon: Briefcase },
   { name: 'Profile', href: '/profile', icon: User },
   { name: 'Messages', href: '/messages', icon: MessageCircle },
+  { name: 'About us', href: '/company-about-us', icon: Building2 },
 ];
 
 const bottomLinks = [
