@@ -1,26 +1,29 @@
 'use client';
 
-import { Building2, Users, Trophy, Target, MapPin, Briefcase } from 'lucide-react';
+import { Building2, Users, Trophy, Target, MapPin, Briefcase, Sparkles, Lightbulb, Rocket, CheckCircle, ArrowRight } from 'lucide-react';
 
 // This would come from your API/database in a real app
 const companyData = {
   name: "Goldman Sachs",
-  logo: "/goldman-logo.png", // You'll need to add this
-  coverImage: "/goldman-cover.jpg", // You'll need to add this
+  logo: "/PPS-logo.png", // Using an existing logo as a placeholder
+  coverImage: "/stock-animated-header-image.avif",
   location: "New York, NY",
   industry: "Investment Banking & Financial Services",
   employees: "40,000+",
-  about: `Goldman Sachs is a leading global investment banking, securities and investment management firm that provides a wide range of financial services to corporations, financial institutions, governments and individuals worldwide.`,
+  about: `Goldman Sachs is a leading global investment banking, securities and investment management firm that provides a wide range of financial services to corporations, financial institutions, governments and individuals worldwide. Our success is built on a foundation of attracting, developing, and retaining the best talent.`,
   whyUs: [
     {
+      icon: Rocket,
       title: "Innovation at Scale",
       description: "Work on cutting-edge technology and financial products that impact global markets."
     },
     {
+      icon: Trophy,
       title: "Professional Growth",
-      description: "Extensive training programs and mentorship opportunities to accelerate your career."
+      description: "Extensive training programs and mentorship to accelerate your career."
     },
     {
+      icon: Users,
       title: "Global Impact",
       description: "Collaborate with talented professionals worldwide on meaningful projects."
     }
@@ -51,7 +54,8 @@ const companyData = {
       location: "New York, NY",
       type: "Internship",
       posted: "2 days ago",
-      applicants: 156
+      applicants: 156,
+      isNew: true,
     },
     {
       title: "Global Markets Associate",
@@ -79,106 +83,93 @@ const companyData = {
 
 export default function CompanyAboutPage() {
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Cover Image and Company Info */}
-      <div className="relative h-[300px] bg-gradient-to-r from-blue-400 to-blue-600">
-        <div className="absolute bottom-0 left-0 right-0 bg-black/20 p-6">
-          <div className="flex items-end gap-6 text-white">
-            <div className="w-32 h-32 bg-white rounded-lg shadow-lg flex items-center justify-center">
-              <Building2 className="w-16 h-16 text-blue-600" />
+    <div className="min-h-screen bg-gray-50 font-sans">
+      <div className="bg-gradient-to-r from-blue-800 via-indigo-800 to-purple-900 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white">
+          <div className="flex items-center gap-6">
+            <div className="w-20 h-20 bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Building2 className="w-10 h-10 text-white" />
             </div>
-            <div className="mb-4">
-              <h1 className="text-3xl font-bold">{companyData.name}</h1>
-              <div className="flex items-center gap-4 mt-2 text-gray-200">
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-4 h-4" />
-                  {companyData.location}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Briefcase className="w-4 h-4" />
-                  {companyData.industry}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Users className="w-4 h-4" />
-                  {companyData.employees}
-                </span>
-              </div>
+            <div>
+                <h1 className="text-4xl md:text-5xl font-extrabold">{companyData.name}</h1>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-2 text-gray-300">
+                    <div className="flex items-center gap-2"><MapPin className="w-4 h-4" /> {companyData.location}</div>
+                    <div className="flex items-center gap-2"><Briefcase className="w-4 h-4" /> {companyData.industry}</div>
+                    <div className="flex items-center gap-2"><Users className="w-4 h-4" /> {companyData.employees} Employees</div>
+                </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* About Section */}
-            <div className="bg-white rounded-xl shadow p-6">
-              <h2 className="text-xl font-bold mb-4">About Us</h2>
+          <div className="lg:col-span-2 space-y-8">
+            <div className="bg-white rounded-2xl shadow-xl p-6">
+              <h2 className="text-2xl font-bold text-gray-800 mb-3">About Us</h2>
               <p className="text-gray-600 leading-relaxed">{companyData.about}</p>
             </div>
 
-            {/* Why Work With Us */}
-            <div className="bg-white rounded-xl shadow p-6">
-              <h2 className="text-xl font-bold mb-4">Why Work With Us</h2>
+            <div className="bg-white rounded-2xl shadow-xl p-6">
+              <h2 className="text-2xl font-bold mb-6 text-gray-800 text-center">Why Work With Us</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {companyData.whyUs.map((reason, index) => (
-                  <div key={index} className="bg-blue-50 rounded-lg p-4">
-                    <h3 className="font-semibold text-blue-700 mb-2">{reason.title}</h3>
-                    <p className="text-sm text-gray-600">{reason.description}</p>
+                   <div key={index} className="text-center p-4">
+                    <div className="flex-shrink-0 h-16 w-16 mx-auto rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center mb-3">
+                        <reason.icon className="w-8 h-8" />
+                    </div>
+                    <h3 className="font-semibold text-gray-800 text-lg">{reason.title}</h3>
+                    <p className="text-sm text-gray-600 mt-1">{reason.description}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* What We're Looking For */}
-            <div className="bg-white rounded-xl shadow p-6">
-              <h2 className="text-xl font-bold mb-4">What We're Looking For</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Qualitative Skills */}
+            <div className="bg-white rounded-2xl shadow-xl p-6">
+              <h2 className="text-2xl font-bold mb-4 text-gray-800 flex items-center gap-2">
+                <Sparkles className="w-6 h-6 text-yellow-500" />
+                What We're Looking For
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-6">
                 <div>
-                  <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                    <Trophy className="w-5 h-5 text-blue-600" />
-                    Qualitative Skills
+                  <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2 text-lg">
+                    <Lightbulb className="w-5 h-5 text-purple-600" />
+                    Qualitative
                   </h3>
                   <ul className="space-y-2">
                     {companyData.lookingFor.qualitative.map((skill, index) => (
-                      <li key={index} className="text-sm text-gray-600 flex items-start gap-2">
-                        <span className="text-blue-500 mt-1">•</span>
-                        {skill}
+                      <li key={index} className="flex items-start gap-2 text-gray-600">
+                        <CheckCircle className="w-4 h-4 text-green-500 mt-1 flex-shrink-0" />
+                        <span>{skill}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-
-                {/* Quantitative Requirements */}
                 <div>
-                  <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                    <Target className="w-5 h-5 text-blue-600" />
-                    Quantitative Requirements
+                  <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2 text-lg">
+                    <Target className="w-5 h-5 text-purple-600" />
+                    Quantitative
                   </h3>
                   <ul className="space-y-2">
                     {companyData.lookingFor.quantitative.map((req, index) => (
-                      <li key={index} className="text-sm text-gray-600 flex items-start gap-2">
-                        <span className="text-blue-500 mt-1">•</span>
-                        {req}
+                      <li key={index} className="flex items-start gap-2 text-gray-600">
+                        <CheckCircle className="w-4 h-4 text-green-500 mt-1 flex-shrink-0" />
+                        <span>{req}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-
-                {/* Culture Fit */}
                 <div>
-                  <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                    <Users className="w-5 h-5 text-blue-600" />
-                    Culture Fit
+                  <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2 text-lg">
+                    <Users className="w-5 h-5 text-purple-600" />
+                    Culture
                   </h3>
                   <ul className="space-y-2">
                     {companyData.lookingFor.culture.map((trait, index) => (
-                      <li key={index} className="text-sm text-gray-600 flex items-start gap-2">
-                        <span className="text-blue-500 mt-1">•</span>
-                        {trait}
+                      <li key={index} className="flex items-start gap-2 text-gray-600">
+                        <CheckCircle className="w-4 h-4 text-green-500 mt-1 flex-shrink-0" />
+                        <span>{trait}</span>
                       </li>
                     ))}
                   </ul>
@@ -187,35 +178,31 @@ export default function CompanyAboutPage() {
             </div>
           </div>
 
-          {/* Right Column - Job Listings */}
+          {/* Right Column - Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl shadow p-6 sticky top-6">
-              <h2 className="text-xl font-bold mb-4">Open Positions</h2>
+            <div className="bg-white rounded-2xl shadow-xl p-6 sticky top-8">
+              <h2 className="text-2xl font-bold mb-4 text-gray-800">Open Positions</h2>
               <div className="space-y-4">
                 {companyData.openPositions.map((position, index) => (
-                  <div
-                    key={index}
-                    className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 transition-colors cursor-pointer"
-                  >
-                    <h3 className="font-semibold text-gray-800">{position.title}</h3>
-                    <div className="mt-2 space-y-1">
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <MapPin className="w-4 h-4" />
-                        {position.location}
-                      </div>
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-blue-600">{position.type}</span>
-                        <span className="text-gray-500">{position.posted}</span>
-                      </div>
-                      <div className="text-sm text-gray-500">
-                        {position.applicants} applicants
-                      </div>
+                  <a href="#" key={index} className="block border border-gray-200 rounded-xl p-4 group hover:border-purple-500 hover:bg-purple-50 transition-all duration-300 transform hover:scale-[1.02]">
+                    <div className="flex justify-between items-start">
+                        <h3 className="font-semibold text-gray-900 group-hover:text-purple-700">{position.title}</h3>
+                        {position.isNew && <span className="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full">New</span>}
                     </div>
-                  </div>
+                    <p className={`text-sm font-semibold mt-1 ${position.type === 'Internship' ? 'text-blue-600' : 'text-orange-600'}`}>{position.type}</p>
+                    <div className="flex items-center justify-between text-sm text-gray-500 mt-3">
+                        <div className="flex items-center gap-1.5">
+                            <MapPin className="w-4 h-4" />
+                            {position.location}
+                        </div>
+                        <span className="text-xs">{position.posted}</span>
+                    </div>
+                  </a>
                 ))}
               </div>
-              <button className="w-full mt-4 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+              <button className="w-full mt-6 bg-gradient-to-r from-purple-600 to-indigo-700 text-white font-bold py-3 px-4 rounded-xl hover:opacity-90 transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center gap-2">
                 View All Positions
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>

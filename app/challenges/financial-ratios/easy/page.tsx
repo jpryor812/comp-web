@@ -26,8 +26,6 @@ export default function FinancialRatiosEasyQuiz() {
   const [inputValue, setInputValue] = useState('');
   const [checked, setChecked] = useState(false);
   const [lostHearts, setLostHearts] = useState<number[]>([]);
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
 
   // On mount, pick random questions
   useEffect(() => {

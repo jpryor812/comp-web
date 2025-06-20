@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Trophy, Star } from 'lucide-react';
+import { Trophy, Star, BookOpen, BarChart2, Zap, Flame } from 'lucide-react';
 import EducationModuleCard from '@/components/EducationModuleCard';
 import EarningsProgressCard from '@/components/EarningsProgressCard';
 import { supabase, fetchEducationModulesWithDescriptions, fetchEducationLessons } from '@/utils/supabase';
@@ -67,25 +67,47 @@ export default function EducationPage() {
 
   return (
     <div className="min-h-screen animated-gradient-bg">
-      {/* Header */}
-      <div className="flex flex-col items-center justify-center px-5 pt-6 pb-6 bg-transparent">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Education</h1>
-        <p className="text-gray-600 text-base mb-4">Complete modules to level up your financial knowledge</p>
-        <div className="flex gap-6">
-          <div className="flex items-center">
-            <Trophy className="h-[20px] w-[20px] text-yellow-500" />
-            <span className="ml-2 text-base font-semibold text-gray-800">13/68 Modules Completed</span>
-          </div>
-          <div className="flex items-center">
-            <Star className="h-[20px] w-[20px] text-orange-500" />
-            <span className="ml-2 text-base font-semibold text-gray-800">Level 8</span>
+      {/* New Header */}
+      <div className="pt-12 pb-2 px-4 text-center">
+        <h1 className="text-3xl md:text-4xl font-extrabold mb-3 bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-blue-500">
+          Your Learning Journey
+        </h1>
+        <p className="text-lg text-gray-500 mb-6">Complete modules to level up your financial knowledge.</p>
+        
+        <div className="max-w-4xl mx-auto">
+          <div className="grid grid-cols-3 gap-4 md:gap-8 mb-4">
+            <div className="flex flex-col items-center p-4 bg-white/20 rounded-xl">
+              <div className="flex items-center text-2xl font-bold text-purple-700">
+                <BookOpen className="w-6 h-6 mr-2" />
+                13<span className="text-xl text-gray-500 font-medium">/68</span>
+              </div>
+              <div className="text-sm text-gray-600 mt-1">Modules Completed</div>
+              <div className="text-xs text-blue-400 mt-1">1,322th | 61th Percentile</div>
+            </div>
+            <div className="flex flex-col items-center p-4 bg-white/20 rounded-xl">
+              <div className="flex items-center text-2xl font-bold text-yellow-400">
+                <Zap className="w-6 h-6 mr-2" />
+                +700
+              </div>
+              <div className="text-sm text-gray-600 mt-1">XP This Week</div>
+              <div className="text-xs text-blue-400 mt-1">1,122th | 64th Percentile</div>
+            </div>
+            <div className="flex flex-col items-center p-4 bg-white/20 rounded-xl">
+              <div className="flex items-center text-2xl font-bold text-orange-600">
+                <Flame className="w-6 h-6 mr-2" />
+                9
+              </div>
+              <div className="text-sm text-gray-600 mt-1">Day Streak</div>
+              <div className="text-xs text-blue-400 mt-1">322th | 86th Percentile</div>
+            </div>
           </div>
         </div>
       </div>
-        {/* Categories */}
+
+      <div className="pt-1">
+        {/* Categories can go here if needed */}
         <div className="mb-1">
           <div className="flex space-x-3 px-5 overflow-x-auto scrollbar-hide">
-            {/* Add category buttons here if needed */}
           </div>
         </div>
 
@@ -133,5 +155,6 @@ export default function EducationPage() {
           </div>
         </div>
       </div>
+    </div>
   );
 } 
