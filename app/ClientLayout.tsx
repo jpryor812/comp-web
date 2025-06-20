@@ -7,6 +7,9 @@ import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/utils/supabase';
 import { User } from "@supabase/supabase-js";
 
+// Set this to true to bypass authentication locally
+const BYPASS_AUTH_FOR_DEV = true;
+
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
@@ -16,8 +19,14 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const publicPaths = ['/login', '/signup', '/reset-password'];
 
   useEffect(() => {
-    // Your existing auth check code
     const checkAuth = async () => {
+      // Skip auth check if BYPASS_AUTH_FOR_DEV is true
+      if (BYPASS_AUTH_FOR_DEV) {
+        console.log('⚠️ Development mode: Authentication bypassed');
+        setIsLoading(false);
+        return;
+      }
+
       try {
         const { data } = await supabase.auth.getSession();
         
@@ -35,23 +44,26 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
     checkAuth();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_IN' && session) {
-          setUser(session.user);
-          if (pathname === '/login') router.push('/');
-        } else if (event === 'SIGNED_OUT') {
-          setUser(null);
-          if (!publicPaths.includes(pathname)) router.push('/login');
+    // Only set up the listener if we're not bypassing auth
+    if (!BYPASS_AUTH_FOR_DEV) {
+      const { data: authListener } = supabase.auth.onAuthStateChange(
+        async (event, session) => {
+          if (event === 'SIGNED_IN' && session) {
+            setUser(session.user);
+            if (pathname === '/login') router.push('/');
+          } else if (event === 'SIGNED_OUT') {
+            setUser(null);
+            if (!publicPaths.includes(pathname)) router.push('/login');
+          }
         }
-      }
-    );
+      );
 
-    return () => {
-      if (authListener && authListener.subscription) {
-        authListener.subscription.unsubscribe();
-      }
-    };
+      return () => {
+        if (authListener && authListener.subscription) {
+          authListener.subscription.unsubscribe();
+        }
+      };
+    }
   }, [pathname, router]);
 
   if (isLoading) {
