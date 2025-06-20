@@ -149,24 +149,38 @@ export async function fetchChallengeOptions() {
 
   // Sign up a new user
   export async function signUp(email, password, username) {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
+    // Get response from auth signup
+    const { data, error } = await supabase.auth.signUp({ 
+      email, 
+      password 
     });
-    
+
+    if (error) {
+      console.error('Error signing up:', error);
+      return { user: null, error };
+    }
+
+    // In newer Supabase versions, user is inside the data object
     if (data?.user) {
-      // Create a profile with the provided username
-      const { error: profileError } = await supabase
+      console.log('User created:', data.user.id);
+      
+      // Create a profile entry for the new user
+      const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .insert({
-          user_id: data.user.id,
-          username: username || email.split('@')[0], // Use provided username or fallback to email prefix
-        });
-        
-      if (profileError) console.error('Error creating profile:', profileError);
+        .insert([{ 
+          user_id: data.user.id, 
+          username: username || email.split('@')[0] 
+        }])
+        .select();
+
+      if (profileError) {
+        console.error('Error creating profile:', profileError);
+      } else {
+        console.log('Profile created successfully:', profileData);
+      }
     }
     
-    return { user: data?.user, error };
+    return { user: data?.user || null, error };
   }
 
   // Log in an existing user
