@@ -18,7 +18,7 @@ export const jobListings: JobListing[] = [
     company: 'Goldman Sachs',
     location: 'New York, NY',
     type: 'Full-time',
-    salary: '$85K-95K',
+    salary: '$80K-90K',
     postedAt: '2 days ago',
     featured: true,
     gradientColors: ['#6C5CE7', '#8B75F2'],
