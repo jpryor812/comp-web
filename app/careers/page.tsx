@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, MapPin, BookOpen, Clock } from 'lucide-react';
+import { Search, MapPin, Briefcase, Clock, Building, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 const fakeJobs = [
   {
@@ -23,23 +24,103 @@ const fakeJobs = [
     posted: '1 day ago',
     summary: 'Assist in equity research and financial modeling.',
   },
-  // Add more fake jobs as needed
+  {
+    id: 3,
+    title: 'Private Equity Associate',
+    company: 'KKR',
+    location: 'San Francisco, CA',
+    type: 'Full-time',
+    posted: '5 days ago',
+    summary: 'Source, evaluate, and execute private equity investments.',
+  },
+  {
+    id: 4,
+    title: 'Quantitative Analyst',
+    company: 'Jane Street',
+    location: 'Remote',
+    type: 'Full-time',
+    posted: '1 week ago',
+    summary: 'Develop and implement quantitative models for trading strategies.',
+  },
+  {
+    id: 5,
+    title: 'Quantitative Analyst',
+    company: 'Jane Street',
+    location: 'Remote',
+    type: 'Full-time',
+    posted: '1 week ago',
+    summary: 'Develop and implement quantitative models for trading strategies.',
+  },
+  {
+    id: 6,
+    title: 'Quantitative Analyst',
+    company: 'Jane Street',
+    location: 'Remote',
+    type: 'Full-time',
+    posted: '1 week ago',
+    summary: 'Develop and implement quantitative models for trading strategies.',
+  },
+  {
+    id: 7,
+    title: 'Quantitative Analyst',
+    company: 'Jane Street',
+    location: 'Remote',
+    type: 'Full-time',
+    posted: '1 week ago',
+    summary: 'Develop and implement quantitative models for trading strategies.',
+  },
+  {
+    id: 8,
+    title: 'Quantitative Analyst',
+    company: 'Jane Street',
+    location: 'Remote',
+    type: 'Full-time',
+    posted: '1 week ago',
+    summary: 'Develop and implement quantitative models for trading strategies.',
+  },
+  {
+    id: 9,
+    title: 'Quantitative Analyst',
+    company: 'Jane Street',
+    location: 'Remote',
+    type: 'Full-time',
+    posted: '1 week ago',
+    summary: 'Develop and implement quantitative models for trading strategies.',
+  },
 ];
 
 function JobSummaryCard({ job, selected, onClick }: any) {
   return (
     <div
-      className={`cursor-pointer p-4 mb-2 rounded-xl border transition-all ${
+      className={cn(
+        'cursor-pointer p-4 mb-3 rounded-2xl border-2 transition-all duration-300 ease-in-out',
+        'hover:shadow-lg hover:border-purple-300 hover:scale-[1.02]',
         selected
-          ? 'bg-purple-50 border-purple-400 shadow-lg'
-          : 'bg-white border-gray-200 hover:bg-gray-50'
-      }`}
+          ? 'bg-purple-50 border-purple-400 shadow-xl scale-[1.03]'
+          : 'bg-white border-gray-100'
+      )}
       onClick={onClick}
     >
-      <div className="font-bold text-lg text-gray-900">{job.title}</div>
-      <div className="text-sm text-gray-600">{job.company} • {job.location}</div>
-      <div className="text-xs text-gray-400 mt-1">{job.type} • {job.posted}</div>
-      <div className="text-sm text-gray-700 mt-2 line-clamp-2">{job.summary}</div>
+      <div className="flex items-center mb-2">
+        <Building className="h-5 w-5 mr-3 text-gray-400" />
+        <span className="font-bold text-lg text-gray-800">{job.title}</span>
+      </div>
+      <div className="text-sm text-gray-600 pl-8 mb-3">{job.company}</div>
+      <div className="flex items-center text-xs text-gray-500 pl-8 space-x-4">
+        <div className="flex items-center">
+          <Briefcase className="h-4 w-4 mr-1.5" />
+          <span>{job.type}</span>
+        </div>
+        <div className="flex items-center">
+          <MapPin className="h-4 w-4 mr-1.5" />
+          <span>{job.location}</span>
+        </div>
+        <div className="flex items-center">
+          <Clock className="h-4 w-4 mr-1.5" />
+          <span>{job.posted}</span>
+        </div>
+      </div>
+      <p className="text-sm text-gray-700 mt-3 pl-8 line-clamp-2">{job.summary}</p>
     </div>
   );
 }
@@ -49,8 +130,11 @@ function JobPreviewPane({ job }: any) {
   
   if (!job) {
     return (
-      <div className="flex items-center justify-center h-full text-gray-400 text-xl">
-        Select a job to preview
+      <div className="flex items-center justify-center h-full bg-gray-50 text-gray-400 text-xl rounded-2xl">
+        <div className="text-center">
+          <Briefcase size={64} className="mx-auto text-gray-300" />
+          <p className="mt-4">Select a job to see the details</p>
+        </div>
       </div>
     );
   }
@@ -88,26 +172,65 @@ function JobPreviewPane({ job }: any) {
   };
 
   return (
-    <div className="p-8">
-      <div className="text-2xl font-extrabold text-purple-700 mb-2">{job.title}</div>
-      <div className="text-lg text-gray-700 mb-1">{job.company} • {job.location}</div>
-      <div className="text-sm text-gray-400 mb-4">{job.type} • {job.posted}</div>
-      <div className="mb-6 text-gray-800">
-        <p>
-          <b>About the Role:</b> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque euismod, nisi eu consectetur consectetur, nisl nisi consectetur nisi, eu consectetur nisl nisi euismod nisi.
-        </p>
-        <p className="mt-4">
-          <b>Responsibilities:</b> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque euismod, nisi eu consectetur consectetur.
-        </p>
-        <p className="mt-4">
-          <b>Requirements:</b> Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-        </p>
+    <div className="p-8 bg-white rounded-2xl shadow-sm h-full overflow-y-auto max-h-[calc(100vh-10rem)]">
+      <h2 className="text-3xl font-extrabold text-gray-900 mb-2">{job.title}</h2>
+      <div className="flex items-center text-lg text-gray-600 mb-4">
+        <span className="font-semibold">{job.company}</span>
+        <span className="mx-2">•</span>
+        <span>{job.location}</span>
       </div>
+      <div className="flex items-center gap-4 text-sm text-gray-500 mb-6 pb-6 border-b border-gray-100">
+          <div className="flex items-center gap-1.5 bg-gray-100 px-3 py-1 rounded-full">
+            <Briefcase size={14} /> {job.type}
+          </div>
+          <div className="flex items-center gap-1.5 bg-gray-100 px-3 py-1 rounded-full">
+            <Clock size={14} /> {job.posted}
+          </div>
+      </div>
+      
+      <div className="space-y-6 text-gray-700">
+        <div>
+          <h3 className="font-bold text-xl mb-3 text-gray-800">About the Role</h3>
+          <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque euismod, nisi eu consectetur consectetur, nisl nisi consectetur nisi, eu consectetur nisl nisi euismod nisi.</p>
+        </div>
+        <div>
+          <h3 className="font-bold text-xl mb-3 text-gray-800">Responsibilities</h3>
+          <ul className="list-disc list-inside space-y-1.5">
+            <li>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</li>
+            <li>Pellentesque euismod, nisi eu consectetur consectetur.</li>
+            <li>Nisl nisi consectetur nisi, eu consectetur nisl nisi.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 className="font-bold text-xl mb-3 text-gray-800">Requirements</h3>
+          <ul className="list-disc list-inside space-y-1.5">
+            <li>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</li>
+            <li>Pellentesque euismod, nisi eu consectetur consectetur.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 className="font-bold text-xl mb-3 text-gray-800">Responsibilities</h3>
+          <ul className="list-disc list-inside space-y-1.5">
+            <li>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</li>
+            <li>Pellentesque euismod, nisi eu consectetur consectetur.</li>
+            <li>Nisl nisi consectetur nisi, eu consectetur nisl nisi.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 className="font-bold text-xl mb-3 text-gray-800">Requirements</h3>
+          <ul className="list-disc list-inside space-y-1.5">
+            <li>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</li>
+            <li>Pellentesque euismod, nisi eu consectetur consectetur.</li>
+          </ul>
+        </div>
+      </div>
+
       <button 
         onClick={handleApplyNow}
-        className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-purple-700 transition"
+        className="mt-8 w-full bg-purple-600 text-white px-6 py-4 rounded-xl font-semibold hover:bg-purple-700 transition-transform transform hover:scale-105 flex items-center justify-center gap-2 group"
       >
         Apply Now
+        <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
       </button>
     </div>
   );
@@ -117,44 +240,66 @@ export default function CareersPage() {
   const [selectedJobIdx, setSelectedJobIdx] = useState(0);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Search and Filter Bar */}
-      <div className="sticky top-0 z-10 bg-gray-50 px-8 pt-8 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-gray-100">
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative w-full md:w-72">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-purple-50/20 text-gray-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        {/* Header */}
+        <div className="text-center mb-6">
+          <h1 className="text-4xl font-extrabold tracking-tight sm:text-3xl md:text-4xl bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-blue-500">
+            Find Your Next Opportunity
+          </h1>
+          <p className="mt-2 max-w-md mx-auto text-base text-gray-500 sm:text-md md:text-lg md:max-w-3xl">
+            Land your next job or internship!
+          </p>
+        </div>
+
+        {/* Search and Filter Bar */}
+        <div className="mb-4 p-2 bg-purple-50 backdrop-blur-sm rounded-2xl border-2 border-gray-100 flex items-center justify-between gap-4 sticky top-4 z-20">
+          <div className="relative flex-grow max-w-lg">
             <input
               type="text"
-              placeholder="Search jobs, companies, or locations..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-200"
+              placeholder="Search jobs, companies, or keywords..."
+              className="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-transparent bg-white/80 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all"
             />
-            <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-gray-400" />
           </div>
-          <button className="ml-2 px-4 py-2 rounded-xl bg-purple-100 text-purple-700 font-semibold text-sm hover:bg-purple-200 transition">Search</button>
+          <div className="flex items-center gap-2">
+            {['Internship', 'Full-time', 'Remote'].map(filter => (
+              <button key={filter} className="px-4 py-2.5 rounded-xl bg-white text-gray-700 font-semibold text-sm hover:bg-purple-100 hover:text-purple-800 transition-colors shadow-sm whitespace-nowrap">
+                {filter}
+              </button>
+            ))}
+            <button className="px-4 py-2.5 rounded-xl bg-white text-gray-700 font-semibold text-sm hover:bg-purple-100 hover:text-purple-800 transition-colors shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+              Location <span className="text-lg">↓</span>
+            </button>
+          </div>
         </div>
-        <div className="flex gap-2 flex-wrap">
-          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">Internship</button>
-          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">Full-time</button>
-          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">Remote</button>
-          <button className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 transition">Location ↓</button>
-        </div>
-      </div>
-      {/* Double Pane Layout */}
-      <div className="flex flex-1 min-h-0">
-        {/* Left Pane: Job List */}
-        <div className="w-full max-w-xs border-r border-gray-200 bg-white p-4 overflow-y-auto h-[calc(100vh-96px)]">
-          <h2 className="text-xl font-bold mb-4 text-gray-800">Jobs</h2>
-          {fakeJobs.map((job, idx) => (
-            <JobSummaryCard
-              key={job.id}
-              job={job}
-              selected={selectedJobIdx === idx}
-              onClick={() => setSelectedJobIdx(idx)}
-            />
-          ))}
-        </div>
-        {/* Right Pane: Job Preview */}
-        <div className="flex-1 bg-gray-50 flex flex-col">
-          <JobPreviewPane job={fakeJobs[selectedJobIdx]} />
+
+        {/* Double Pane Layout */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+          {/* Left Pane: Job List */}
+          <div className="md:col-span-5 lg:col-span-5">
+            <div>
+              <h2 className="text-2xl font-bold mb-4 pl-2">Jobs ({fakeJobs.length})</h2>
+              {fakeJobs.map((job, idx) => (
+                <JobSummaryCard
+                  key={job.id}
+                  job={job}
+                  selected={selectedJobIdx === idx}
+                  onClick={() => setSelectedJobIdx(idx)}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Right Pane: Job Preview */}
+          <div className="md:col-span-7 lg:col-span-7">
+            {/* This empty div acts as a spacer to align the top of the JobPreviewPane with the first job card */}
+            <div className="h-12" />
+            <div className="sticky top-26">
+              <JobPreviewPane job={fakeJobs[selectedJobIdx]} />
+            </div>
+          </div>
         </div>
       </div>
     </div>
