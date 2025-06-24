@@ -52,6 +52,26 @@ import {
 } from "lucide-react";
 import React from "react";
 
+// Import hardcoded stock data
+const stockData = {
+  'AAPL': { price: 175.43, name: 'Apple Inc.' },
+  'MSFT': { price: 378.85, name: 'Microsoft Corporation' },
+  'GOOGL': { price: 142.56, name: 'Alphabet Inc.' },
+  'AMZN': { price: 145.24, name: 'Amazon.com Inc.' },
+  'TSLA': { price: 248.42, name: 'Tesla Inc.' },
+  'META': { price: 334.92, name: 'Meta Platforms Inc.' },
+  'NVDA': { price: 485.09, name: 'NVIDIA Corporation' },
+  'NFLX': { price: 492.42, name: 'Netflix Inc.' }
+};
+
+// Create options for the combobox
+const tickerOptions = Object.entries(stockData).map(([symbol, data]) => ({
+  value: symbol,
+  label: `${symbol} - ${data.name}`,
+  name: data.name,
+  price: data.price
+}));
+
 // Zod schema for form validation
 const investmentThesisSchema = z.object({
   // Core trade ticket
@@ -101,6 +121,10 @@ const investmentThesisSchema = z.object({
   // References & research
   sources: z.array(z.string().url()),
   analystRatingDelta: z.enum(["Above Street", "Inline", "Below Street"]).optional(),
+
+  // New fields
+  risksAndMitigations: z.string().max(1500),
+  catalystsForGrowth: z.string().max(1500),
 });
 
 type InvestmentThesisFormData = z.infer<typeof investmentThesisSchema>;
@@ -152,13 +176,35 @@ export function InvestmentThesisForm({
   const form = useForm<InvestmentThesisFormData>({
     resolver: zodResolver(investmentThesisSchema),
     defaultValues: {
+      ticker: { symbol: "", name: "" },
       purchaseDate: new Date(),
+      purchasePrice: 0,
+      shares: 0,
+      portfolioPercentage: 0,
+      bullCase: "",
+      bearCase: "",
+      timeHorizon: "6-18 mo",
       whyNow: [],
+      conviction: 3,
+      baseCaseTarget: undefined,
+      bearCaseTarget: undefined,
+      bullCaseTarget: undefined,
+      bearCaseSummary: "",
+      baseCaseSummary: "",
+      bullCaseSummary: "",
       sevenPowersSelection: {},
       sevenPowersExplanations: {},
       primaryRisks: [],
+      preMortemFlag: "",
+      exitTrigger: {
+        type: "price-target",
+        value: "",
+      },
       trackingMetrics: [],
       sources: [],
+      analystRatingDelta: "Inline",
+      risksAndMitigations: "",
+      catalystsForGrowth: "",
     },
   });
 
@@ -188,8 +234,28 @@ export function InvestmentThesisForm({
   const calculatePortfolioPercentage = () => {
     const price = form.watch("purchasePrice");
     const shares = form.watch("shares");
-    if (!price || !shares || !portfolioValue) return 0;
-    return (price * shares) / portfolioValue;
+    const fixedPortfolioValue = 100000; // Fixed $100,000 portfolio value
+    if (!price || !shares) return 0;
+    return ((price * shares) / fixedPortfolioValue) * 100;
+  };
+
+  // Calculate total purchase amount
+  const calculateTotalPurchaseAmount = () => {
+    const price = form.watch("purchasePrice");
+    const shares = form.watch("shares");
+    if (!price || !shares) return 0;
+    return price * shares;
+  };
+
+  // Handle ticker selection
+  const handleTickerSelection = (value: string) => {
+    console.log('Ticker selected:', value); // Debug log
+    const selectedStock = stockData[value as keyof typeof stockData];
+    if (selectedStock) {
+      console.log('Setting ticker data:', { symbol: value, name: selectedStock.name, price: selectedStock.price }); // Debug log
+      form.setValue("ticker", { symbol: value, name: selectedStock.name });
+      form.setValue("purchasePrice", selectedStock.price);
+    }
   };
 
   const steps = [
@@ -249,14 +315,23 @@ export function InvestmentThesisForm({
                       <FormItem>
                         <FormLabel className="text-gray-700 font-semibold">Ticker Symbol</FormLabel>
                         <FormControl>
-                          <Combobox
-                            options={[]} // TODO: Implement ticker search
-                            value={field.value?.symbol}
+                          <Select
+                            value={field.value?.symbol || ""}
                             onValueChange={(value) => {
-                              // TODO: Implement ticker selection
+                              handleTickerSelection(value);
                             }}
-                            placeholder="Search for a ticker..."
-                          />
+                          >
+                            <SelectTrigger className="border-gray-300 focus:border-purple-500 focus:ring-purple-500">
+                              <SelectValue placeholder="Search for a ticker..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {tickerOptions.map((option) => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -280,78 +355,93 @@ export function InvestmentThesisForm({
                     )}
                   />
                   
-                  <FormField
-                    control={form.control}
-                    name="purchasePrice"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-700 font-semibold">Purchase Price ($)</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={0}
-                            step={0.01}
-                            className="border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-                            {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="shares"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-700 font-semibold">Number of Shares</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={0}
-                            step={0.01}
-                            className="border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-                            {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
                   <div className="md:col-span-2">
-                    <FormField
-                      control={form.control}
-                      name="portfolioPercentage"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-gray-700 font-semibold">Portfolio Allocation</FormLabel>
-                          <FormControl>
-                            <div className="relative">
+                    <div className="md:grid md:grid-cols-4 gap-6 flex flex-col">
+                      {/* Purchase Price */}
+                      <FormField
+                        control={form.control}
+                        name="purchasePrice"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-gray-700 font-semibold">Purchase Price ($)</FormLabel>
+                            <FormControl>
                               <Input
                                 type="number"
                                 min={0}
-                                max={25}
                                 step={0.01}
-                                value={calculatePortfolioPercentage().toFixed(2)}
+                                value={field.value || 0}
                                 disabled
-                                className="border-gray-300 bg-gray-50"
+                                className="border-gray-300 bg-gray-50 text-gray-500 pl-2"
                               />
-                              <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                                <span className="text-gray-500">%</span>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Number of Shares */}
+                      <FormField
+                        control={form.control}
+                        name="shares"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-gray-700 font-semibold">Number of Shares</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min={0}
+                                step={0.01}
+                                placeholder="0"
+                                className="border-gray-300 focus:border-purple-500 focus:ring-purple-500"
+                                value={field.value || ""}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Portfolio Allocation */}
+                      <FormField
+                        control={form.control}
+                        name="portfolioPercentage"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-gray-700 font-semibold">Portfolio Allocation (%)</FormLabel>
+                            <FormControl>
+                              <div className="relative flex items-center">
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={25}
+                                  step={0.01}
+                                  value={calculatePortfolioPercentage().toFixed(2)}
+                                  disabled
+                                  className="border-gray-300 bg-gray-50 pr-8"
+                                />
                               </div>
-                            </div>
-                          </FormControl>
-                          <FormDescription className="text-gray-600">
-                            Calculated based on purchase price, shares, and portfolio value
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Total Purchase Amount */}
+                      <FormItem>
+                        <FormLabel className="text-gray-700 font-semibold">Total Purchase Amount ($)</FormLabel>
+                        <FormControl>
+                          <div className="relative flex items-center">
+                            <Input
+                              type="number"
+                              value={calculateTotalPurchaseAmount().toFixed(2)}
+                              disabled
+                              className="border-gray-300 bg-gray-50 pl-2"
+                            />
+                          </div>
+                        </FormControl>
+                      </FormItem>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -386,7 +476,7 @@ export function InvestmentThesisForm({
                                   min={0}
                                   step={0.01}
                                   className="border-gray-300 focus:border-red-500 focus:ring-red-500 w-full pl-7"
-                                  placeholder="0.00"
+                                  placeholder="0"
                                   {...field}
                                   onChange={(e) => field.onChange(e.target.value === '' ? undefined : parseFloat(e.target.value))}
                                   value={field.value ?? ''}
@@ -405,14 +495,14 @@ export function InvestmentThesisForm({
                         <FormItem>
                           <FormControl>
                             <Textarea
-                              maxLength={400}
+                              maxLength={750}
                               placeholder="What is the worst case scenario?"
                               className="border-gray-300 focus:border-red-500 focus:ring-red-500 min-h-[100px]"
                               {...field}
                             />
                           </FormControl>
                           <FormDescription className="text-right">
-                            {field.value?.length || 0}/400
+                            {field.value?.length || 0}/750
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -440,7 +530,7 @@ export function InvestmentThesisForm({
                                   min={0}
                                   step={0.01}
                                   className="border-gray-300 focus:border-blue-500 focus:ring-blue-500 w-full pl-7"
-                                  placeholder="0.00"
+                                  placeholder="0"
                                   {...field}
                                   onChange={(e) => field.onChange(e.target.value === '' ? undefined : parseFloat(e.target.value))}
                                   value={field.value ?? ''}
@@ -459,14 +549,14 @@ export function InvestmentThesisForm({
                         <FormItem>
                           <FormControl>
                             <Textarea
-                              maxLength={400}
+                              maxLength={750}
                               placeholder="What would cause the status quo to continue?"
                               className="border-gray-300 focus:border-blue-500 focus:ring-blue-500 min-h-[100px]"
                               {...field}
                             />
                           </FormControl>
                            <FormDescription className="text-right">
-                              {field.value?.length || 0}/400
+                              {field.value?.length || 0}/750
                            </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -494,7 +584,7 @@ export function InvestmentThesisForm({
                                   min={0}
                                   step={0.01}
                                   className="border-gray-300 focus:border-green-500 focus:ring-green-500 w-full pl-7"
-                                  placeholder="0.00"
+                                  placeholder="0"
                                   {...field}
                                   onChange={(e) => field.onChange(e.target.value === '' ? undefined : parseFloat(e.target.value))}
                                   value={field.value ?? ''}
@@ -513,20 +603,72 @@ export function InvestmentThesisForm({
                         <FormItem>
                           <FormControl>
                             <Textarea
-                              maxLength={400}
+                              maxLength={750}
                               placeholder="What is the best case scenario?"
                               className="border-gray-300 focus:border-green-500 focus:ring-green-500 min-h-[100px]"
                               {...field}
                             />
                           </FormControl>
                            <FormDescription className="text-right">
-                              {field.value?.length || 0}/400
+                              {field.value?.length || 0}/750
                            </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Risks and Mitigations */}
+              <div className="bg-white bg-opacity-95 rounded-2xl shadow-md p-8 hover:shadow-xl transition-all duration-300 mb-8">
+                <div className="flex items-center space-x-3 mb-6">
+                  <div className="bg-yellow-100 rounded-full p-3">
+                    <span className="text-2xl">🛡️</span>
+                  </div>
+                  <h2 className="text-2xl font-bold text-gray-800">Risks & Mitigations / Catalysts for Growth</h2>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Risks & Mitigations Field */}
+                  <FormField
+                    control={form.control}
+                    name="risksAndMitigations"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-700 font-semibold flex items-center">🛡️ Risks & Mitigations</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            maxLength={1500}
+                            placeholder="Describe key risks and how you plan to mitigate them."
+                            className="border-gray-300 focus:border-yellow-500 focus:ring-yellow-500 min-h-[100px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription className="text-gray-600">{field.value?.length || 0}/1500</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {/* Catalysts for Growth Field */}
+                  <FormField
+                    control={form.control}
+                    name="catalystsForGrowth"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-700 font-semibold flex items-center">🚀 Catalysts for Growth</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            maxLength={1500}
+                            placeholder="What are the main catalysts for growth? (e.g., new products, market expansion, etc.)"
+                            className="border-gray-300 focus:border-green-500 focus:ring-green-500 min-h-[100px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription className="text-gray-600">{field.value?.length || 0}/1500</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
               </div>
 
@@ -634,7 +776,7 @@ export function InvestmentThesisForm({
                           />
                         </FormControl>
                         <FormDescription className="text-gray-600">
-                          {field.value?.length || 0}/2000 characters
+                          {field.value?.length || 0}/5000 characters
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -645,7 +787,7 @@ export function InvestmentThesisForm({
 
 
               {/* Submit Button */}
-              <div className="flex justify-center">
+              <div className="flex justify-center space-x-4">
                 <Button 
                   type="submit" 
                   className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-4 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
@@ -653,11 +795,176 @@ export function InvestmentThesisForm({
                   <CheckCircle className="w-5 h-5 mr-2" />
                   Submit Investment Thesis
                 </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="px-8 py-4 text-lg font-semibold rounded-xl border border-blue-600 text-blue-600 hover:bg-blue-50"
+                  onClick={() => {
+                    const data = form.getValues();
+                    localStorage.setItem('investment-thesis-preview', JSON.stringify(data));
+                    window.open('/investment-thesis-preview', '_blank');
+                  }}
+                >
+                  📝 Preview Investment Thesis
+                </Button>
               </div>
             </form>
           </Form>
         </div>
       </div>
+    </div>
+  );
+}
+
+export function InvestmentThesisPreview({ data }: { data: any }) {
+  // Helper for section rows
+  const Section = ({ icon, title, children }: { icon: string; title: string; children: React.ReactNode }) => (
+    <div className="mb-6">
+      <div className="flex items-center mb-2">
+        <span className="text-2xl mr-2">{icon}</span>
+        <h3 className="text-xl font-bold tracking-tight text-gray-800">{title}</h3>
+      </div>
+      <div className="pl-2 text-gray-700 text-base">
+        {children}
+      </div>
+    </div>
+  );
+
+  // Helper for array display
+  const List = ({ items }: { items: string[] }) => (
+    <ul className="list-disc pl-6">
+      {items && items.length > 0 ? items.map((item, i) => <li key={i}>{item}</li>) : <li className="text-gray-400">None</li>}
+    </ul>
+  );
+
+  return (
+    <div className="bg-white p-8 rounded-lg shadow max-w-2xl mx-auto font-sans text-gray-900 print:bg-white print:shadow-none">
+      {/* Header */}
+      <div className="border-b pb-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight mb-1">Investment Thesis</h1>
+          <div className="text-gray-500 text-sm">Prepared for: <span className="font-semibold">{data.ticker?.symbol} {data.ticker?.name && `- ${data.ticker.name}`}</span></div>
+        </div>
+        <div className="text-right mt-2 sm:mt-0">
+          <span className="inline-block bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold">{new Date().toLocaleDateString()}</span>
+        </div>
+      </div>
+
+      {/* Trade Details */}
+      <Section icon="💵" title="Trade Details">
+        <div className="grid grid-cols-2 gap-2">
+          <div><span className="font-semibold">Ticker:</span> {data.ticker?.symbol} {data.ticker?.name && `- ${data.ticker.name}`}</div>
+          <div><span className="font-semibold">Purchase Date:</span> {data.purchaseDate ? new Date(data.purchaseDate).toLocaleDateString() : '-'}</div>
+          <div><span className="font-semibold">Purchase Price:</span> ${data.purchasePrice}</div>
+          <div><span className="font-semibold">Shares:</span> {data.shares}</div>
+          <div><span className="font-semibold">Portfolio Allocation:</span> {data.portfolioPercentage ? `${data.portfolioPercentage.toFixed(2)}%` : '-'} </div>
+          <div><span className="font-semibold">Total Purchase Amount:</span> ${(data.purchasePrice * data.shares).toFixed(2)}</div>
+        </div>
+      </Section>
+
+      {/* Valuation Targets */}
+      <Section icon="🎯" title="Valuation Targets">
+        <div className="grid grid-cols-3 gap-4">
+          <div>
+            <div className="font-semibold text-red-600 flex items-center"><span className="mr-1">⚠️</span>Bear Case</div>
+            <div className="mb-1">Target: ${data.bearCaseTarget ?? '-'}</div>
+            <div className="text-xs text-gray-500">{data.bearCaseSummary || <span className="text-gray-300">No summary</span>}</div>
+          </div>
+          <div>
+            <div className="font-semibold text-blue-600 flex items-center"><span className="mr-1">🎯</span>Base Case</div>
+            <div className="mb-1">Target: ${data.baseCaseTarget ?? '-'}</div>
+            <div className="text-xs text-gray-500">{data.baseCaseSummary || <span className="text-gray-300">No summary</span>}</div>
+          </div>
+          <div>
+            <div className="font-semibold text-green-600 flex items-center"><span className="mr-1">📈</span>Bull Case</div>
+            <div className="mb-1">Target: ${data.bullCaseTarget ?? '-'}</div>
+            <div className="text-xs text-gray-500">{data.bullCaseSummary || <span className="text-gray-300">No summary</span>}</div>
+          </div>
+        </div>
+      </Section>
+
+      {/* Risks and Mitigations */}
+      <Section icon="" title="">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <div className="font-semibold flex items-center text-yellow-700 mb-1">🛡️ Risks & Mitigations</div>
+            <div className="text-gray-700 whitespace-pre-line">{data.risksAndMitigations || <span className="text-gray-400">No risks or mitigations provided.</span>}</div>
+          </div>
+          <div>
+            <div className="font-semibold flex items-center text-green-700 mb-1">🚀 Catalysts for Growth</div>
+            <div className="text-gray-700 whitespace-pre-line">{data.catalystsForGrowth || <span className="text-gray-400">No catalysts provided.</span>}</div>
+          </div>
+        </div>
+      </Section>
+
+      {/* Seven Powers Analysis */}
+      <Section icon="🛡️" title="Seven Powers Analysis">
+        {data.sevenPowersSelection && Object.keys(data.sevenPowersSelection).length > 0 ? (
+          <ul className="list-none pl-0">
+            {Object.entries(data.sevenPowersSelection).map(([power, selected]: any) => (
+              <li key={power} className="mb-1">
+                <span className="font-semibold capitalize">{power.replace(/-/g, ' ')}:</span> {selected ? 'Yes' : 'No'}
+                {data.sevenPowersExplanations && data.sevenPowersExplanations[power] && (
+                  <span className="ml-2 text-gray-600 italic">({data.sevenPowersExplanations[power]})</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : <span className="text-gray-400">No competitive edge selected.</span>}
+      </Section>
+
+      {/* Investment Thesis Summary */}
+      <Section icon="🧠" title="Investment Thesis Summary">
+        <div className="mb-2">
+          <span className="font-semibold">Bull Case:</span>
+          <div className="ml-2 text-gray-700">{data.bullCase || <span className="text-gray-400">No bull case provided.</span>}</div>
+        </div>
+        <div className="mb-2">
+          <span className="font-semibold">Bear Case:</span>
+          <div className="ml-2 text-gray-700">{data.bearCase || <span className="text-gray-400">No bear case provided.</span>}</div>
+        </div>
+      </Section>
+
+      {/* Risk Analysis */}
+      <Section icon="⚠️" title="Risk Analysis">
+        <div className="mb-2">
+          <span className="font-semibold">Primary Risks:</span>
+          <List items={data.primaryRisks || []} />
+        </div>
+        <div className="mb-2">
+          <span className="font-semibold">Exit Trigger:</span> {data.exitTrigger?.type ? data.exitTrigger.type.replace(/-/g, ' ') : '-'} {data.exitTrigger?.value && <span className="ml-2">({data.exitTrigger.value})</span>}
+        </div>
+        <div className="mb-2">
+          <span className="font-semibold">Pre-Mortem Flag:</span> {data.preMortemFlag || <span className="text-gray-400">None</span>}
+        </div>
+      </Section>
+
+      {/* Tracking Metrics */}
+      <Section icon="📊" title="Tracking Metrics">
+        {data.trackingMetrics && data.trackingMetrics.length > 0 ? (
+          <ul className="list-disc pl-6">
+            {data.trackingMetrics.map((metric: any, i: number) => (
+              <li key={i}><span className="font-semibold">{metric.name}:</span> {metric.value} <span className="text-xs text-gray-500">({metric.source})</span></li>
+            ))}
+          </ul>
+        ) : <span className="text-gray-400">No tracking metrics provided.</span>}
+      </Section>
+
+      {/* References & Research */}
+      <Section icon="🔗" title="References & Research">
+        {data.sources && data.sources.length > 0 ? (
+          <ul className="list-disc pl-6">
+            {data.sources.map((src: string, i: number) => (
+              <li key={i}><a href={src} className="text-blue-600 underline" target="_blank" rel="noopener noreferrer">{src}</a></li>
+            ))}
+          </ul>
+        ) : <span className="text-gray-400">No sources provided.</span>}
+      </Section>
+
+      {/* Analyst Rating Delta */}
+      <Section icon="⭐" title="Analyst Rating Delta">
+        <span>{data.analystRatingDelta || <span className="text-gray-400">None</span>}</span>
+      </Section>
     </div>
   );
 } 

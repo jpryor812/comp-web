@@ -14,32 +14,75 @@ import {
   TrendingUp,
   User2,
   Building2,
+  Home,
+  FileText,
+  Users,
 } from 'lucide-react';
 
-const navLinks = [
+interface SidebarProps {
+  userType?: 'student' | 'recruiter';
+}
+
+const studentNavLinks = [
+  { name: 'Dashboard', href: '/', icon: Home },
   { name: 'Learn', href: '/education', icon: BookOpen },
   { name: 'Compete', href: '/compete', icon: Trophy },
   { name: 'Challenges', href: '/challenges', icon: Target },
   { name: 'Invest', href: '/invest', icon: TrendingUp },
-  { name: 'Jobs', href: '/careers', icon: Briefcase },
-  { name: 'Post a Job', href: '/employer', icon: Briefcase },
+  { name: 'Portfolio', href: '/portfolio', icon: TrendingUp },
   { name: 'Profile', href: '/profile', icon: User },
-  { name: 'Messages', href: '/messages', icon: MessageCircle },
-  { name: 'About us', href: '/company-about-us', icon: Building2 },
+  { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
 ];
 
-const bottomLinks = [
-  { name: 'Applicants', href: '/applicants', icon: User2 },
+const recruiterNavLinks = [
+  { name: 'Dashboard', href: '/employer/dashboard', icon: Home },
+  { name: 'Post Jobs', href: '/careers', icon: Briefcase },
+  { name: 'Applicants', href: '/applicants', icon: Users },
+  { name: 'Job Preview', href: '/employer/job-preview', icon: FileText },
+  { name: 'About Us', href: '/company-about-us', icon: Building2 },
+];
+
+const studentBottomLinks = [
   { name: 'Settings', href: '/settings', icon: Settings },
+  { name: 'Messages', href: '/messages', icon: MessageCircle },
+];
+
+const recruiterBottomLinks = [
+  { name: 'Settings', href: '/settings', icon: Settings },
+  { name: 'Messages', href: '/messages', icon: MessageCircle },
   { name: 'Refer', href: '/refer', icon: Gift },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ userType = 'student' }: SidebarProps) {
   const pathname = usePathname();
+  
+  const navLinks = userType === 'student' ? studentNavLinks : recruiterNavLinks;
+  const bottomLinks = userType === 'student' ? studentBottomLinks : recruiterBottomLinks;
+  
+  const getActiveColor = () => {
+    return userType === 'student' ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600';
+  };
+  
+  const getActiveIconColor = () => {
+    return userType === 'student' ? 'text-blue-500' : 'text-emerald-500';
+  };
+  
+  const getActiveBadgeColor = () => {
+    return userType === 'student' ? 'bg-blue-400' : 'bg-emerald-400';
+  };
 
   return (
-    <aside className="fixed top-0 left-0 h-screen w-64 bg-white border-r border-gray-100 flex flex-col justify-between z-40">
+    <aside className={`fixed top-0 left-0 h-screen w-64 bg-white border-r border-gray-100 flex flex-col justify-between z-40 ${
+      userType === 'student' ? 'border-blue-100' : 'border-emerald-100'
+    }`}>
       <nav className="flex-1 pt-8 pb-4 px-4">
+        <div className="mb-6 px-4">
+          <h2 className={`text-lg font-bold ${
+            userType === 'student' ? 'text-blue-900' : 'text-emerald-900'
+          }`}>
+            {userType === 'student' ? 'Student Portal' : 'Recruiter Portal'}
+          </h2>
+        </div>
         <ul className="space-y-2">
           {navLinks.map(({ name, href, icon: Icon }) => {
             const isActive = pathname.startsWith(href);
@@ -48,13 +91,13 @@ export default function Sidebar() {
                 <Link
                   href={href}
                   className={`flex items-center px-4 py-2 rounded-xl transition-colors font-medium text-base gap-3
-                    ${isActive ? 'bg-green-50 text-green-600' : 'text-gray-900 hover:bg-gray-50'}`}
+                    ${isActive ? getActiveColor() : 'text-gray-900 hover:bg-gray-50'}`}
                 >
-                  <Icon className={`h-5 w-5 ${isActive ? 'text-green-500' : 'text-gray-500'}`} />
+                  <Icon className={`h-5 w-5 ${isActive ? getActiveIconColor() : 'text-gray-500'}`} />
                   {name}
                   {isActive && (
                     <span className="ml-auto">
-                      <span className="inline-block w-5 h-5 rounded-full bg-green-400 text-white flex items-center justify-center text-xs">
+                      <span className={`inline-block w-5 h-5 rounded-full ${getActiveBadgeColor()} text-white flex items-center justify-center text-xs`}>
                         ✓
                       </span>
                     </span>

@@ -1,25 +1,65 @@
 import Image from 'next/image';
-import { Medal, Trophy, BarChart, Book } from 'lucide-react';
+import { Medal, Trophy, BarChart, Book, User, Building2, LogOut } from 'lucide-react';
+import { supabase } from '@/utils/supabase';
+import { useRouter } from 'next/navigation';
 
-export default function Header() {
-  // Mock data
-  const username = 'Jane Doe';
-  const profilePic = '/profile_picture.jpg';
-  const userTitle = 'Senior Analyst';
-  const userLevel = 8;
-  const badgeCounts = {
-    bronze: { count: 3, total: 12 },
-    silver: { count: 2, total: 9 },
-    gold: { count: 1, total: 6 },
+interface Profile {
+  id: string;
+  user_id: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  user_type: 'student' | 'recruiter';
+  email: string;
+}
+
+interface HeaderProps {
+  userType?: 'student' | 'recruiter';
+  profile?: Profile | null;
+}
+
+export default function Header({ userType = 'student', profile }: HeaderProps) {
+  const router = useRouter();
+  
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push('/login');
   };
-  const modulesCompleted = 13;
-  const modulesTotal = 68;
-  const challengesCompleted = 5;
-  const challengesTotal = 30;
-  const competitions = [
-    { name: 'PPS Investment League', progress: 72, total: 300, percentile: 73 },
-    { name: 'Jane Street Options', progress: 32, total: 400, percentile: 92 },
-  ];
+
+  // Mock data for students
+  const studentData = {
+    username: profile?.username || 'Student',
+    displayName: profile ? `${profile.first_name} ${profile.last_name}` : 'Student',
+    profilePic: '/profile_picture.jpg',
+    userTitle: 'Finance Student',
+    userLevel: 8,
+    badgeCounts: {
+      bronze: { count: 3, total: 12 },
+      silver: { count: 2, total: 9 },
+      gold: { count: 1, total: 6 },
+    },
+    modulesCompleted: 13,
+    modulesTotal: 68,
+    challengesCompleted: 5,
+    challengesTotal: 30,
+    competitions: [
+      { name: 'PPS Investment League', progress: 72, total: 300, percentile: 73 },
+      { name: 'Jane Street Options', progress: 32, total: 400, percentile: 92 },
+    ],
+  };
+
+  // Mock data for recruiters
+  const recruiterData = {
+    username: profile?.username || 'Recruiter',
+    displayName: profile ? `${profile.first_name} ${profile.last_name}` : 'Recruiter',
+    profilePic: '/profile_picture.jpg',
+    userTitle: 'Talent Acquisition',
+    company: 'Tech Corp',
+    jobsPosted: 12,
+    activeJobs: 8,
+    applicantsReceived: 156,
+    interviewsScheduled: 23,
+  };
 
   const StatCard = ({ title, value, icon: Icon, color, children }: any) => (
     <div className="flex-1">
@@ -43,63 +83,118 @@ export default function Header() {
     </div>
   );
 
+  const renderStudentContent = () => (
+    <div className="flex-1 flex justify-evenly items-center gap-8">
+      <StatCard title="Education" icon={Book} color="text-blue-500">
+        <ProgressBar value={studentData.modulesCompleted} total={studentData.modulesTotal} color="bg-blue-500" />
+      </StatCard>
+      
+      <StatCard title="Challenges" icon={Trophy} color="text-blue-500">
+        <ProgressBar value={studentData.challengesCompleted} total={studentData.challengesTotal} color="bg-blue-500" />
+      </StatCard>
+      
+      <StatCard title="Competitions" icon={BarChart} color="text-blue-600">
+        <div className="flex flex-col gap-1 mt-1">
+          {studentData.competitions.map((comp: any) => (
+            <div key={comp.name} className="flex items-center justify-between text-xs text-gray-600">
+              <span className="text-xs font-semibold text-gray-600">{comp.name}: 192/8000</span>
+              <span className="font-semibold text-blue-600">{comp.percentile}th percentile</span>
+            </div>
+          ))}
+        </div>
+      </StatCard>
+    </div>
+  );
+
+  const renderRecruiterContent = () => (
+    <div className="flex-1 flex justify-evenly items-center gap-8">
+      <StatCard title="Jobs Posted" icon={Building2} color="text-emerald-500">
+        <div className="text-2xl font-bold text-emerald-600">{recruiterData.jobsPosted}</div>
+        <div className="text-xs text-gray-500">Active: {recruiterData.activeJobs}</div>
+      </StatCard>
+      
+      <StatCard title="Applicants" icon={User} color="text-emerald-500">
+        <div className="text-2xl font-bold text-emerald-600">{recruiterData.applicantsReceived}</div>
+        <div className="text-xs text-gray-500">Total received</div>
+      </StatCard>
+      
+      <StatCard title="Interviews" icon={BarChart} color="text-emerald-600">
+        <div className="text-2xl font-bold text-emerald-600">{recruiterData.interviewsScheduled}</div>
+        <div className="text-xs text-gray-500">Scheduled this month</div>
+      </StatCard>
+    </div>
+  );
+
   return (
-    <header className="sticky top-0 z-30 bg-white/70 backdrop-blur-lg border-b border-gray-200 flex items-center justify-between px-6 py-3 h-24 w-full">
-      {/* Main Progress Area */}
-      <div className="flex-1 flex justify-evenly items-center gap-8">
-        <StatCard title="Education" icon={Book} color="text-green-500">
-          <ProgressBar value={modulesCompleted} total={modulesTotal} color="bg-green-500" />
-        </StatCard>
-        
-        <StatCard title="Challenges" icon={Trophy} color="text-blue-500">
-          <ProgressBar value={challengesCompleted} total={challengesTotal} color="bg-blue-500" />
-        </StatCard>
-        
-        <StatCard title="Competitions" icon={BarChart} color="text-purple-600">
-          <div className="flex flex-col gap-1 mt-1">
-            {competitions.map(comp => (
-              <div key={comp.name} className="flex items-center justify-between text-xs text-gray-600">
-                <span className="text-xs font-semibold text-gray-600">{comp.name}: 192/8000</span>
-                <span className="font-semibold text-purple-600">{comp.percentile}th percentile</span>
-              </div>
-            ))}
-          </div>
-        </StatCard>
-      </div>
+    <header className={`sticky top-0 z-30 bg-white/70 backdrop-blur-lg border-b border-gray-200 flex items-center justify-between px-6 py-3 h-24 w-full ${
+      userType === 'student' ? 'border-blue-200' : 'border-emerald-200'
+    }`}>
+      {/* Main Content Area */}
+      {userType === 'student' ? renderStudentContent() : renderRecruiterContent()}
 
       {/* User Info */}
       <div className="flex items-center gap-4 ml-8">
-        {/* Badges */}
-        <div className="flex gap-3">
-          <div className="flex flex-col items-center" title="Bronze Badges">
-            <Medal className="h-6 w-6 text-[#cd7f32]" />
-            <span className="text-xs font-semibold text-gray-500 mt-1">{badgeCounts.bronze.count}/{badgeCounts.bronze.total}</span>
+        {userType === 'student' && (
+          /* Badges for students */
+          <div className="flex gap-3">
+            <div className="flex flex-col items-center" title="Bronze Badges">
+              <Medal className="h-6 w-6 text-[#cd7f32]" />
+              <span className="text-xs font-semibold text-gray-500 mt-1">{studentData.badgeCounts.bronze.count}/{studentData.badgeCounts.bronze.total}</span>
+            </div>
+            <div className="flex flex-col items-center" title="Silver Badges">
+              <Medal className="h-6 w-6 text-[#bfc1c2]" />
+              <span className="text-xs font-semibold text-gray-500 mt-1">{studentData.badgeCounts.silver.count}/{studentData.badgeCounts.silver.total}</span>
+            </div>
+            <div className="flex flex-col items-center" title="Gold Badges">
+              <Medal className="h-6 w-6 text-[#ffd700]" />
+              <span className="text-xs font-semibold text-gray-500 mt-1">{studentData.badgeCounts.gold.count}/{studentData.badgeCounts.gold.total}</span>
+            </div>
           </div>
-          <div className="flex flex-col items-center" title="Silver Badges">
-            <Medal className="h-6 w-6 text-[#bfc1c2]" />
-            <span className="text-xs font-semibold text-gray-500 mt-1">{badgeCounts.silver.count}/{badgeCounts.silver.total}</span>
-          </div>
-          <div className="flex flex-col items-center" title="Gold Badges">
-            <Medal className="h-6 w-6 text-[#ffd700]" />
-            <span className="text-xs font-semibold text-gray-500 mt-1">{badgeCounts.gold.count}/{badgeCounts.gold.total}</span>
-          </div>
-        </div>
+        )}
 
         {/* Username and Title */}
         <div className="text-right">
-          <span className="font-semibold text-gray-800 text-base">{username}</span>
-          <p className="text-xs text-gray-500 italic">"{userTitle}"</p>
+          <span className="font-semibold text-gray-800 text-base">
+            {userType === 'student' ? studentData.displayName : recruiterData.displayName}
+          </span>
+          <p className="text-xs text-gray-500 italic">
+            "{userType === 'student' ? studentData.userTitle : recruiterData.userTitle}"
+          </p>
+          {userType === 'recruiter' && (
+            <p className="text-xs text-emerald-600 font-medium">{recruiterData.company}</p>
+          )}
         </div>
 
-        {/* Profile Pic with Level */}
+        {/* Profile Pic with Level/Badge */}
         <div className="relative">
-          <div className="w-12 h-12 rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-white ring-purple-500">
-            <Image src={profilePic} alt="Profile" width={48} height={48} className="object-cover w-full h-full" />
+          <div className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-white ${
+            userType === 'student' ? 'ring-blue-500' : 'ring-emerald-500'
+          }`}>
+            <Image 
+              src={userType === 'student' ? studentData.profilePic : recruiterData.profilePic} 
+              alt="Profile" 
+              width={48} 
+              height={48} 
+              className="object-cover w-full h-full" 
+            />
           </div>
-          <span className="absolute -top-1 -right-2 px-2 py-0.5 bg-gradient-to-r from-purple-600 to-blue-500 text-white text-[10px] font-bold rounded-full shadow-lg">
-            LVL {userLevel}
+          <span className={`absolute -top-1 -right-2 px-2 py-0.5 text-white text-[10px] font-bold rounded-full shadow-lg ${
+            userType === 'student' 
+              ? 'bg-gradient-to-r from-blue-600 to-purple-500' 
+              : 'bg-gradient-to-r from-emerald-600 to-teal-500'
+          }`}>
+            {userType === 'student' ? `LVL ${studentData.userLevel}` : 'REC'}
           </span>
         </div>
+
+        {/* Logout Button */}
+        <button
+          onClick={handleLogout}
+          className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          title="Logout"
+        >
+          <LogOut className="h-5 w-5 text-gray-500" />
+        </button>
       </div>
     </header>
   );

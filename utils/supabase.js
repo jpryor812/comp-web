@@ -5,6 +5,80 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
+// Helper function to determine user type based on email domain
+export function getUserTypeFromEmail(email) {
+  const domain = email.split('@')[1]?.toLowerCase();
+  
+  // Common educational domains
+  const eduDomains = [
+    '.edu', '.ac.uk', '.edu.au', '.edu.cn', '.ac.in', '.edu.sg',
+    'harvard.edu', 'mit.edu', 'stanford.edu', 'berkeley.edu', 'yale.edu',
+    'princeton.edu', 'columbia.edu', 'upenn.edu', 'dartmouth.edu', 'brown.edu',
+    'cornell.edu', 'duke.edu', 'northwestern.edu', 'vanderbilt.edu',
+    'georgetown.edu', 'emory.edu', 'usc.edu', 'ucla.edu', 'ucberkeley.edu',
+    'nyu.edu', 'bu.edu', 'tufts.edu', 'brandeis.edu', 'wesleyan.edu',
+    'amherst.edu', 'williams.edu', 'swarthmore.edu', 'pomona.edu', 'claremont.edu'
+  ];
+  
+  // Check if it's an educational domain
+  const isEdu = eduDomains.some(eduDomain => 
+    domain === eduDomain || domain.endsWith(eduDomain)
+  );
+  
+  return isEdu ? 'student' : 'recruiter';
+}
+
+// Get current user with profile and role information
+export async function getCurrentUser() {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  
+  if (error || !user) {
+    return { user: null, profile: null, error };
+  }
+  
+  // Get user profile
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('user_id', user.id)
+    .single();
+  
+  if (profileError) {
+    console.error('Error fetching profile:', profileError);
+    return { user, profile: null, error: profileError };
+  }
+  
+  return { user, profile, error: null };
+}
+
+// Check if user has access to a specific route
+export function hasRouteAccess(userType, route) {
+  const studentRoutes = [
+    '/', '/portfolio', '/invest', '/stocks', '/challenges', '/education', 
+    '/lesson', '/compete', '/leaderboard', '/profile'
+  ];
+  
+  const recruiterRoutes = [
+    '/employer', '/employer/dashboard', '/careers', '/applicants', '/company-about-us'
+  ];
+  
+  const publicRoutes = ['/login', '/signup', '/reset-password'];
+  
+  // Public routes are accessible to everyone
+  if (publicRoutes.includes(route)) {
+    return true;
+  }
+  
+  // Check based on user type
+  if (userType === 'student') {
+    return studentRoutes.some(studentRoute => route.startsWith(studentRoute));
+  } else if (userType === 'recruiter') {
+    return recruiterRoutes.some(recruiterRoute => route.startsWith(recruiterRoute));
+  }
+  
+  return false;
+}
+
 export async function fetchChallengeOptions() {
     console.log('fetchChallengeOptions called');
   
@@ -147,12 +221,22 @@ export async function fetchChallengeOptions() {
     return data;
   }
 
-  // Sign up a new user
-  export async function signUp(email, password, username) {
-    // Get response from auth signup
+  // Sign up a new user with role detection
+  export async function signUp(email, password, username, firstName = '', lastName = '') {
+    // Determine user type based on email domain
+    const userType = getUserTypeFromEmail(email);
+    
+    // Get response from auth signup with metadata
     const { data, error } = await supabase.auth.signUp({ 
       email, 
-      password 
+      password,
+      options: {
+        data: {
+          username: username,
+          first_name: firstName,
+          last_name: lastName
+        }
+      }
     });
 
     if (error) {
@@ -164,12 +248,16 @@ export async function fetchChallengeOptions() {
     if (data?.user) {
       console.log('User created:', data.user.id);
       
-      // Create a profile entry for the new user
+      // Create a profile entry for the new user with role
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .insert([{ 
           user_id: data.user.id, 
-          username: username || email.split('@')[0] 
+          username: username || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`,
+          first_name: firstName,
+          last_name: lastName,
+          user_type: userType,
+          email: email
         }])
         .select();
 
@@ -180,16 +268,33 @@ export async function fetchChallengeOptions() {
       }
     }
     
-    return { user: data?.user || null, error };
+    return { user: data?.user || null, error, userType };
   }
 
-  // Log in an existing user
+  // Log in an existing user with role information
   export async function logIn(email, password) {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
-    return { user: data.user, error };
+    
+    if (error || !data.user) {
+      return { user: null, profile: null, error };
+    }
+    
+    // Get user profile with role
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('user_id', data.user.id)
+      .single();
+    
+    if (profileError) {
+      console.error('Error fetching profile:', profileError);
+      return { user: data.user, profile: null, error: profileError };
+    }
+    
+    return { user: data.user, profile, error: null };
   }
 
   // Log out the current user
