@@ -126,7 +126,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="min-h-screen ">
       <Sidebar userType="student" />
       <main className="pl-64">
         <Header userType="student" profile={profile} />

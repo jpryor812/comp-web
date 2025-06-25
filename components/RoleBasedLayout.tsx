@@ -135,5 +135,21 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
   }
 
   // Fallback for users without a profile
+  if (user && !profile) {
+    // Option 1: Show a spinner
+    return (
+      <div className="flex h-screen items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
+        <div className="text-center">
+          <div className="h-12 w-12 rounded-full border-4 border-t-indigo-600 border-indigo-200 animate-spin mx-auto"></div>
+          <div className="mt-4 text-gray-900 font-medium">Loading profile...</div>
+        </div>
+      </div>
+    );
+    // Option 2: Or log out the user and redirect to login
+    // await supabase.auth.signOut();
+    // router.push('/login');
+    // return null;
+  }
+
   return <>{children}</>;
 } 

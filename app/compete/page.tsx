@@ -16,7 +16,7 @@ export default function CompetePage() {
   }, []);
   
   return (
-    <div className="min-h-screen animated-gradient-bg">
+    <div className="min-h-screen">
       {/* Floating achievement notification */}
 
       {/* Hero Section */}

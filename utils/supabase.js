@@ -8,6 +8,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 // Helper function to determine user type based on email domain
 export function getUserTypeFromEmail(email) {
   const domain = email.split('@')[1]?.toLowerCase();
+  if (!domain) return undefined;
   
   // Common educational domains
   const eduDomains = [
@@ -22,7 +23,7 @@ export function getUserTypeFromEmail(email) {
   
   // Check if it's an educational domain
   const isEdu = eduDomains.some(eduDomain => 
-    domain === eduDomain || domain.endsWith(eduDomain)
+    domain === eduDomain || (typeof domain === 'string' && domain.endsWith(eduDomain))
   );
   
   return isEdu ? 'student' : 'recruiter';

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase, logIn, signUp, getUserTypeFromEmail } from '@/utils/supabase';
 import Link from 'next/link';
-import { GraduationCap, Building2, User, Mail, Lock, UserCheck } from 'lucide-react';
+import { GraduationCap, Building2, User, Mail, Lock, UserCheck, AlertTriangle } from 'lucide-react';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [selectedRole, setSelectedRole] = useState<'student' | 'recruiter' | null>(null);
   const [detectedUserType, setDetectedUserType] = useState<'student' | 'recruiter' | null>(null);
+  const [hasSubmitted, setHasSubmitted] = useState(false);
   const router = useRouter();
 
   // Check if user is already logged in
@@ -35,13 +36,18 @@ export default function LoginPage() {
   useEffect(() => {
     if (email && !isLogin && !selectedRole) {
       const userType = getUserTypeFromEmail(email);
-      setDetectedUserType(userType);
+      setDetectedUserType(userType === 'student' || userType === 'recruiter' ? userType : null);
     } else if (selectedRole) {
       setDetectedUserType(selectedRole);
     } else {
       setDetectedUserType(null);
     }
   }, [email, isLogin, selectedRole]);
+
+  // Reset hasSubmitted when switching between login/signup or role
+  useEffect(() => {
+    setHasSubmitted(false);
+  }, [isLogin, selectedRole]);
 
   const handleRoleSelection = (role: 'student' | 'recruiter') => {
     setSelectedRole(role);
@@ -51,6 +57,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setHasSubmitted(true);
     setLoading(true);
     setMessage('');
     
@@ -144,6 +151,10 @@ export default function LoginPage() {
     return 'Email address';
   };
 
+  // Helper to check if student email is invalid (only after submit)
+  const isStudentEmailInvalid =
+    hasSubmitted && selectedRole === 'student' && email && getUserTypeFromEmail(email) !== 'student';
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-md space-y-8">
@@ -156,6 +167,14 @@ export default function LoginPage() {
           </p>
         </div>
         
+        {/* Alert for invalid student email */}
+        {!isLogin && isStudentEmailInvalid && (
+          <div className="flex items-center gap-3 rounded-md bg-yellow-100 border border-yellow-400 p-4 mb-2">
+            <AlertTriangle className="h-5 w-5 text-yellow-700" />
+            <span className="text-sm text-yellow-900 font-medium">Students must use a .edu email address</span>
+          </div>
+        )}
+
         {message && (
           <div className="rounded-md bg-blue-50 p-4">
             <div className="text-sm text-blue-700">{message}</div>
@@ -301,7 +320,7 @@ export default function LoginPage() {
                   name="email"
                   type="email"
                   required
-                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                  className={`block w-full pl-10 pr-3 py-2 border ${isStudentEmailInvalid ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'} rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 sm:text-sm`}
                   placeholder={getEmailPlaceholder()}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}

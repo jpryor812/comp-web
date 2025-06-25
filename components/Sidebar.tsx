@@ -17,6 +17,7 @@ import {
   Home,
   FileText,
   Users,
+  Check,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -60,32 +61,35 @@ export default function Sidebar({ userType = 'student' }: SidebarProps) {
   const bottomLinks = userType === 'student' ? studentBottomLinks : recruiterBottomLinks;
   
   const getActiveColor = () => {
-    return userType === 'student' ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600';
+    return userType === 'student' ? 'bg-green-50 text-green-600' : 'bg-emerald-50 text-emerald-600';
   };
   
   const getActiveIconColor = () => {
-    return userType === 'student' ? 'text-blue-500' : 'text-emerald-500';
+    return userType === 'student' ? 'text-green-500' : 'text-emerald-500';
   };
   
   const getActiveBadgeColor = () => {
-    return userType === 'student' ? 'bg-blue-400' : 'bg-emerald-400';
+    return userType === 'student' ? 'bg-green-400' : 'bg-emerald-400';
   };
 
   return (
     <aside className={`fixed top-0 left-0 h-screen w-64 bg-white border-r border-gray-100 flex flex-col justify-between z-40 ${
-      userType === 'student' ? 'border-blue-100' : 'border-emerald-100'
+      userType === 'student' ? 'border-green-100' : 'border-emerald-100'
     }`}>
       <nav className="flex-1 pt-8 pb-4 px-4">
         <div className="mb-6 px-4">
           <h2 className={`text-lg font-bold ${
-            userType === 'student' ? 'text-blue-900' : 'text-emerald-900'
+            userType === 'student' ? 'text-green-900' : 'text-emerald-900'
           }`}>
             {userType === 'student' ? 'Student Portal' : 'Recruiter Portal'}
           </h2>
         </div>
         <ul className="space-y-2">
           {navLinks.map(({ name, href, icon: Icon }) => {
-            const isActive = pathname.startsWith(href);
+            const isActive =
+              href === '/'
+                ? pathname === '/'
+                : pathname.startsWith(href) && href !== '/';
             return (
               <li key={name}>
                 <Link
@@ -93,12 +97,12 @@ export default function Sidebar({ userType = 'student' }: SidebarProps) {
                   className={`flex items-center px-4 py-2 rounded-xl transition-colors font-medium text-base gap-3
                     ${isActive ? getActiveColor() : 'text-gray-900 hover:bg-gray-50'}`}
                 >
-                  <Icon className={`h-5 w-5 ${isActive ? getActiveIconColor() : 'text-gray-500'}`} />
+                  <Icon className={`h-5 w-5 ${isActive ? getActiveIconColor() : 'text-gray-500'} self-center`} />
                   {name}
                   {isActive && (
                     <span className="ml-auto">
-                      <span className={`inline-block w-5 h-5 rounded-full ${getActiveBadgeColor()} text-white flex items-center justify-center text-xs`}>
-                        ✓
+                      <span className={`w-5 h-5 rounded-full ${getActiveBadgeColor()} text-white flex`}>
+                        <Check className="w-5 h-5 text-white relative top-[1px]" />
                       </span>
                     </span>
                   )}

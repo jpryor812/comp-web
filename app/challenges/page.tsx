@@ -135,7 +135,7 @@ export default function ChallengesPage() {
   }, 0);
   
   return (
-    <div className="min-h-screen animated-gradient-bg">
+    <div className="min-h-screen">
       <div className={`relative transition-all duration-1000 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
         <div className="max-w-6xl mx-auto px-6 py-8">
           <div className="text-center mb-6">
