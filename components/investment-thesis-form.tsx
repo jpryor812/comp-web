@@ -51,6 +51,7 @@ import {
   Star
 } from "lucide-react";
 import React from "react";
+import { useRouter } from 'next/navigation';
 
 // Import hardcoded stock data
 const stockData = {
@@ -76,16 +77,16 @@ const tickerOptions = Object.entries(stockData).map(([symbol, data]) => ({
 const investmentThesisSchema = z.object({
   // Core trade ticket
   ticker: z.object({
-    symbol: z.string(),
-    name: z.string(),
+    symbol: z.string().min(1, 'Ticker symbol is required'),
+    name: z.string().min(1, 'Ticker name is required'),
   }),
-  purchaseDate: z.date(),
-  purchasePrice: z.number().min(0).step(0.01),
-  shares: z.number().min(0),
+  purchaseDate: z.date({ required_error: 'Purchase date is required' }),
+  purchasePrice: z.number().min(0.01, 'Purchase price is required'),
+  shares: z.number().min(0.01, 'Number of shares is required'),
   portfolioPercentage: z.number().min(0).max(25).optional(),
 
   // Thesis snapshot
-  bullCase: z.string().max(200),
+  bullCase: z.string().min(1, 'Bull case is required').max(200),
   bearCase: z.string().max(200),
   timeHorizon: z.enum(["<6 mo", "6-18 mo", ">18 mo"]),
   whyNow: z.array(z.string()),
@@ -172,6 +173,7 @@ export function InvestmentThesisForm({
 }: InvestmentThesisFormProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoaded, setIsLoaded] = useState(false);
+  const router = useRouter();
   
   const form = useForm<InvestmentThesisFormData>({
     resolver: zodResolver(investmentThesisSchema),
@@ -289,7 +291,11 @@ export function InvestmentThesisForm({
                   <p className="text-blue-100">Support your valuation targets with a professional DCF analysis</p>
                 </div>
               </div>
-              <Button variant="secondary" className="bg-white text-purple-600 hover:bg-gray-100">
+              <Button 
+                variant="secondary" 
+                className="bg-white text-purple-600 hover:bg-gray-100"
+                onClick={() => router.push('/dcf-builder')}
+              >
                 <span>Launch DCF Builder</span>
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
@@ -305,6 +311,7 @@ export function InvestmentThesisForm({
                     <DollarSign className="w-6 h-6 text-purple-600" />
                   </div>
                   <h2 className="text-2xl font-bold text-gray-800">Trade Details</h2>
+                  <span className="text-xs text-red-500 ml-2 -mt-6">*required</span>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -639,7 +646,7 @@ export function InvestmentThesisForm({
                         <FormControl>
                           <Textarea
                             maxLength={1500}
-                            placeholder="Describe key risks and how you plan to mitigate them."
+                            placeholder="Describe key risks and what the company needs to do to mitigate them."
                             className="border-gray-300 focus:border-yellow-500 focus:ring-yellow-500 min-h-[100px]"
                             {...field}
                           />
@@ -691,8 +698,8 @@ export function InvestmentThesisForm({
                         render={({ field }) => (
                           <FormItem className="flex items-center justify-between p-3 border border-gray-200 rounded-lg h-full">
                             <div className="flex items-center space-x-3">
-                              <span className="text-2xl">{option.icon}</span>
-                              <FormLabel className="font-medium text-gray-700 cursor-pointer">
+                              <span className="text-2xl align-middle">{option.icon}</span>
+                              <FormLabel className="font-medium text-gray-700 cursor-pointer leading-tight">
                                 {option.label}
                               </FormLabel>
                             </div>
@@ -709,6 +716,7 @@ export function InvestmentThesisForm({
                                 >
                                   Yes
                                 </button>
+                                <div className="w-px h-5 bg-gray-300 mx-1" />
                                 <button
                                   type="button"
                                   onClick={() => field.onChange(false)}
@@ -755,6 +763,7 @@ export function InvestmentThesisForm({
                     <Brain className="w-6 h-6 text-blue-600" />
                   </div>
                   <h2 className="text-2xl font-bold text-gray-800">Investment Thesis Summary</h2>
+                  <span className="text-xs text-red-500 ml-2 -mt-6">*required</span>
                 </div>
                 
                 <div className="w-full">
@@ -770,7 +779,7 @@ export function InvestmentThesisForm({
                         <FormControl>
                           <Textarea
                             maxLength={2000}
-                            placeholder="Summarize why you're buying this stock. What are you worried about and what are you excited about?"
+                            placeholder="Summarize why you're buying this stock. What are you worried about and what are you excited about? What could go wrong? What could go right? Why is now a good time to buy?"
                             className="border-gray-300 focus:border-green-500 focus:ring-green-500 min-h-[120px]"
                             {...field}
                           />
@@ -784,6 +793,30 @@ export function InvestmentThesisForm({
                   />
                 </div>
               </div>
+
+              <div className="bg-white bg-opacity-95 rounded-2xl shadow-md p-8 hover:shadow-xl transition-all duration-300">
+                <div className="flex items-center space-x-3 mb-6">
+                  <div className="bg-blue-100 rounded-full p-3">
+                    <Brain className="w-6 h-6 text-blue-600" />
+                  </div>
+                  <h2 className="text-2xl font-bold text-gray-800">DCF Information</h2>
+                  <span className="text-xs text-red-500 ml-2 -mt-6">*Put the DCF summary information here</span>
+                  <span className="text-xs text-red-500 ml-2 -mt-6">*Valution targets, the revenue/margin matrix from Damodaran</span>
+                  <span className="text-xs text-red-500 ml-2 -mt-6">*Link to the full model/report - also link to slide deck(w/ or w/o Loom)</span>
+
+                </div>
+              </div>
+
+              <div className="bg-white bg-opacity-95 rounded-2xl shadow-md p-8 hover:shadow-xl transition-all duration-300">
+                <div className="flex items-center space-x-3 mb-6">
+                  <div className="bg-blue-100 rounded-full p-3">
+                    <Brain className="w-6 h-6 text-blue-600" />
+                  </div>
+                  <h2 className="text-2xl font-bold text-gray-800">Some way to update the thesis</h2>
+                  <span className="text-xs text-red-500 ml-2 -mt-6">*Write one initial one per copmany and then just update it with new information maybe? That way you don't have to write so much new or repetitive stuff?</span>
+                </div>
+              </div>
+
 
 
               {/* Submit Button */}

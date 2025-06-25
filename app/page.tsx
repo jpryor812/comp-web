@@ -28,53 +28,66 @@ export default function Home() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+          {/* Best Portfolio */}
           <div className="bg-white rounded-xl p-6 shadow-sm">
             <div className="flex items-center">
-              <div className="p-3 bg-[#6C5CE7]/10 rounded-lg mr-4">
-                <BookOpen className="h-6 w-6 text-[#6C5CE7]" />
+              <div className="p-3 bg-green-100 rounded-lg mr-4">
+                {/* Portfolio Icon */}
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 17v-2a4 4 0 014-4h10a4 4 0 014 4v2M16 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
               </div>
               <div>
-                <p className="text-sm text-gray-500">In Progress</p>
-                <p className="text-2xl font-semibold">{inProgressModules.length} Modules</p>
+                <p className="text-sm text-gray-500">Best Portfolio</p>
+                <p className="text-2xl font-semibold text-green-600">+12.4%</p>
+                <p className="text-xs text-gray-400">PPS Investment League</p>
               </div>
             </div>
           </div>
-          
+          {/* Places Gained/Lost */}
           <div className="bg-white rounded-xl p-6 shadow-sm">
             <div className="flex items-center">
-              <div className="p-3 bg-[#00C9FF]/10 rounded-lg mr-4">
-                <Trophy className="h-6 w-6 text-[#00C9FF]" />
+              <div className="p-3 bg-blue-100 rounded-lg mr-4">
+                {/* Arrow Icon */}
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
               </div>
               <div>
-                <p className="text-sm text-gray-500">Completed</p>
+                <p className="text-sm text-gray-500">Places Gained/Lost</p>
                 <p className="text-2xl font-semibold">
-                  {educationModules.filter(m => m.completed).length} Modules
+                  <span className="text-green-600">+120</span> / <span className="text-red-500">-30</span>
                 </p>
+                <p className="text-xs text-gray-400">73rd, PPS | 92nd, Jane Street</p>
               </div>
             </div>
           </div>
-          
+          {/* Jobs Qualified For */}
           <div className="bg-white rounded-xl p-6 shadow-sm">
             <div className="flex items-center">
-              <div className="p-3 bg-[#FF8A65]/10 rounded-lg mr-4">
-                <Briefcase className="h-6 w-6 text-[#FF8A65]" />
+              <div className="p-3 bg-orange-100 rounded-lg mr-4">
+                {/* Briefcase Icon */}
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m2 0a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v3a2 2 0 002 2zm0 0v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6" /></svg>
               </div>
               <div>
-                <p className="text-sm text-gray-500">Featured Jobs</p>
-                <p className="text-2xl font-semibold">{featuredJobs.length} Positions</p>
+                <p className="text-sm text-gray-500">Jobs Qualified For</p>
+                <p className="text-2xl font-semibold">3 Positions</p>
+                <p className="text-xs text-gray-400">Featured Jobs</p>
               </div>
             </div>
           </div>
-          
+          {/* Daily Streak */}
           <div className="bg-white rounded-xl p-6 shadow-sm">
-            <div className="flex items-center">
-              <div className="p-3 bg-[#AA26DA]/10 rounded-lg mr-4">
-                <Target className="h-6 w-6 text-[#AA26DA]" />
+            <div className="flex items-center mb-2">
+              <div className="p-3 bg-purple-100 rounded-lg mr-4">
+                {/* Fire Icon */}
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v2.25M12 21v-2.25M4.219 4.219l1.591 1.591M18.19 18.19l-1.591-1.591M1 12h2.25M21 12h-2.25M4.219 19.781l1.591-1.591M18.19 5.81l-1.591 1.591" /></svg>
               </div>
               <div>
-                <p className="text-sm text-gray-500">Active Challenges</p>
-                <p className="text-2xl font-semibold">3</p>
+                <p className="text-sm text-gray-500">Daily Streak</p>
+                <p className="text-2xl font-semibold">4 Days</p>
+                <p className="text-xs text-gray-400">Keep it up for a 7-day badge!</p>
               </div>
+            </div>
+            {/* Progress Bar */}
+            <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden mt-2">
+              <div className="h-full rounded-full bg-purple-400" style={{ width: `${(4/7)*100}%` }} />
             </div>
           </div>
         </div>

@@ -84,25 +84,29 @@ export default function Header({ userType = 'student', profile }: HeaderProps) {
   );
 
   const renderStudentContent = () => (
-    <div className="flex-1 flex justify-evenly items-center gap-8">
-      <StatCard title="Education" icon={Book} color="text-blue-500">
-        <ProgressBar value={studentData.modulesCompleted} total={studentData.modulesTotal} color="bg-blue-500" />
-      </StatCard>
-      
-      <StatCard title="Challenges" icon={Trophy} color="text-blue-500">
-        <ProgressBar value={studentData.challengesCompleted} total={studentData.challengesTotal} color="bg-blue-500" />
-      </StatCard>
-      
-      <StatCard title="Competitions" icon={BarChart} color="text-blue-600">
-        <div className="flex flex-col gap-1 mt-1">
-          {studentData.competitions.map((comp: any) => (
-            <div key={comp.name} className="flex items-center justify-between text-xs text-gray-600">
-              <span className="text-xs font-semibold text-gray-600">{comp.name}: 192/8000</span>
-              <span className="font-semibold text-blue-600">{comp.percentile}th percentile</span>
-            </div>
-          ))}
-        </div>
-      </StatCard>
+    <div className="flex-1 flex items-center gap-8">
+      <div className="flex-[0.9]">
+        <StatCard title="Education" icon={Book} color="text-blue-500">
+          <ProgressBar value={studentData.modulesCompleted} total={studentData.modulesTotal} color="bg-blue-500" />
+        </StatCard>
+      </div>
+      <div className="flex-[0.9]">
+        <StatCard title="Challenges" icon={Trophy} color="text-blue-500">
+          <ProgressBar value={studentData.challengesCompleted} total={studentData.challengesTotal} color="bg-blue-500" />
+        </StatCard>
+      </div>
+      <div className="flex-[1.2]">
+        <StatCard title="Competitions" icon={BarChart} color="text-blue-600">
+          <div className="flex flex-col gap-1 mt-1">
+            {studentData.competitions.map((comp: any) => (
+              <div key={comp.name} className="flex items-center justify-between text-xs text-gray-600">
+                <span className="text-xs font-semibold text-gray-600">{comp.name}: 192/8000</span>
+                <span className="font-semibold text-blue-600">{comp.percentile}th percentile</span>
+              </div>
+            ))}
+          </div>
+        </StatCard>
+      </div>
     </div>
   );
 
