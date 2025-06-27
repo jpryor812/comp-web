@@ -196,3 +196,147 @@ input[type=number] {
 .animate-scale-in {
   animation: scaleIn 0.3s ease-out forwards;
 }
+
+/* Confetti animation */
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-100vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+.confetti {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  background: #ff6b6b;
+  animation: confetti-fall 3s linear infinite;
+  z-index: 9999;
+}
+
+.confetti:nth-child(2n) {
+  background: #4ecdc4;
+  animation-delay: 0.2s;
+}
+
+.confetti:nth-child(3n) {
+  background: #45b7d1;
+  animation-delay: 0.4s;
+}
+
+.confetti:nth-child(4n) {
+  background: #96ceb4;
+  animation-delay: 0.6s;
+}
+
+.confetti:nth-child(5n) {
+  background: #feca57;
+  animation-delay: 0.8s;
+}
+
+.confetti:nth-child(6n) {
+  background: #ff9ff3;
+  animation-delay: 1s;
+}
+
+.confetti:nth-child(7n) {
+  background: #54a0ff;
+  animation-delay: 1.2s;
+}
+
+.confetti:nth-child(8n) {
+  background: #5f27cd;
+  animation-delay: 1.4s;
+}
+
+/* Completion modal animations */
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(8px);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.completion-modal {
+  animation: modalFadeIn 0.5s ease-out forwards;
+}
+
+.backdrop-fade-in {
+  animation: backdropFadeIn 0.4s ease-out forwards;
+}
+
+@keyframes imageScaleIn {
+  0% {
+    transform: scale(0.3) rotate(-10deg);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.1) rotate(2deg);
+    opacity: 0.8;
+  }
+  60% {
+    transform: scale(0.95) rotate(-1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.completion-image {
+  animation: imageScaleIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+/* Diagonal drop and bounce animation for first card */
+@keyframes diagonalDrop {
+  0% {
+    transform: translate(100px, -200px) rotate(15deg) scale(0.8);
+    opacity: 0;
+  }
+  40% {
+    transform: translate(0, 0) rotate(0deg) scale(1.05);
+    opacity: 1;
+  }
+  60% {
+    transform: translate(0, -10px) rotate(0deg) scale(1.02);
+    opacity: 1;
+  }
+  80% {
+    transform: translate(0, 5px) rotate(0deg) scale(1.01);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.card-drop-animation {
+  animation: diagonalDrop 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+@keyframes barFillUp {
+  from { height: 0%; }
+  to { height: 100%; }
+}
+.bar-fill-animate {
+  animation: barFillUp 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}

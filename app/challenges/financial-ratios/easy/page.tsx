@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import financialRatioEasyQuestions, { FinancialRatioQuestion } from './questions';
+import BadgeOverlay from './BadgeOverlay';
 
 // Utility to shuffle and pick N items
 function getRandomQuestions<T>(arr: T[], n: number): T[] {
@@ -26,6 +27,7 @@ export default function FinancialRatiosEasyQuiz() {
   const [inputValue, setInputValue] = useState('');
   const [checked, setChecked] = useState(false);
   const [lostHearts, setLostHearts] = useState<number[]>([]);
+  const [showBadgeOverlay, setShowBadgeOverlay] = useState(false);
 
   // On mount, pick random questions
   useEffect(() => {
@@ -97,7 +99,19 @@ export default function FinancialRatiosEasyQuiz() {
     setChecked(false);
     if (current < questions.length - 1) {
       setCurrent((c) => c + 1);
+    } else {
+      // Quiz completed - show badge overlay
+      setShowBadgeOverlay(true);
     }
+  };
+
+  const handleRestart = () => {
+    setLives(MAX_LIVES);
+    setCurrent(0);
+    setUserAnswers([]);
+    setChecked(false);
+    setShowBadgeOverlay(false);
+    setQuestions(getRandomQuestions(financialRatioEasyQuestions, TOTAL_QUESTIONS));
   };
 
   // Game over or complete
@@ -106,7 +120,7 @@ export default function FinancialRatiosEasyQuiz() {
       <div className="flex flex-col items-center justify-center h-screen text-center">
         <h1 className="text-4xl font-bold mb-4 text-red-500">Game Over</h1>
         <p className="mb-4">You ran out of lives! Try again?</p>
-        <button className="px-6 py-2 bg-blue-500 text-white rounded-lg" onClick={() => { setLives(MAX_LIVES); setCurrent(0); setUserAnswers([]); setChecked(false); }}>Restart</button>
+        <button className="px-6 py-2 bg-blue-500 text-white rounded-lg" onClick={handleRestart}>Restart</button>
       </div>
     );
   }
@@ -117,13 +131,19 @@ export default function FinancialRatiosEasyQuiz() {
         <h1 className="text-4xl font-bold mb-4 text-green-500">Quiz Complete!</h1>
         <p className="mb-2">You got <span className="font-bold">{correctCount}</span> out of {questions.length} correct.</p>
         <p className="mb-4">Lives left: <span className="font-bold">{lives}</span></p>
-        <button className="px-6 py-2 bg-blue-500 text-white rounded-lg" onClick={() => { setLives(MAX_LIVES); setCurrent(0); setUserAnswers([]); setChecked(false); }}>Play Again</button>
+        <button className="px-6 py-2 bg-blue-500 text-white rounded-lg" onClick={handleRestart}>Play Again</button>
       </div>
     );
   }
 
   return (
     <div className="w-full flex flex-col bg-blue-50" style={{ minHeight: 'calc(100vh - 96px)' }}>
+      {/* Badge Overlay */}
+      <BadgeOverlay
+        isVisible={showBadgeOverlay}
+        onClose={() => setShowBadgeOverlay(false)}
+      />
+
       {/* Progress bar and hearts */}
       <div className="w-full max-w-5xl mx-auto flex items-center justify-between pt-2 pb-2 px-8">
         <div className="flex-1 mr-4">

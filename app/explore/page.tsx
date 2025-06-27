@@ -1,8 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { MessageCircle, TrendingUp, TrendingDown, Calendar, User, ChevronUp, ChevronDown } from 'lucide-react';
 import { InvestmentThesisCard } from '@/components/InvestmentThesisCard';
+import { symbolToDomain } from '@/data/companyDomains';
+import { MessagePopupText } from '@/components/MessagePopupText';
+import { MessageCountBadge } from '@/components/MessageCountBadge';
 
 // Fake data for investment theses
 const fakeTheses = [
@@ -15,7 +18,7 @@ const fakeTheses = [
     company: {
       name: 'Apple Inc.',
       symbol: 'AAPL',
-      currentPrice: 175.43,
+      currentPrice: 160.00,
       priceAtPosting: 160.00,
       logo: 'https://logo.clearbit.com/apple.com'
     },
@@ -185,12 +188,59 @@ const getRecentCompanies = (theses: typeof fakeTheses) => {
   return uniqueCompanies;
 };
 
+const messageSequence = [
+  'new message from JP Morgan',
+  'new message from Morgan Stanley',
+  'new message from Citibank',
+  'new message from Goldman Sachs',
+];
+
 export default function ExplorePage() {
   const [theses, setTheses] = useState(fakeTheses);
   const [userType, setUserType] = useState<'student' | 'recruiter'>('student'); // This would come from auth
   const [sortBy, setSortBy] = useState<'date' | 'difficulty' | 'comments'>('date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [search, setSearch] = useState('');
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [animateNumbers, setAnimateNumbers] = useState(false);
+  const [messageCount, setMessageCount] = useState(0);
+  const [messageText, setMessageText] = useState<string | null>(null);
+
+  // Trigger animation on mount
+  useEffect(() => {
+    setIsLoaded(true);
+    // Start number animation after entrance animation (1.2s) + pause (0.3s)
+    const timer = setTimeout(() => setAnimateNumbers(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // After card animation, trigger sidebar message animation
+  useEffect(() => {
+    if (!animateNumbers) return;
+    // Wait for card animation to finish, then 1s pause
+    const timer = setTimeout(() => {
+      let i = 0;
+      function nextMessage() {
+        if (i < messageSequence.length) {
+          setMessageCount(i + 1);
+          setMessageText(messageSequence[i]);
+          i++;
+          setTimeout(nextMessage, 700);
+        } else {
+          // End animation after last message
+          setTimeout(() => {
+            setMessageCount(0);
+            setMessageText(null);
+          }, 1200);
+        }
+      }
+      nextMessage();
+    }, 1500 + 1500); // 1.5s for card + 1.5s for number anim
+    return () => {
+      setMessageCount(0);
+      setMessageText(null);
+    };
+  }, [animateNumbers]);
 
   // Helper for difficulty rank
   const getDifficultyRank = (thesis: typeof fakeTheses[0]) => {
@@ -261,180 +311,192 @@ export default function ExplorePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-4">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
-            Investment Thesis Forum
-          </h1>
-          <p className="text-lg text-gray-600">
-            Discover student investment analysis and connect with emerging talent
-          </p>
-        </div>
+    <div className="min-h-screen flex">
+      <MessagePopupText text={messageText} />
+      <MessageCountBadge count={messageCount} />
+      <div className="flex-1">
+        <div className="min-h-screen">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-6 py-4">
+            {/* Header */}
+            <div className="mb-4">
+              <h1 className="text-4xl font-bold text-gray-900 mb-2">
+                Investment Thesis Forum
+              </h1>
+              <p className="text-lg text-gray-600">
+                Discover student investment analysis and connect with emerging talent
+              </p>
+            </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          {/* Filter Card */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex flex-col justify-between">
-            <h3 className="font-semibold text-gray-900 mb-1">Filter Theses</h3>
-            <div className="mb-1">
-              <label className="block text-xs font-medium text-gray-600 mb-1">Sentiment</label>
-              <select className="w-full border border-gray-300 rounded px-2 py-1 text-sm" onChange={() => {}}>
-                <option value="">All</option>
-                <option value="bullish">Bullish</option>
-                <option value="bearish">Bearish</option>
-              </select>
-            </div>
-            <div className="mb-1">
-              <label className="block text-xs font-medium text-gray-600 mb-1">Industry</label>
-              <select className="w-full border border-gray-300 rounded px-2 py-1 text-sm" onChange={() => {}}>
-                <option value="">All</option>
-                <option value="tech">Tech</option>
-                <option value="auto">Auto</option>
-                <option value="media">Media</option>
-                {/* Add more industries as needed */}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Company</label>
-              <select className="w-full border border-gray-300 rounded px-2 py-1 text-sm" onChange={() => {}}>
-                <option value="">All</option>
-                {Array.from(new Set(theses.map(t => t.company.symbol))).map(symbol => (
-                  <option key={symbol} value={symbol}>{symbol}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Sort By Card */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex flex-col justify-between">
-            <h3 className="font-semibold text-gray-900 mb-1">Sort By</h3>
-            <div>
-              <button
-                className={`flex items-center justify-between w-full py-1 px-2 rounded hover:bg-gray-100 ${sortBy === 'date' ? 'font-bold text-blue-700' : 'text-gray-700'}`}
-                onClick={() => {
-                  if (sortBy === 'date') setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
-                  setSortBy('date');
-                }}
-              >
-                <span>Date</span>
-                {sortBy === 'date' ? (
-                  sortDirection === 'asc' ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />
-                ) : null}
-              </button>
-              <button
-                className={`flex items-center justify-between w-full py-1 px-2 rounded hover:bg-gray-100 ${sortBy === 'difficulty' ? 'font-bold text-blue-700' : 'text-gray-700'}`}
-                onClick={() => {
-                  if (sortBy === 'difficulty') setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
-                  setSortBy('difficulty');
-                }}
-              >
-                <span>Difficulty</span>
-                {sortBy === 'difficulty' ? (
-                  sortDirection === 'asc' ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />
-                ) : null}
-              </button>
-              <button
-                className={`flex items-center justify-between w-full py-1 px-2 rounded hover:bg-gray-100 ${sortBy === 'comments' ? 'font-bold text-blue-700' : 'text-gray-700'}`}
-                onClick={() => {
-                  if (sortBy === 'comments') setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
-                  setSortBy('comments');
-                }}
-              >
-                <span>Comments</span>
-                {sortBy === 'comments' ? (
-                  sortDirection === 'asc' ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />
-                ) : null}
-              </button>
-            </div>
-            {/* Search bar */}
-            <div className="mt-4">
-              <input
-                type="text"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search by analyst name..."
-                className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
-          {/* Top Companies Card */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="mb-3">
-              <div className="flex items-center mb-2">
-                <MessageCircle className="h-6 w-6 text-blue-600 mr-2" />
-                <h3 className="font-semibold text-gray-900">Top Companies</h3>
+            {/* Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              {/* Filter Card */}
+              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex flex-col justify-between">
+                <h3 className="font-semibold text-gray-900 mb-1">Filter Theses</h3>
+                <div className="mb-1">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Sentiment</label>
+                  <select className="w-full border border-gray-300 rounded px-2 py-1 text-sm" onChange={() => {}}>
+                    <option value="">All</option>
+                    <option value="bullish">Bullish</option>
+                    <option value="bearish">Bearish</option>
+                  </select>
+                </div>
+                <div className="mb-1">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Industry</label>
+                  <select className="w-full border border-gray-300 rounded px-2 py-1 text-sm" onChange={() => {}}>
+                    <option value="">All</option>
+                    <option value="tech">Tech</option>
+                    <option value="auto">Auto</option>
+                    <option value="media">Media</option>
+                    {/* Add more industries as needed */}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Company</label>
+                  <select className="w-full border border-gray-300 rounded px-2 py-1 text-sm" onChange={() => {}}>
+                    <option value="">All</option>
+                    {Array.from(new Set(theses.map(t => t.company.symbol))).map(symbol => (
+                      <option key={symbol} value={symbol}>{symbol}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <p className="text-xs text-gray-500">Most analyzed</p>
-            </div>
-            <div className="space-y-2">
-              {getTopCompanies(theses).map((company, index) => (
-                <div key={company.symbol} className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xs font-medium text-gray-500">#{index + 1}</span>
-                    <img 
-                      src={company.logo} 
-                      alt={company.name}
-                      className="w-4 h-4 rounded"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.style.display = 'none';
-                      }}
-                    />
-                    <span className="text-xs font-medium text-gray-900">{company.symbol}</span>
+
+              {/* Sort By Card */}
+              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex flex-col justify-between">
+                <h3 className="font-semibold text-gray-900 mb-1">Sort By</h3>
+                <div>
+                  <button
+                    className={`flex items-center justify-between w-full py-1 px-2 rounded hover:bg-gray-100 ${sortBy === 'date' ? 'font-bold text-blue-700' : 'text-gray-700'}`}
+                    onClick={() => {
+                      if (sortBy === 'date') setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
+                      setSortBy('date');
+                    }}
+                  >
+                    <span>Date</span>
+                    {sortBy === 'date' ? (
+                      sortDirection === 'asc' ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />
+                    ) : null}
+                  </button>
+                  <button
+                    className={`flex items-center justify-between w-full py-1 px-2 rounded hover:bg-gray-100 ${sortBy === 'difficulty' ? 'font-bold text-blue-700' : 'text-gray-700'}`}
+                    onClick={() => {
+                      if (sortBy === 'difficulty') setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
+                      setSortBy('difficulty');
+                    }}
+                  >
+                    <span>Difficulty</span>
+                    {sortBy === 'difficulty' ? (
+                      sortDirection === 'asc' ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />
+                    ) : null}
+                  </button>
+                  <button
+                    className={`flex items-center justify-between w-full py-1 px-2 rounded hover:bg-gray-100 ${sortBy === 'comments' ? 'font-bold text-blue-700' : 'text-gray-700'}`}
+                    onClick={() => {
+                      if (sortBy === 'comments') setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
+                      setSortBy('comments');
+                    }}
+                  >
+                    <span>Comments</span>
+                    {sortBy === 'comments' ? (
+                      sortDirection === 'asc' ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />
+                    ) : null}
+                  </button>
+                </div>
+                {/* Search bar */}
+                <div className="mt-4">
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder="Search by analyst name..."
+                    className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              {/* Top Companies Card */}
+              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                <div className="mb-3">
+                  <div className="flex items-center mb-2">
+                    <MessageCircle className="h-6 w-6 text-blue-600 mr-2" />
+                    <h3 className="font-semibold text-gray-900">Top Companies</h3>
                   </div>
-                  <span className="text-xs text-gray-600">{company.count} theses</span>
+                  <p className="text-xs text-gray-500">Most analyzed</p>
+                </div>
+                <div className="space-y-2">
+                  {getTopCompanies(theses).map((company, index) => (
+                    <div key={company.symbol} className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs font-medium text-gray-500">#{index + 1}</span>
+                        <img 
+                          src={company.logo} 
+                          alt={company.name}
+                          className="w-4 h-4 rounded"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                          }}
+                        />
+                        <span className="text-xs font-medium text-gray-900">{company.symbol}</span>
+                      </div>
+                      <span className="text-xs text-gray-600">{company.count} theses</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Recent Coverage Card */}
+              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                <div className="mb-3">
+                  <div className="flex items-center mb-2">
+                    <Calendar className="h-6 w-6 text-purple-600 mr-2" />
+                    <h3 className="font-semibold text-gray-900">Recent Coverage</h3>
+                  </div>
+                  <p className="text-xs text-gray-500">Latest companies</p>
+                </div>
+                <div className="space-y-2">
+                  {getRecentCompanies(theses).map((company) => (
+                    <div key={company.symbol} className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <img 
+                          src={company.logo} 
+                          alt={company.name}
+                          className="w-4 h-4 rounded"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                          }}
+                        />
+                        <span className="text-xs font-medium text-gray-900">{company.symbol}</span>
+                      </div>
+                      <span className="text-xs text-gray-500">
+                        {new Date(company.date).toLocaleDateString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Theses Grid */}
+            <div className="grid grid-cols-1 gap-6">
+              {filteredTheses.map((thesis, index) => (
+                <div
+                  key={thesis.id}
+                  className={index === 0 && isLoaded ? 'card-drop-animation' : ''}
+                >
+                  <InvestmentThesisCard
+                    thesis={thesis}
+                    userType={userType}
+                    onAddComment={handleAddComment}
+                    onMessageStudent={handleMessageStudent}
+                    animateNumbers={index === 0 && animateNumbers}
+                    onAnimationEnd={index === 0 ? () => setAnimateNumbers(false) : undefined}
+                  />
                 </div>
               ))}
             </div>
           </div>
-
-          {/* Recent Coverage Card */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="mb-3">
-              <div className="flex items-center mb-2">
-                <Calendar className="h-6 w-6 text-purple-600 mr-2" />
-                <h3 className="font-semibold text-gray-900">Recent Coverage</h3>
-              </div>
-              <p className="text-xs text-gray-500">Latest companies</p>
-            </div>
-            <div className="space-y-2">
-              {getRecentCompanies(theses).map((company) => (
-                <div key={company.symbol} className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <img 
-                      src={company.logo} 
-                      alt={company.name}
-                      className="w-4 h-4 rounded"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.style.display = 'none';
-                      }}
-                    />
-                    <span className="text-xs font-medium text-gray-900">{company.symbol}</span>
-                  </div>
-                  <span className="text-xs text-gray-500">
-                    {new Date(company.date).toLocaleDateString()}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Theses Grid */}
-        <div className="grid grid-cols-1 gap-6">
-          {filteredTheses.map((thesis) => (
-            <InvestmentThesisCard
-              key={thesis.id}
-              thesis={thesis}
-              userType={userType}
-              onAddComment={handleAddComment}
-              onMessageStudent={handleMessageStudent}
-            />
-          ))}
         </div>
       </div>
     </div>

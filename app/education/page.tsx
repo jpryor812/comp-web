@@ -66,7 +66,7 @@ export default function EducationPage() {
   if (loading) return <div>Loading...</div>;
 
   return (
-    <div className="min-h-screen animated-gradient-bg">
+    <div className="min-h-screen ">
       {/* New Header */}
       <div className="pt-12 pb-2 px-4 text-center">
         <h1 className="text-3xl md:text-4xl font-extrabold mb-3 bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-blue-500">

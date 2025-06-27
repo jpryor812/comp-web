@@ -32,7 +32,6 @@ const studentNavLinks = [
   { name: 'Challenges', href: '/challenges', icon: Target },
   { name: 'Invest', href: '/invest', icon: TrendingUp },
   { name: 'Explore', href: '/explore', icon: Search },
-  { name: 'Portfolio', href: '/portfolio', icon: TrendingUp },
   { name: 'Profile', href: '/profile', icon: User },
   { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
 ];
@@ -46,8 +45,8 @@ const recruiterNavLinks = [
 ];
 
 const studentBottomLinks = [
-  { name: 'Settings', href: '/settings', icon: Settings },
   { name: 'Messages', href: '/messages', icon: MessageCircle },
+  { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
 const recruiterBottomLinks = [

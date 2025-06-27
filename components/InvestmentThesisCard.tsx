@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MessageCircle, TrendingUp, TrendingDown, Calendar, User, ChevronDown, ChevronUp, Send } from 'lucide-react';
 
 interface Comment {
@@ -38,9 +38,11 @@ interface InvestmentThesisCardProps {
   userType: 'student' | 'recruiter';
   onAddComment: (thesisId: number, comment: string) => void;
   onMessageStudent: (authorName: string) => void;
+  animateNumbers?: boolean;
+  onAnimationEnd?: () => void;
 }
 
-export function InvestmentThesisCard({ thesis, userType, onAddComment, onMessageStudent }: InvestmentThesisCardProps) {
+export function InvestmentThesisCard({ thesis, userType, onAddComment, onMessageStudent, animateNumbers = false, onAnimationEnd }: InvestmentThesisCardProps) {
   const [showComments, setShowComments] = useState(false);
   const [newComment, setNewComment] = useState('');
 
@@ -78,6 +80,43 @@ export function InvestmentThesisCard({ thesis, userType, onAddComment, onMessage
     else if (targetChange <= -10) difficulty = 'B';
   }
 
+  // Animated numbers state
+  const [animValues, setAnimValues] = useState<{current: number, percent: number, change: number, done?: boolean} | null>(null);
+  const animFrame = useRef<number | null>(null);
+  useEffect(() => {
+    if (!animateNumbers) return;
+    // Animation duration
+    const duration = 1500;
+    const start = performance.now();
+    const fromCurrent = priceAtPosting;
+    const toCurrent = targetPrice;
+    const fromPercent = 0;
+    const toPercent = 100;
+    const fromChange = 0;
+    const toChange = 100;
+    function animate(now: number) {
+      const elapsed = now - start;
+      const t = Math.min(elapsed / duration, 1);
+      // Ease out cubic
+      const ease = 1 - Math.pow(1 - t, 3);
+      setAnimValues({
+        current: fromCurrent + (toCurrent - fromCurrent) * ease,
+        percent: fromPercent + (toPercent - fromPercent) * ease,
+        change: fromChange + (toChange - fromChange) * ease,
+        done: t === 1
+      });
+      if (t < 1) {
+        animFrame.current = requestAnimationFrame(animate);
+      } else {
+        onAnimationEnd && onAnimationEnd();
+      }
+    }
+    animFrame.current = requestAnimationFrame(animate);
+    return () => {
+      if (animFrame.current) cancelAnimationFrame(animFrame.current);
+    };
+  }, [animateNumbers, priceAtPosting, targetPrice, onAnimationEnd]);
+
   const handleSubmitComment = () => {
     if (newComment.trim()) {
       onAddComment(thesis.id, newComment.trim());
@@ -111,48 +150,50 @@ export function InvestmentThesisCard({ thesis, userType, onAddComment, onMessage
           {/* Price cards in the same row */}
           <div className="flex items-center space-x-3">
             {/* Price at Posting */}
-            <div className="bg-gray-100 rounded-lg p-3 min-w-[120px] text-center">
-              <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Price at Posting</p>
-              <p className="text-lg font-bold text-gray-900">${priceAtPosting.toFixed(2)}</p>
+            <div className="bg-purple-100 rounded-lg p-3 min-w-[120px] text-center">
+              <p className="text-xs text-purple-500 uppercase tracking-wide mb-1">Price at Posting</p>
+              <p className="text-lg font-bold text-purple-500">${priceAtPosting.toFixed(2)}</p>
             </div>
             {/* Current */}
-            <div className={`rounded-lg p-3 min-w-[120px] text-center ${currentPrice > priceAtPosting ? 'bg-green-50' : currentPrice < priceAtPosting ? 'bg-red-50' : 'bg-gray-100'}`}>
-              <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Current</p>
+            <div className={`rounded-lg p-3 min-w-[120px] text-center ${currentPrice > priceAtPosting ? 'bg-green-50' : currentPrice < priceAtPosting ? 'bg-red-50' : 'bg-green-100'}`}>
+              <p className="text-xs text-green-700 uppercase tracking-wide mb-1">Current Price</p>
               <div className="flex items-center justify-center mb-1">
-                <p className={`text-lg font-bold ${currentPrice > priceAtPosting ? 'text-green-700' : currentPrice < priceAtPosting ? 'text-red-700' : 'text-gray-900'}`}>${currentPrice.toFixed(2)}</p>
+                <p className={`text-lg font-bold ${currentPrice > priceAtPosting ? 'text-green-700' : currentPrice < priceAtPosting ? 'text-red-700' : 'text-green-700'}`}>${(animValues ? animValues.current : currentPrice).toFixed(2)}</p>
                 {currentPrice > priceAtPosting ? (
                   <TrendingUp className="h-4 w-4 text-green-600 ml-1" />
                 ) : currentPrice < priceAtPosting ? (
                   <TrendingDown className="h-4 w-4 text-red-600 ml-1" />
                 ) : null}
-              <p className={`text-sm font-semibold ml-1 ${currentPrice > priceAtPosting ? 'text-green-600' : currentPrice < priceAtPosting ? 'text-red-600' : 'text-gray-600'}`}>{((currentPrice - priceAtPosting) / priceAtPosting * 100).toFixed(1)}%</p>
-            </div>
+                <p className={`text-sm font-semibold ml-1 ${currentPrice > priceAtPosting ? 'text-green-600' : currentPrice < priceAtPosting ? 'text-red-600' : 'text-green-700'}`}>{(animValues ? animValues.percent : ((currentPrice - priceAtPosting) / priceAtPosting * 100)).toFixed(1)}%</p>
+              </div>
             </div>
             {/* Target */}
             <div className="bg-blue-50 rounded-lg p-3 min-w-[120px] text-center flex items-center justify-between">
               {/* Left: Target label and price */}
               <div className="flex flex-col items-start text-left">
-                <p className="text-xs text-blue-700 uppercase tracking-wide">Target</p>
+                <p className="text-xs text-blue-700 uppercase tracking-wide">Target Price</p>
                 <p className="text-lg font-bold text-blue-700">${targetPrice.toFixed(2)}</p>
               </div>
               {/* Right: Vertical progress bar */}
               <div className="flex flex-col items-center ml-2" style={{height: '48px'}}>
                 <div className="relative flex flex-col items-center justify-end h-8 w-3 bg-blue-100 rounded-full overflow-hidden">
                   <div
-                    className={`${progress >= 1 ? 'bg-green-500' : progress > 0 ? 'bg-blue-500' : 'bg-gray-300'}`}
+                    className={
+                      `${animValues ? (animValues.done && progress >= 1 ? 'bg-green-500' : 'bg-blue-500 bar-fill-animate') : progress >= 1 ? 'bg-green-500' : progress > 0 ? 'bg-blue-500' : 'bg-gray-300'}`
+                    }
                     style={{
                       position: 'absolute',
                       left: 0,
                       bottom: isBullish ? 0 : undefined,
                       top: !isBullish ? 0 : undefined,
                       width: '100%',
-                      height: `${Math.abs(progress * 100)}%`,
+                      height: `${animValues ? 100 : Math.abs(progress * 100)}%`,
                       borderRadius: '6px',
                       transition: 'height 0.3s',
                     }}
                   ></div>
                 </div>
-                <span className="text-xs text-blue-700 mt-1 whitespace-nowrap">{progress >= 1 ? 'Hit!' : `${Math.round(progress * 100)}%`}</span>
+                <span className="text-xs text-blue-700 mt-1 whitespace-nowrap">{animValues ? (animValues.done && progress >= 1 ? 'Hit!' : '100%') : (progress >= 1 ? 'Hit!' : `${Math.round(progress * 100)}%`)}</span>
               </div>
             </div>
             {/* Difficulty */}
@@ -163,7 +204,7 @@ export function InvestmentThesisCard({ thesis, userType, onAddComment, onMessage
             {/* Targeted Change */}
             <div className="bg-gray-50 rounded-lg p-3 min-w-[100px] text-center flex flex-col items-center justify-center ml-2">
               <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Targeted Change</p>
-              <span className={`text-lg font-bold ${targetChange >= 0 ? 'text-green-700' : 'text-red-700'}`}>{targetChange >= 0 ? '+' : ''}{targetChange.toFixed(1)}%</span>
+              <span className={`text-lg font-bold ${targetChange >= 0 ? 'text-green-700' : 'text-red-700'}`}>{targetChange >= 0 ? '+' : ''}{(animValues ? animValues.change : targetChange).toFixed(1)}%</span>
             </div>
             
             {/* Message button for recruiters */}

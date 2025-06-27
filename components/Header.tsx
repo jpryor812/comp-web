@@ -43,8 +43,7 @@ export default function Header({ userType = 'student', profile }: HeaderProps) {
     challengesCompleted: 5,
     challengesTotal: 30,
     competitions: [
-      { name: 'PPS Investment League', progress: 72, total: 300, percentile: 73 },
-      { name: 'Jane Street Options', progress: 32, total: 400, percentile: 92 },
+      { name: 'Comp Quarterly Push', progress: 32, total: 400, percentile: 92 },
     ],
   };
 
