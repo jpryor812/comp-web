@@ -280,10 +280,10 @@ export function InvestmentThesisCard({ thesis, userType, onAddComment, onMessage
             {/* Comments list */}
             <div className="space-y-3 mb-4">
               {comments.map((comment) => (
-                <div key={comment.id} className="bg-gray-50 rounded-lg p-3">
+                <div key={comment.id} className="bg-white border border-gray-200 shadow-sm rounded-lg p-2">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-sm font-medium text-gray-900">{comment.author}</span>
-                    <span className="text-xs text-gray-500">{comment.date}</span>
+                    <span className="text-xs text-gray-500">{new Date(comment.date).toLocaleDateString()}</span>
                   </div>
                   <p className="text-sm text-gray-700">{comment.text}</p>
                 </div>

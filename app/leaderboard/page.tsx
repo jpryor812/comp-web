@@ -56,7 +56,7 @@ export default function LeaderboardPage() {
       <div className={`relative overflow-hidden py-8 transition-all duration-1000 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
         <div className="max-w-6xl mx-auto px-4">
           {/* Header */}
-          <div className="flex items-center mb-6">
+          <div className="flex items-center mb-6">s
             <button 
               className="p-2 rounded-full bg-white/80 backdrop-blur-sm shadow-md hover:shadow-lg transition-all duration-300 mr-4"
               onClick={() => router.back()}
@@ -329,6 +329,32 @@ export default function LeaderboardPage() {
                 Go to Learning Center
                 <TrendingUp className="h-5 w-5" />
               </button>
+            </div>
+
+            {/* Other Active Competitions */}
+            <div className="mt-8 bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="bg-purple-100 p-2 rounded-lg">
+                  <Trophy className="h-5 w-5 text-purple-600" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-800">Other Active Competitions</h3>
+              </div>
+              
+              <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl p-4 border border-purple-100">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-bold text-gray-800">Comp Quarterly Push Competition</h4>
+                    <p className="text-sm text-gray-600">Sep 23 - Dec 23, 2025 • $1,000 Prize Pool</p>
+                    <p className="text-sm text-gray-600">Your Rank: #45 of 2,500</p>
+                  </div>
+                  <button 
+                    onClick={() => router.push('/leaderboard/quarterly-push')}
+                    className="bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:opacity-90 transition-all"
+                  >
+                    View Leaderboard
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

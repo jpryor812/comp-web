@@ -27,11 +27,11 @@ const fakeTheses = [
       summary: 'Apple\'s services revenue is growing 20% YoY and now represents 25% of total revenue. With 1.2B active devices, the monetization potential is enormous.',
       valuationTarget: 235.00,
       isBullish: true,
-      publishedDate: '2024-01-15'
+      publishedDate: '2025-01-15'
     },
     comments: [
-      { id: 1, author: 'Mike Johnson', text: 'Great analysis on the services growth!', date: '2024-01-16' },
-      { id: 2, author: 'Lisa Wang', text: 'What about the regulatory risks in China?', date: '2024-01-17' }
+      { id: 1, author: 'Mike Johnson', text: 'Did you price in the risk of Apple having to move their operations out of China? If so, how did that affect your valuation?', date: '2025-01-16' },
+      { id: 2, author: 'Selena Chakraborty', text: 'My target price was a little higher at $245. Are you expecting accelerated iPhone sales growth once the OpenAI partnership is in effect?', date: '2025-01-17' }
     ]
   },
   {
@@ -210,7 +210,7 @@ export default function ExplorePage() {
   useEffect(() => {
     setIsLoaded(true);
     // Start number animation after entrance animation (1.2s) + pause (0.3s)
-    const timer = setTimeout(() => setAnimateNumbers(true), 1500);
+    const timer = setTimeout(() => setAnimateNumbers(true), 4000);
     return () => clearTimeout(timer);
   }, []);
 
@@ -225,7 +225,7 @@ export default function ExplorePage() {
           setMessageCount(i + 1);
           setMessageText(messageSequence[i]);
           i++;
-          setTimeout(nextMessage, 700);
+          setTimeout(nextMessage, 1100);
         } else {
           // End animation after last message
           setTimeout(() => {

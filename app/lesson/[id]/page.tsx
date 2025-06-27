@@ -30,8 +30,8 @@ export default function LessonPage() {
   const triggerConfetti = () => {
     confetti({
       particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 }
+      spread: 80,
+      origin: { y: 0.65, x: 0.58 }
     });
   };
 

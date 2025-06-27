@@ -4,27 +4,74 @@ import { useParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Trophy, DollarSign, Award, Users, Calendar, Target, TrendingUp, Zap, Star, Crown, Medal, Gift } from 'lucide-react';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function CompetitionRegistrationPage() {
   const params = useParams();
   const competitionId = params.id;
   const [isRegistered, setIsRegistered] = useState(false);
+  const router = useRouter();
 
   // Mock competition data based on ID
-  const competitionData = {
-    id: competitionId,
-    name: "Comp Quarterly Push Competition",
-    company: "Comp",
-    startDate: "Sep 23, 2025",
-    endDate: "Dec 23, 2025",
-    participants: 2500,
-    totalPrize: 1000,
-    topPrize: 250,
-    description: "Pursue whichever strategies you think best to earn the best return this quarter.",
-    requirements: [
-      "Make at least one trade"
-    ]
+  const getCompetitionData = (id: string) => {
+    const competitions = {
+      'quarterly-push': {
+        id: id,
+        name: "Comp Quarterly Push Competition",
+        company: "Comp",
+        startDate: "Sep 23, 2025",
+        endDate: "Dec 23, 2025",
+        participants: 2500,
+        totalPrize: 5000,
+        topPrize: 400,
+        description: "Pursue whichever strategies you think best to earn the best return this quarter.",
+        requirements: [
+          "Make at least one trade",
+          "Must be 18+ years old",
+          "No options or margin trading"
+        ],
+        status: "active"
+      },
+      'annual-returns': {
+        id: id,
+        name: "Annual Returns Competition",
+        company: "Comp",
+        startDate: "Sep 12, 2025",
+        endDate: "Sep 12, 2026",
+        participants: 10000,
+        totalPrize: 10000,
+        topPrize: 2000,
+        description: "Pursue whichever strategies you think best to earn the best return this year.",
+        requirements: [
+          "Make at least one trade",
+          "Must be 18+ years old",
+          "No options or margin trading"
+        ],
+        status: "upcoming"
+      },
+      'jane-street-options': {
+        id: id,
+        name: "Options Trading Competition",
+        company: "Jane Street Capital",
+        startDate: "Jun 1, 2025",
+        endDate: "Jul 1, 2025",
+        participants: 550,
+        totalPrize: 2500,
+        topPrize: 2500,
+        description: "Use options strategies to maximize returns in this high-stakes competition.",
+        requirements: [
+          "Must be 18+ years old",
+          "Options trading experience required",
+          "Interview opportunity for top performers"
+        ],
+        status: "upcoming"
+      }
+    };
+    
+    return competitions[id as keyof typeof competitions] || competitions['quarterly-push'];
   };
+
+  const competitionData = getCompetitionData(competitionId as string);
 
   const handleRegister = () => {
     setIsRegistered(true);
@@ -42,13 +89,19 @@ export default function CompetitionRegistrationPage() {
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">🚀 Competition Registration</h1>
+              <h1 className="text-2xl font-bold text-gray-900">🚀 {competitionData.name}</h1>
               <p className="text-gray-600">Get ready to dominate the leaderboard!</p>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="bg-purple-100 px-3 py-1 rounded-full">
-                <span className="text-purple-700 font-semibold text-sm">🔥 Live</span>
-              </div>
+              {competitionData.status === 'active' ? (
+                <div className="bg-red-100 px-3 py-1 rounded-full">
+                  <span className="text-red-700 font-semibold text-sm">🔥 Live</span>
+                </div>
+              ) : (
+                <div className="bg-blue-100 px-3 py-1 rounded-full">
+                  <span className="text-blue-700 font-semibold text-sm">📅 Upcoming</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -267,19 +320,50 @@ export default function CompetitionRegistrationPage() {
             >
               <div className="text-center">
                 <Gift className="h-12 w-12 mx-auto mb-4" />
-                <h3 className="text-2xl font-bold mb-2">Ready to Dominate? 🚀</h3>
-                <p className="text-purple-100 mb-6">Join {competitionData.participants.toLocaleString()}+ competitors and start your journey to the top!</p>
-                <button
-                  onClick={handleRegister}
-                  disabled={isRegistered}
-                  className={`w-full py-4 px-6 rounded-xl font-bold text-lg transition-all transform hover:scale-105 ${
-                    isRegistered 
-                      ? 'bg-green-500 cursor-not-allowed' 
-                      : 'bg-white text-purple-600 hover:bg-purple-50'
-                  }`}
-                >
-                  {isRegistered ? '✅ Registered!' : '🎯 Register Now - It\'s Free!'}
-                </button>
+                <h3 className="text-2xl font-bold mb-2">
+                  {competitionData.status === 'active' ? 'Ready to Compete? 🚀' : 'Ready to Register? 🚀'}
+                </h3>
+                <p className="text-purple-100 mb-6">
+                  {competitionData.status === 'active' 
+                    ? `Join ${competitionData.participants.toLocaleString()}+ active competitors and climb the leaderboard!`
+                    : `Join ${competitionData.participants.toLocaleString()}+ competitors and start your journey to the top!`
+                  }
+                </p>
+                
+                {competitionData.status === 'active' ? (
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => router.push(`/leaderboard/${competitionData.id}`)}
+                      className="w-full py-4 px-6 rounded-xl font-bold text-lg transition-all transform hover:scale-105 bg-white text-purple-600 hover:bg-purple-50"
+                    >
+                      🏆 View Leaderboard
+                    </button>
+                    <button
+                      onClick={handleRegister}
+                      disabled={isRegistered}
+                      className={`w-full py-3 px-6 rounded-xl font-bold text-lg transition-all transform hover:scale-105 ${
+                        isRegistered 
+                          ? 'bg-green-500 cursor-not-allowed' 
+                          : 'bg-white/20 text-white hover:bg-white/30'
+                      }`}
+                    >
+                      {isRegistered ? '✅ Already Registered!' : '📝 Register Now - It\'s Free!'}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={handleRegister}
+                    disabled={isRegistered}
+                    className={`w-full py-4 px-6 rounded-xl font-bold text-lg transition-all transform hover:scale-105 ${
+                      isRegistered 
+                        ? 'bg-green-500 cursor-not-allowed' 
+                        : 'bg-white text-purple-600 hover:bg-purple-50'
+                    }`}
+                  >
+                    {isRegistered ? '✅ Registered!' : '🎯 Register Now - It\'s Free!'}
+                  </button>
+                )}
+                
                 {isRegistered && (
                   <p className="text-sm text-purple-100 mt-3">
                     Check your email for confirmation and next steps!
