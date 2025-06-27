@@ -180,8 +180,12 @@ input[type=number] {
   border-radius: 6px;
 }
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes scaleIn {
@@ -280,6 +284,18 @@ input[type=number] {
 
 .backdrop-fade-in {
   animation: backdropFadeIn 0.4s ease-out forwards;
+}
+
+/* Optimized badge animation - simpler and faster */
+@keyframes badgePopIn {
+  0% {
+    transform: scale(0.1) translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 1;
+  }
 }
 
 @keyframes imageScaleIn {

@@ -11,19 +11,26 @@ interface BadgeOverlayProps {
 export default function BadgeOverlay({ isVisible, onClose }: BadgeOverlayProps) {
   useEffect(() => {
     if (isVisible) {
-      // Trigger confetti animation
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
+      // Delay confetti to start after badge animation begins
+      const confettiTimer = setTimeout(() => {
+        confetti({
+          particleCount: 200, // Further reduced for better performance
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57'],
+          disableForReducedMotion: true // Respect user preferences
+        });
+      }, 600); // Start confetti 200ms after badge appears
 
       // Auto-hide after 3 seconds
-      const timer = setTimeout(() => {
+      const hideTimer = setTimeout(() => {
         onClose();
-      }, 3000);
+      }, 3600);
 
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(confettiTimer);
+        clearTimeout(hideTimer);
+      };
     }
   }, [isVisible, onClose]);
 
@@ -31,20 +38,25 @@ export default function BadgeOverlay({ isVisible, onClose }: BadgeOverlayProps) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop with blur */}
+      {/* Backdrop with minimal blur for performance */}
       <div 
-        className="absolute inset-0 bg-opacity-30 backdrop-blur-sm backdrop-fade-in"
+        className="absolute inset-0 backdrop-blur-[1px]"
         onClick={onClose}
+        style={{
+          animation: 'fadeIn 0.2s ease-out forwards'
+        }}
       ></div>
       
-      {/* Badge Image */}
+      {/* Badge Image with simplified animation */}
       <div className="relative z-10">
         <img
           src="/fin-ratio-easy-final.svg"
           alt="Financial Ratios Easy Badge"
-          className="w-108 h-116"
+          className="w-100 h-108"
           style={{
-            animation: 'imageScaleIn 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards'
+            animation: 'badgePopIn 0.6s ease-out forwards',
+            willChange: 'transform, opacity',
+            transform: 'translate3d(0, 0, 0)' // Force GPU acceleration
           }}
         />
       </div>
