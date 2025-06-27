@@ -189,10 +189,10 @@ const getRecentCompanies = (theses: typeof fakeTheses) => {
 };
 
 const messageSequence = [
-  'new message from JP Morgan',
-  'new message from Morgan Stanley',
-  'new message from Citibank',
-  'new message from Goldman Sachs',
+  'New message from JP Morgan',
+  'New message from Morgan Stanley',
+  'New message from Citibank',
+  'New message from Goldman Sachs',
 ];
 
 export default function ExplorePage() {
@@ -323,13 +323,13 @@ export default function ExplorePage() {
                 Investment Thesis Forum
               </h1>
               <p className="text-lg text-gray-600">
-                Discover student investment analysis and connect with emerging talent
+                Share your investment theses and get feedback from other students. Update your reports just like a real analyst!
               </p>
             </div>
 
             {/* Stats */}
+            {/*
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-              {/* Filter Card */}
               <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex flex-col justify-between">
                 <h3 className="font-semibold text-gray-900 mb-1">Filter Theses</h3>
                 <div className="mb-1">
@@ -347,7 +347,6 @@ export default function ExplorePage() {
                     <option value="tech">Tech</option>
                     <option value="auto">Auto</option>
                     <option value="media">Media</option>
-                    {/* Add more industries as needed */}
                   </select>
                 </div>
                 <div>
@@ -361,7 +360,6 @@ export default function ExplorePage() {
                 </div>
               </div>
 
-              {/* Sort By Card */}
               <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex flex-col justify-between">
                 <h3 className="font-semibold text-gray-900 mb-1">Sort By</h3>
                 <div>
@@ -402,7 +400,6 @@ export default function ExplorePage() {
                     ) : null}
                   </button>
                 </div>
-                {/* Search bar */}
                 <div className="mt-4">
                   <input
                     type="text"
@@ -414,7 +411,6 @@ export default function ExplorePage() {
                 </div>
               </div>
 
-              {/* Top Companies Card */}
               <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
                 <div className="mb-3">
                   <div className="flex items-center mb-2">
@@ -445,7 +441,6 @@ export default function ExplorePage() {
                 </div>
               </div>
 
-              {/* Recent Coverage Card */}
               <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
                 <div className="mb-3">
                   <div className="flex items-center mb-2">
@@ -477,6 +472,7 @@ export default function ExplorePage() {
                 </div>
               </div>
             </div>
+            */}
 
             {/* Theses Grid */}
             <div className="grid grid-cols-1 gap-6">

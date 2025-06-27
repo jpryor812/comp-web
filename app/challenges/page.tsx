@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import confetti from 'canvas-confetti';
 
 interface Challenge {
   id: number;
@@ -41,13 +40,6 @@ export default function ChallengesPage() {
 
   useEffect(() => {
     setIsLoaded(true);
-    setTimeout(() => {
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-    }, 1000);
   }, []);
 
   const challenges: Challenge[] = [
@@ -96,7 +88,7 @@ export default function ChallengesPage() {
       icon: Target,
       points: 300,
       timeEstimate: "30 min",
-      color: ['#F59E0B', '#D97706'],
+      color: ['#10B981', '#059669'],
       jobDemand: 6,
       schoolDemand: null,
       status: null,
@@ -109,7 +101,7 @@ export default function ChallengesPage() {
       icon: Brain,
       points: 200,
       timeEstimate: "20 min",
-      color: ['#EF4444', '#DC2626'],
+      color: ['#3B82F6', '#1D4ED8'],
       jobDemand: 5,
       schoolDemand: null,
       status: null,
@@ -117,12 +109,12 @@ export default function ChallengesPage() {
     },
     {
       id: 6,
-      title: "Options Strategy Builder",
-      description: "Design and analyze complex options trading strategies",
+      title: "Three-Statement Analysis",
+      description: "Analyze a company's financial statements to assess its financial health",
       icon: Award,
       points: 750,
       timeEstimate: "60 min",
-      color: ['#6366F1', '#4F46E5'],
+      color: ['#8B5CF6', '#7C3AED'],
       jobDemand: 22,
       schoolDemand: null,
       status: 'new',
@@ -210,6 +202,51 @@ export default function ChallengesPage() {
                   <Image
                     src="/excel-bg-image.png"
                     alt="Excel spreadsheet pattern"
+                    layout="fill"
+                    objectFit="cover"
+                    className="opacity-40"
+                  />
+                )}
+                {challenge.title === "Mental Math Challenge" && (
+                  <Image
+                    src="/mental-math.png"
+                    alt="Mental math calculations"
+                    layout="fill"
+                    objectFit="cover"
+                    className="opacity-40"
+                  />
+                )}
+                {challenge.title === "Build-a-DCF" && (
+                  <Image
+                    src="/dcf.png"
+                    alt="Discounted cash flow model"
+                    layout="fill"
+                    objectFit="cover"
+                    className="opacity-40"
+                  />
+                )}
+                {challenge.title === "Market Analysis" && (
+                  <Image
+                    src="/market-analysis.png"
+                    alt="Market analysis charts"
+                    layout="fill"
+                    objectFit="cover"
+                    className="opacity-40"
+                  />
+                )}
+                {challenge.title === "Financial Ratios" && (
+                  <Image
+                    src="/financial-ratios.png"
+                    alt="Financial ratios calculations"
+                    layout="fill"
+                    objectFit="cover"
+                    className="opacity-40"
+                  />
+                )}
+                {challenge.title === "Three-Statement Analysis" && (
+                  <Image
+                    src="/three-statement.png"
+                    alt="Three statement financial analysis"
                     layout="fill"
                     objectFit="cover"
                     className="opacity-40"

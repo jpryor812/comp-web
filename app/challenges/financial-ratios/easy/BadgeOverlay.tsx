@@ -40,9 +40,9 @@ export default function BadgeOverlay({ isVisible, onClose }: BadgeOverlayProps) 
       {/* Badge Image */}
       <div className="relative z-10">
         <img
-          src="/Financial-Ratios-Easy.png"
+          src="/fin-ratio-easy-final.svg"
           alt="Financial Ratios Easy Badge"
-          className="w-60 h-72"
+          className="w-108 h-116"
           style={{
             animation: 'imageScaleIn 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards'
           }}
