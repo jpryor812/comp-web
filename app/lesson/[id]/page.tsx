@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase, fetchQuizQuestions, fetchQuizOptions, fetchEducationLessons } from '@/utils/supabase';
-import { Trophy } from 'lucide-react';
+import { Trophy, ArrowRight } from 'lucide-react';
+import confetti from 'canvas-confetti';
 
 export default function LessonPage() {
   const params = useParams();
@@ -24,6 +25,15 @@ export default function LessonPage() {
   const [currentLessonIndex, setCurrentLessonIndex] = useState<number>(-1);
 
   const [quiz, setQuiz] = useState<any>(null);
+
+  // Function to trigger confetti
+  const triggerConfetti = () => {
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 }
+    });
+  };
 
   useEffect(() => {
     async function fetchLessonAndQuiz() {
@@ -108,30 +118,36 @@ export default function LessonPage() {
       </div>
       {!showQuiz ? (
         <>
-          <h1 className="text-2xl font-bold mb-4">{lesson.title}</h1>
-          <div className="prose text-lg mb-8">{lesson.content}</div>
-          {/* Always show a Next button */}
-          <button
-            className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold"
-            onClick={() => {
-              // If there is a quiz AND at least one question, show the quiz
-              if (quiz && questions.length > 0) {
-                setShowQuiz(true);
-              } else if (
-                currentLessonIndex !== -1 &&
-                allLessons.length > 0 &&
-                currentLessonIndex < allLessons.length - 1
-              ) {
-                // Otherwise, go to the next lesson
-                const nextLessonId = allLessons[currentLessonIndex + 1].id;
-                router.push(`/lesson/${nextLessonId}`);
-              } else {
-                alert('Chapter complete! 🎉');
-              }
-            }}
-          >
-            Next
-          </button>
+          <div className="bg-white rounded-xl shadow-lg p-8 mb-6">
+            <h1 className="text-2xl font-bold mb-4">{lesson.title}</h1>
+            <div className="prose text-lg">{lesson.content}</div>
+          </div>
+          
+          {/* Next button with arrow */}
+          <div className="flex justify-end">
+            <button
+              className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 hover:bg-purple-700 transition-colors"
+              onClick={() => {
+                // If there is a quiz AND at least one question, show the quiz
+                if (quiz && questions.length > 0) {
+                  setShowQuiz(true);
+                } else if (
+                  currentLessonIndex !== -1 &&
+                  allLessons.length > 0 &&
+                  currentLessonIndex < allLessons.length - 1
+                ) {
+                  // Otherwise, go to the next lesson
+                  const nextLessonId = allLessons[currentLessonIndex + 1].id;
+                  router.push(`/lesson/${nextLessonId}`);
+                } else {
+                  alert('Chapter complete! 🎉');
+                }
+              }}
+            >
+              Next
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </>
       ) : (
         <div className="flex flex-col items-center w-full relative">
@@ -195,13 +211,18 @@ export default function LessonPage() {
                       setChecked(true);
                       const correct = getOptions(questions[currentQuestionIdx].id).find(opt => opt.id === selectedOption)?.is_correct;
                       setIsCorrect(!!correct);
+                      
+                      // Trigger confetti if answer is correct
+                      if (correct) {
+                        triggerConfetti();
+                      }
                     }}
                     disabled={!selectedOption}
                   >
                     Check
                   </button>
                 ) : (
-                  // Show 'Finish' or 'Review Lesson' on last question, otherwise 'Next'
+                  // Show 'Next' or 'Review Lesson' on last question, otherwise 'Next'
                   currentQuestionIdx === questions.length - 1 ? (
                     isCorrect ? (
                       <button
@@ -223,7 +244,7 @@ export default function LessonPage() {
                           }
                         }}
                       >
-                        Finish
+                        Next
                       </button>
                     ) : (
                       <button
