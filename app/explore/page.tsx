@@ -210,7 +210,7 @@ export default function ExplorePage() {
   useEffect(() => {
     setIsLoaded(true);
     // Start number animation after entrance animation (1.2s) + pause (0.3s)
-    const timer = setTimeout(() => setAnimateNumbers(true), 4000);
+    const timer = setTimeout(() => setAnimateNumbers(true), 4600);
     return () => clearTimeout(timer);
   }, []);
 

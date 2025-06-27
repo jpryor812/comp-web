@@ -87,7 +87,7 @@ export default function CompetePage() {
                 <div className="space-y-4 mb-6">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600 flex items-center"><Award className="w-4 h-4 mr-2" /> Your Rank:</span>
-                    <span className="font-bold text-blue-600 text-lg">45 <span className="text-sm font-normal text-gray-500">of 2500</span></span>
+                    <span className="font-bold text-blue-600 text-lg">6 <span className="text-sm font-normal text-gray-500">of 2500</span></span>
                   </div>
 
                   <div className="flex justify-between items-center">

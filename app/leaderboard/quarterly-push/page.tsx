@@ -23,7 +23,7 @@ export default function QuarterlyPushLeaderboardPage() {
     // Start animation automatically after 3 seconds
     const timer = setTimeout(() => {
       triggerRankAnimation();
-    }, 3000);
+    }, 5000);
     
     return () => clearTimeout(timer);
   }, []);
@@ -103,14 +103,15 @@ export default function QuarterlyPushLeaderboardPage() {
       
       // Create the leaderboard with Alex in his current position
       const leaderboard = [
-        { rank: 1, name: "Alex Thompson", avatar: "AT", return: "+42.3%", earnings: "$300", isCurrentUser: false, school: "Carnegie Mellon University" },
+        { rank: 1, name: "Alex Thompson", avatar: "AT", return: "+42.3%", earnings: "$300", isCurrentUser: false, school: "University of Pennsylvania" },
         { rank: 2, name: "Sarah Chen", avatar: "SC", return: "+38.7%", earnings: "$250", isCurrentUser: false, school: "University of Michigan" },
         { rank: 3, name: "Michael Rodriguez", avatar: "MR", return: "+34.3%", earnings: "$150", isCurrentUser: false, school: "Central Pittsburgh High School" },
-        { rank: 4, name: "Emily Watson", avatar: "EW", return: "+31.9%", earnings: "$140", isCurrentUser: false, school: "University of Pennsylvania" },
+        { rank: 4, name: "Emily Watson", avatar: "EW", return: "+31.9%", earnings: "$140", isCurrentUser: false, school: "Penn State University" },
         { rank: 5, name: "David Kim", avatar: "DK", return: "+29.4%", earnings: "$130", isCurrentUser: false, school: "Stanford University" },
-        { rank: 6, name: "Ryan Park", avatar: "RP", return: "+28.5%", earnings: "$120", isCurrentUser: false, school: "South Boston High School" },
-        { rank: 7, name: "Lisa Anderson", avatar: "LA", return: "+27.2%", earnings: "$110", isCurrentUser: false, school: "Penn State University" },
-        { rank: 8, name: "James Wilson", avatar: "JW", return: "+26.0%", earnings: "$105", isCurrentUser: false, school: "Allegheny Community College" },
+        { rank: 6, name: "Alex Zhang", avatar: "AZ", return: "+28.6%", earnings: "$400", isCurrentUser: true, school: "Carnegie Mellon University" },
+        { rank: 7, name: "Ryan Park", avatar: "RP", return: "+28.5%", earnings: "$120", isCurrentUser: false, school: "South Boston High School" },
+        { rank: 8, name: "Lisa Anderson", avatar: "LA", return: "+27.2%", earnings: "$110", isCurrentUser: false, school: "Penn State University" },
+        { rank: 9, name: "James Wilson", avatar: "JW", return: "+26.0%", earnings: "$105", isCurrentUser: false, school: "Allegheny Community College" },
       ];
       
       // Insert Alex at his current rank
@@ -118,10 +119,10 @@ export default function QuarterlyPushLeaderboardPage() {
         rank: alexRank,
         name: "Alex Zhang",
         avatar: "AZ",
-        return: showRankAnimation ? `+${animatedReturn.toFixed(1)}%` : "+18.7%",
+        return: showRankAnimation ? `+${animatedReturn.toFixed(1)}%` : "+14.7%",
         earnings: showRankAnimation ? `$${animatedEarnings}` : "$100",
         isCurrentUser: true,
-        school: "Georgetown University"
+        school: "Carnegie Mellon University"
       };
       
       // Remove Alex from his old position and insert at new position
