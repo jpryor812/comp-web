@@ -61,7 +61,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
             // Check route access
             if (!hasRouteAccess('student', pathname)) {
               console.log('Student user accessing unauthorized route, redirecting...');
-              router.push('/');
+              router.push('/dashboard');
               return;
             }
           }
@@ -88,7 +88,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
             
             // Redirect based on user type
             if (userProfile.user_type === 'student') {
-              if (pathname === '/login') router.push('/');
+              if (pathname === '/login') router.push('/dashboard');
             } else {
               // Redirect recruiters to their dashboard
               router.push('/employer');

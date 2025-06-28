@@ -50,7 +50,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         async (event, session) => {
           if (event === 'SIGNED_IN' && session) {
             setUser(session.user);
-            if (pathname === '/login') router.push('/');
+            if (pathname === '/login') router.push('/dashboard');
           } else if (event === 'SIGNED_OUT') {
             setUser(null);
             if (!publicPaths.includes(pathname)) router.push('/login');

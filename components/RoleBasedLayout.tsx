@@ -57,7 +57,7 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
             if (!hasRouteAccess(userProfile.user_type, pathname)) {
               console.log('User accessing unauthorized route, redirecting...');
               if (userProfile.user_type === 'student') {
-                router.push('/');
+                router.push('/dashboard');
               } else {
                 router.push('/employer/dashboard');
               }
@@ -90,7 +90,7 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
             // Redirect based on user type
             if (pathname === '/login') {
               if (userProfile.user_type === 'student') {
-                router.push('/');
+                router.push('/dashboard');
               } else {
                 router.push('/employer/dashboard');
               }

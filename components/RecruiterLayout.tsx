@@ -91,7 +91,7 @@ export default function RecruiterLayout({ children }: { children: React.ReactNod
               if (pathname === '/login') router.push('/employer');
             } else {
               // Redirect students to their dashboard
-              router.push('/');
+              router.push('/dashboard');
             }
           }
         } else if (event === 'SIGNED_OUT') {

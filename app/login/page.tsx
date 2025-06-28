@@ -25,7 +25,7 @@ export default function LoginPage() {
     const checkUser = async () => {
       const { data } = await supabase.auth.getSession();
       if (data.session) {
-        router.push('/'); // Redirect to home if logged in
+        router.push('/dashboard'); // Redirect to dashboard if logged in
       }
     };
     
@@ -69,7 +69,7 @@ export default function LoginPage() {
         } else if (result.user && result.profile) {
           // Redirect based on user type
           if (result.profile.user_type === 'student') {
-            router.push('/');
+            router.push('/dashboard');
           } else {
             router.push('/employer/dashboard');
           }

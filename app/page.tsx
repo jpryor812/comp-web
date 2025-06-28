@@ -1,218 +1,210 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { BookOpen, Trophy, Briefcase, Target } from 'lucide-react';
-import { educationModules } from '@/data/educationData';
-import { jobListings } from '@/data/careerData';
+import { useEffect } from 'react';
+import { supabase } from '@/utils/supabase';
+import { BookOpen, Trophy, Briefcase, Target, ArrowRight, Users, TrendingUp, Award } from 'lucide-react';
 
-export default function Home() {
+export default function LandingPage() {
   const router = useRouter();
-  
-  // Get in-progress modules
-  const inProgressModules = educationModules.filter(module => module.inProgress);
-  
-  // Get featured jobs
-  const featuredJobs = jobListings.filter(job => job.featured);
+
+  // Check if user is already logged in and redirect to dashboard
+  useEffect(() => {
+    const checkUser = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        router.push('/dashboard');
+      }
+    };
+    
+    checkUser();
+  }, [router]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
+      {/* Navigation */}
+      <nav className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center">
+              <h1 className="text-2xl font-bold text-[#6C5CE7]">Comp</h1>
+            </div>
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={() => router.push('/login')}
+                className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium"
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => router.push('/login')}
+                className="bg-[#6C5CE7] hover:bg-[#5B4BC4] text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+              >
+                Get Started
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-[#6C5CE7] to-[#8B75F2] text-white py-16 px-4 sm:px-6 lg:px-8">
+      <section className="bg-gradient-to-r from-[#6C5CE7] to-[#8B75F2] text-white py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto text-center">
+          <h1 className="text-5xl md:text-6xl font-bold mb-6">
+            Master Finance, 
+            <span className="block">Compete Globally</span>
+          </h1>
+          <p className="text-xl md:text-2xl opacity-90 mb-8 max-w-3xl mx-auto">
+            Join thousands of students learning financial analysis, competing in challenges, and connecting with top employers worldwide.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button
+              onClick={() => router.push('/login')}
+              className="bg-white text-[#6C5CE7] hover:bg-gray-100 px-8 py-4 rounded-lg text-lg font-semibold transition-colors flex items-center justify-center"
+            >
+              Start Learning Free
+              <ArrowRight className="ml-2 h-5 w-5" />
+            </button>
+            <button
+              onClick={() => router.push('/login')}
+              className="border-2 border-white text-white hover:bg-white hover:text-[#6C5CE7] px-8 py-4 rounded-lg text-lg font-semibold transition-colors"
+            >
+              Join as Employer
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="py-16 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
+            <div>
+              <div className="text-3xl font-bold text-[#6C5CE7] mb-2">10,000+</div>
+              <div className="text-gray-600">Active Students</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-[#6C5CE7] mb-2">500+</div>
+              <div className="text-gray-600">Partner Companies</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-[#6C5CE7] mb-2">50+</div>
+              <div className="text-gray-600">Learning Modules</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-[#6C5CE7] mb-2">$2M+</div>
+              <div className="text-gray-600">In Scholarships</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <h1 className="text-4xl font-bold mb-4">Welcome to Comp</h1>
-          <p className="text-xl opacity-90">Your journey to financial expertise starts here</p>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
-          {/* Best Portfolio */}
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <div className="flex items-center">
-              <div className="p-3 bg-green-100 rounded-lg mr-4">
-                {/* Portfolio Icon */}
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 17v-2a4 4 0 014-4h10a4 4 0 014 4v2M16 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Best Portfolio</p>
-                <p className="text-2xl font-semibold text-green-600">+12.4%</p>
-                <p className="text-xs text-gray-400">PPS Investment League</p>
-              </div>
-            </div>
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">Why Choose Comp?</h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              Comprehensive financial education platform designed for the next generation of finance professionals
+            </p>
           </div>
-          {/* Places Gained/Lost */}
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <div className="flex items-center">
-              <div className="p-3 bg-blue-100 rounded-lg mr-4">
-                {/* Arrow Icon */}
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="text-center">
+              <div className="bg-[#F1F5FF] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <BookOpen className="h-8 w-8 text-[#6C5CE7]" />
               </div>
-              <div>
-                <p className="text-sm text-gray-500">Places Gained/Lost</p>
-                <p className="text-2xl font-semibold">
-                  <span className="text-green-600">+120</span> / <span className="text-red-500">-30</span>
-                </p>
-                <p className="text-xs text-gray-400">73rd, PPS | 92nd, Jane Street</p>
-              </div>
+              <h3 className="text-xl font-semibold mb-2">Interactive Learning</h3>
+              <p className="text-gray-600">
+                Learn through hands-on exercises, real-world case studies, and interactive financial modeling
+              </p>
             </div>
-          </div>
-          {/* Jobs Qualified For */}
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <div className="flex items-center">
-              <div className="p-3 bg-orange-100 rounded-lg mr-4">
-                {/* Briefcase Icon */}
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m2 0a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v3a2 2 0 002 2zm0 0v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6" /></svg>
+            
+            <div className="text-center">
+              <div className="bg-[#F1F5FF] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Trophy className="h-8 w-8 text-[#6C5CE7]" />
               </div>
-              <div>
-                <p className="text-sm text-gray-500">Jobs Qualified For</p>
-                <p className="text-2xl font-semibold">3 Positions</p>
-                <p className="text-xs text-gray-400">Featured Jobs</p>
-              </div>
+              <h3 className="text-xl font-semibold mb-2">Global Competitions</h3>
+              <p className="text-gray-600">
+                Compete with peers worldwide in trading challenges, portfolio competitions, and financial quizzes
+              </p>
             </div>
-          </div>
-          {/* Daily Streak */}
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <div className="flex items-center mb-2">
-              <div className="p-3 bg-purple-100 rounded-lg mr-4">
-                {/* Fire Icon */}
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v2.25M12 21v-2.25M4.219 4.219l1.591 1.591M18.19 18.19l-1.591-1.591M1 12h2.25M21 12h-2.25M4.219 19.781l1.591-1.591M18.19 5.81l-1.591 1.591" /></svg>
+            
+            <div className="text-center">
+              <div className="bg-[#F1F5FF] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Briefcase className="h-8 w-8 text-[#6C5CE7]" />
               </div>
-              <div>
-                <p className="text-sm text-gray-500">Daily Streak</p>
-                <p className="text-2xl font-semibold">4 Days</p>
-                <p className="text-xs text-gray-400">Keep it up for a 7-day badge!</p>
-              </div>
+              <h3 className="text-xl font-semibold mb-2">Career Opportunities</h3>
+              <p className="text-gray-600">
+                Connect with top employers and discover internship and job opportunities in finance
+              </p>
             </div>
-            {/* Progress Bar */}
-            <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden mt-2">
-              <div className="h-full rounded-full bg-purple-400" style={{ width: `${(4/7)*100}%` }} />
+            
+            <div className="text-center">
+              <div className="bg-[#F1F5FF] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="h-8 w-8 text-[#6C5CE7]" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Portfolio Tracking</h3>
+              <p className="text-gray-600">
+                Build and track your investment portfolio with real-time market data and performance analytics
+              </p>
+            </div>
+            
+            <div className="text-center">
+              <div className="bg-[#F1F5FF] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Award className="h-8 w-8 text-[#6C5CE7]" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Certifications</h3>
+              <p className="text-gray-600">
+                Earn industry-recognized certifications and badges to showcase your skills to employers
+              </p>
+            </div>
+            
+            <div className="text-center">
+              <div className="bg-[#F1F5FF] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Users className="h-8 w-8 text-[#6C5CE7]" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Community</h3>
+              <p className="text-gray-600">
+                Join a global community of finance enthusiasts, mentors, and industry professionals
+              </p>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Continue Learning Section */}
-        <section className="mb-12">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-semibold">Continue Learning</h2>
-            <button 
-              onClick={() => router.push('/education')}
-              className="text-[#6C5CE7] hover:text-[#5B4BC4] font-medium"
-            >
-              View All
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {inProgressModules.slice(0, 3).map(module => (
-              <div 
-                key={module.id}
-                className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-                onClick={() => router.push(`/education/${module.id}`)}
-              >
-                <div className="flex items-center mb-4">
-                  <div 
-                    className="w-12 h-12 rounded-lg flex items-center justify-center mr-4"
-                    style={{ backgroundColor: module.iconBg }}
-                  >
-                    <BookOpen className="h-6 w-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">{module.title}</h3>
-                    <p className="text-sm text-gray-500">{module.lessons} lessons</p>
-                  </div>
-                </div>
-                <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full rounded-full"
-                    style={{ 
-                      width: `${module.progressPercentage}%`,
-                      backgroundColor: module.iconBg
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+      {/* CTA Section */}
+      <section className="bg-gray-900 text-white py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto text-center">
+          <h2 className="text-4xl font-bold mb-4">Ready to Start Your Finance Journey?</h2>
+          <p className="text-xl opacity-90 mb-8">
+            Join thousands of students already learning and competing on Comp
+          </p>
+          <button
+            onClick={() => router.push('/login')}
+            className="bg-[#6C5CE7] hover:bg-[#5B4BC4] text-white px-8 py-4 rounded-lg text-lg font-semibold transition-colors"
+          >
+            Get Started Today
+          </button>
+        </div>
+      </section>
 
-        {/* Featured Jobs Section */}
-        <section className="mb-12">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-semibold">Featured Opportunities</h2>
-            <button 
-              onClick={() => router.push('/careers')}
-              className="text-[#6C5CE7] hover:text-[#5B4BC4] font-medium"
-            >
-              View All
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredJobs.slice(0, 3).map(job => (
-              <div 
-                key={job.id}
-                className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-                onClick={() => router.push(`/careers/${job.id}`)}
-              >
-                <div className="flex items-center mb-4">
-                  <div className="w-12 h-12 rounded-lg bg-[#F1F5FF] flex items-center justify-center mr-4">
-                    <Briefcase className="h-6 w-6 text-[#6C5CE7]" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">{job.title}</h3>
-                    <p className="text-sm text-gray-500">{job.company}</p>
-                  </div>
-                </div>
-                <div className="flex items-center text-sm text-gray-500">
-                  <span className="mr-4">{job.location}</span>
-                  <span>{job.type}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Active Challenges Section */}
-        <section>
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-semibold">Active Challenges</h2>
-            <button 
-              onClick={() => router.push('/compete')}
-              className="text-[#6C5CE7] hover:text-[#5B4BC4] font-medium"
-            >
-              View All
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-gradient-to-r from-[#6C5CE7] to-[#8B75F2] rounded-xl p-6 text-white">
-              <h3 className="font-semibold mb-2">Options Trading Challenge</h3>
-              <p className="text-sm opacity-90 mb-4">Test your options trading skills</p>
-              <div className="flex items-center text-sm">
-                <span className="mr-4">3 days left</span>
-                <span>50 participants</span>
-              </div>
-            </div>
-            
-            <div className="bg-gradient-to-r from-[#00C9FF] to-[#92FE9D] rounded-xl p-6 text-white">
-              <h3 className="font-semibold mb-2">Portfolio Competition</h3>
-              <p className="text-sm opacity-90 mb-4">Build the best performing portfolio</p>
-              <div className="flex items-center text-sm">
-                <span className="mr-4">1 week left</span>
-                <span>120 participants</span>
-              </div>
-            </div>
-            
-            <div className="bg-gradient-to-r from-[#FF5E62] to-[#FF9966] rounded-xl p-6 text-white">
-              <h3 className="font-semibold mb-2">Market Prediction</h3>
-              <p className="text-sm opacity-90 mb-4">Predict market movements</p>
-              <div className="flex items-center text-sm">
-                <span className="mr-4">2 weeks left</span>
-                <span>85 participants</span>
-              </div>
+      {/* Footer */}
+      <footer className="bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center">
+            <h3 className="text-2xl font-bold text-[#6C5CE7] mb-4">Comp</h3>
+            <p className="text-gray-600 mb-4">
+              Empowering the next generation of finance professionals
+            </p>
+            <div className="flex justify-center space-x-6 text-sm text-gray-500">
+              <span>Privacy Policy</span>
+              <span>Terms of Service</span>
+              <span>Contact Us</span>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </footer>
     </div>
   );
 }
