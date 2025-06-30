@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   Settings, 
@@ -22,12 +22,28 @@ import {
 import { BadgeGrid } from './components/BadgeGrid';
 import { BadgeData } from './components/BadgeGrid';
 import { Badge } from './components/Badge';
+import { MessagePopupText } from '@/components/MessagePopupText';
+import { MessageCountBadge } from '@/components/MessageCountBadge';
 
 const TABS = [
-  { key: 'comp', label: 'Comp Info' },
   { key: 'applicant', label: 'Applicant Info' },
   { key: 'applications', label: 'Applications' },
   { key: 'settings', label: 'Settings' },
+];
+
+const messageSequence = [
+  'New message from JP Morgan',
+  'New message from Morgan Stanley',
+  'New message from Citibank',
+  'New message from Goldman Sachs',
+  'New message from BlackRock',
+  'New message from Capital One',
+  'New message from Citadel',
+  'New message from D.E. Shaw',
+  'New message from Deutsche Bank',
+  'New message from Wells Fargo',
+  'New message from Charles Schwab',
+  'New message from PNC Bank',
 ];
 
 export default function ProfilePage() {
@@ -35,7 +51,49 @@ export default function ProfilePage() {
   const [pushNotifications, setPushNotifications] = useState(true);
   const [emailNotifications, setEmailNotifications] = useState(false);
   const [biometricAuth, setBiometricAuth] = useState(true);
-  const [activeTab, setActiveTab] = useState('comp');
+  const [activeTab, setActiveTab] = useState('applicant');
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [animateNumbers, setAnimateNumbers] = useState(false);
+  const [messageCount, setMessageCount] = useState(0);
+  const [messageText, setMessageText] = useState<string | null>(null);
+
+  // Trigger animation on mount
+  useEffect(() => {
+    setIsLoaded(true);
+    // Start number animation after entrance animation (1.2s) + pause (0.3s)
+    const timer = setTimeout(() => setAnimateNumbers(true), 5000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // After card animation, trigger sidebar message animation
+  useEffect(() => {
+    if (!animateNumbers) return;
+    // Wait for card animation to finish, then 1s pause
+    const timer = setTimeout(() => {
+      let i = 0;
+      function nextMessage() {
+        if (i < messageSequence.length) {
+          setMessageCount(i + 1);
+          setMessageText(messageSequence[i]);
+          i++;
+          // After the 4th message, flash every 100ms, otherwise use 600ms
+          const delay = i >= 4 ? 100 : 600;
+          setTimeout(nextMessage, delay);
+        } else {
+          // End animation after last message
+          setTimeout(() => {
+            setMessageCount(0);
+            setMessageText(null);
+          }, 600);
+        }
+      }
+      nextMessage();
+    }, 1000 + 1000); // 1.5s for card + 1.5s for number anim
+    return () => {
+      setMessageCount(0);
+      setMessageText(null);
+    };
+  }, [animateNumbers]);
 
   // User stats
   const userStats = {
@@ -73,11 +131,11 @@ export default function ProfilePage() {
 
   // Example challenge data
   const challenges = [
-    { name: "Excel Formulas", difficulty: "easy", completed: true },
-    { name: "Mental Math Challenge", difficulty: "medium", completed: true },
+    { name: "Excel Formulas (Hard)", difficulty: "easy", completed: true },
+    { name: "Mental Math Challenge (Medium)", difficulty: "medium", completed: true },
     { name: "Build-a-DCF", difficulty: "hard", completed: false },
     { name: "Market Analysis", difficulty: "medium", completed: false },
-    { name: "Financial Ratios", difficulty: "hard", completed: true },
+    { name: "Financial Ratios (Easy)", difficulty: "hard", completed: true },
   ];
 
   // Badge data
@@ -135,8 +193,8 @@ export default function ProfilePage() {
             <User className="w-12 h-12 text-purple-500" />
           </div>
           <div className="ml-6">
-            <div className="text-2xl font-bold text-gray-800">Alex Zhang</div>
-            <div className="text-sm text-gray-500">Advanced Investor</div>
+            <div className="text-2xl font-bold text-gray-800">Jane Doe</div>
+            <div className="text-sm text-gray-500">Lvl. 12</div>
           </div>
         </div>
         <button className="absolute right-8 top-8 bg-purple-600 text-white px-4 py-2 rounded-xl font-semibold shadow hover:bg-purple-700 flex items-center gap-2">
@@ -145,7 +203,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Tabs */}
-      <div className="mt-16 px-8">
+      <div className="mt-4 px-8">
         <div className="flex border-b border-gray-200 mb-6">
           {TABS.map(tab => (
             <button
@@ -358,7 +416,7 @@ export default function ProfilePage() {
               <h2 className="text-xl font-bold mb-2">Extracurricular & Volunteering</h2>
               <div className="mb-2">
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-900">Finance Club, Columbia University</span>
+                  <span className="font-semibold text-gray-900">Finance Club, Carnegie Mellon University</span>
                   <span className="text-gray-500 text-sm">2022 – Present</span>
                 </div>
                 <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
@@ -371,7 +429,7 @@ export default function ProfilePage() {
                   <span className="text-gray-500 text-sm">2021 – 2022</span>
                 </div>
                 <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
-                  <li>Taught financial literacy to high school students in NYC.</li>
+                  <li>Taught financial literacy to high school students in Pittsburgh.</li>
                 </ul>
               </div>
             </div>
@@ -387,117 +445,169 @@ export default function ProfilePage() {
                 <li className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">Data Analysis</li>
               </ul>
             </div>
-{/* Comp Achievements */}
-<div>
-              <h2 className="text-xl font-bold mb-4">Comp Achievements</h2>
-              
-              {/* Chapters */}
-              <div className="mb-4">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">Chapters Completed:</h3>
-                <div className="ml-4 space-y-2">
-                  {modules.slice(0, 5).map((mod, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center px-4 py-1.5 rounded-xl bg-purple-50 text-purple-700"
-                    >
-                      <span className="text-sm mr-2">📖</span>
-                      <span className="text-sm font-medium">{mod.name}</span>
-                      {mod.completed && (
-                        <span className="ml-auto text-green-600">✔️</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Challenges */}
-              <div className="mb-4">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">Challenges Completed:</h3>
-                <div className="ml-4 space-y-2">
-                  {challenges.filter(c => c.completed).map((chal, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex items-center px-4 py-1.5 rounded-xl ${
-                        chal.difficulty === 'easy' 
-                          ? 'bg-yellow-50 text-yellow-700'
-                          : chal.difficulty === 'medium'
-                          ? 'bg-gray-50 text-gray-700'
-                          : 'bg-orange-50 text-orange-700'
-                      }`}
-                    >
-                      <span className="text-sm mr-2">🏆</span>
-                      <span className="text-sm font-medium">{chal.name}</span>
+            <div>
+              <h2 className="text-xl font-bold mb-2">Industries of Interest</h2>
+              <ul className="flex flex-wrap gap-2 mt-1">
+                <li className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">Technology</li>
+                <li className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">Healthcare</li>
+                <li className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">Retail</li>
+              </ul>
+            </div>
+            <h2 className="text-xl font-bold mb-1 mt-2">Comp Achievements</h2>
+            {/* Chapters */}
+            <div className="mb-2">
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Chapters Completed:</h3>
+              <div className="ml-4 space-y-2">
+                {modules.slice(0, 5).map((mod, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center px-4 py-1.5 rounded-xl bg-purple-50 text-purple-700"
+                  >
+                    <span className="text-sm mr-2">📖</span>
+                    <span className="text-sm font-medium">{mod.name}</span>
+                    {mod.completed && (
                       <span className="ml-auto text-green-600">✔️</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Challenges */}
+            <div className="mb-4">
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Challenges Completed:</h3>
+              <div className="ml-4 space-y-2">
+                {challenges.filter(c => c.completed).map((chal, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex items-center px-4 py-1.5 rounded-xl ${
+                      chal.difficulty === 'easy' 
+                        ? 'bg-yellow-50 text-yellow-700'
+                        : chal.difficulty === 'medium'
+                        ? 'bg-gray-50 text-gray-700'
+                        : 'bg-orange-50 text-orange-700'
+                    }`}
+                  >
+                    <span className="text-sm mr-2">🏆</span>
+                    <span className="text-sm font-medium">{chal.name}</span>
+                    <span className="ml-auto text-green-600">✔️</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Competitions */}
+            <div className="mb-4">
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Competition Results:</h3>
+              <div className="ml-4 space-y-2">
+                <div className="flex items-center px-4 py-1.5 rounded-xl bg-blue-50 text-blue-700">
+                  <div className="flex flex-col flex-1">
+                    <div className="flex items-center">
+                      <span className="text-sm mr-2">🏅</span>
+                      <span className="text-sm text-blue-500 font-semibold">Comp Quarterly Push (Q1 2025)</span>
                     </div>
-                  ))}
+                    <ul className="list-disc list-inside text-blue-800 text-sm ml-7 mt-1">
+                      <li>8.2% Return</li>
+                      <li>Top 10% finisher</li>
+                      <li>2,200 participants</li>
+                    </ul>
+                  </div>
+                  <button 
+                    className="ml-6 px-3 py-1 text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
+                    onClick={() => router.push('/competitions/stock-wars')}
+                  >
+                    View Standings
+                  </button>
                 </div>
-              </div>
-
-              {/* Competitions */}
-              <div className="mb-4">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">Competition Results:</h3>
-                <div className="ml-4 space-y-2">
-                  <div className="flex items-center px-4 py-1.5 rounded-xl bg-blue-50 text-blue-700">
-                    <span className="text-sm mr-2">🥈</span>
-                    <span className="text-sm font-medium">Stock Wars - 2nd Place</span>
-                    <button 
-                      className="ml-auto px-3 py-1 text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
-                      onClick={() => router.push('/competitions/stock-wars')}
-                    >
-                      View Results
-                    </button>
+                <div className="flex items-center px-4 py-1.5 rounded-xl bg-blue-50 text-blue-700">
+                  <div className="flex flex-col flex-1">
+                    <div className="flex items-center">
+                      <span className="text-sm mr-2">🏅</span>
+                      <span className="text-sm font-semibold text-blue-500">Comp Annual Competition (2025)</span>
+                    </div>
+                    <ul className="list-disc list-inside text-blue-800 text-sm ml-7 mt-1">
+                      <li>12.5% Return</li>
+                      <li>Currently top 5%</li>
+                      <li>6,130 participants</li>
+                    </ul>
                   </div>
-                </div>
-              </div>
-
-              {/* Investment Theses */}
-              <div className="mb-4">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">Investment Theses Written:</h3>
-                <div className="ml-4 space-y-2">
-                  <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
-                    <span className="text-sm mr-2">📊</span>
-                    <span className="text-sm font-medium">Why I Invested in Apple (8/19/2025)</span>
-                    <button 
-                      className="ml-auto px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
-                      onClick={() => router.push('/competitions/stock-wars')}
-                    >
-                      View Report
-                    </button>
-                  </div>
-                  <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
-                    <span className="text-sm mr-2">📊</span>
-                    <span className="text-sm font-medium">Why I Invested in Amazon (8/29/2025)</span>
-                    <button 
-                      className="ml-auto px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
-                      onClick={() => router.push('/competitions/stock-wars')}
-                    >
-                      View Report
-                    </button>
-                  </div>
-                  <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
-                    <span className="text-sm mr-2">📊</span>
-                    <span className="text-sm font-medium">Why I Invested in Uber (9/1/2025)</span>
-                    <button 
-                      className="ml-auto px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
-                      onClick={() => router.push('/competitions/stock-wars')}
-                    >
-                      View Report
-                    </button>
-                  </div>
-                  <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
-                    <span className="text-sm mr-2">📊</span>
-                    <span className="text-sm font-medium">Why I Invested in Tesla (9/19/2025)</span>
-                    <button 
-                      className="ml-auto px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
-                      onClick={() => router.push('/competitions/stock-wars')}
-                    >
-                      View Report
-                    </button>
-                  </div>
-                </div>
+                  <button 
+                    className="ml-6 px-3 py-1 text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
+                    onClick={() => router.push('/competitions/stock-wars')}
+                  >
+                    View Standings
+                  </button>
                 </div>
               </div>
             </div>
+
+            {/* Investment Theses */}
+            <div className="mb-4">
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Investment Theses Written:</h3>
+              <div className="ml-4 space-y-2">
+                {/* Apple Valuation (short) */}
+                <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
+                  <div className="flex flex-col flex-1">
+                    <div className="flex items-center">
+                      <span className="text-sm mr-2">📊</span>
+                      <span className="text-sm font-semibold text-green-600">Apple Valuation (Short)</span>
+                    </div>
+                    <ul className="list-disc list-inside text-green-800 text-sm ml-7 mt-1">
+                      <li>$250 current price → $200 price target</li>
+                      <li>Valuation written on 12/14/2024 </li>
+                      <li>Price target reached on 4/4/2025 ✅</li>
+                    </ul>
+                  </div>
+                  <button 
+                    className="ml-6 px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
+                    onClick={() => router.push('/competitions/stock-wars')}
+                  >
+                    View Report
+                  </button>
+                </div>
+                {/* Uber Valuation (long) */}
+                <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
+                  <div className="flex flex-col flex-1">
+                    <div className="flex items-center">
+                      <span className="text-sm mr-2">📊</span>
+                      <span className="text-sm font-semibold text-green-600">Uber Valuation (Long)</span>
+                    </div>
+                    <ul className="list-disc list-inside text-green-800 text-sm ml-7 mt-1">
+                      <li>$65 current price → $90 price target</li>
+                      <li>Valuation written on 5/24/2024 </li>
+                      <li>Price target reached on 5/16/2025 ✅</li>
+                    </ul>
+                  </div>
+                  <button 
+                    className="ml-6 px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
+                    onClick={() => router.push('/competitions/stock-wars')}
+                  >
+                    View Report
+                  </button>
+                </div>
+                {/* Google Valuation (long) */}
+                <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
+                  <div className="flex flex-col flex-1">
+                    <div className="flex items-center">
+                      <span className="text-sm mr-2">📊</span>
+                      <span className="text-sm font-semibold text-green-600">Google Valuation (Long)</span>
+                    </div>
+                    <ul className="list-disc list-inside text-green-800 text-sm ml-7 mt-1">
+                      <li>$154 current price → $200 price target</li>
+                      <li>Valuation written on 4/22/2025 </li>
+                      <li>Price target reached on ⏳</li>
+                    </ul>
+                  </div>
+                  <button 
+                    className="ml-6 px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
+                    onClick={() => router.push('/competitions/stock-wars')}
+                  >
+                    View Report
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
 
         {activeTab === 'applications' && (
@@ -538,6 +648,10 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+
+      {/* Message Animation Components */}
+      <MessageCountBadge count={messageCount} />
+      <MessagePopupText text={messageText} />
     </div>
   );
 } 

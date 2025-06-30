@@ -12,7 +12,7 @@ export function MessageCountBadge({ count }: { count: number }) {
         }}
       >
         <div className="flex items-center gap-2 bg-white rounded-xl shadow px-1 py-1">
-          <span className="w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-xs">
+          <span className="w-5 h-5 rounded-full bg-purple-700 text-white flex items-center justify-center font-bold text-xs">
             {count}
           </span>
         </div>
