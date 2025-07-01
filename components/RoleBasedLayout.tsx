@@ -24,7 +24,7 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const pathname = usePathname();
 
-  const publicPaths = ['/login', '/signup', '/reset-password'];
+  const publicPaths = ['/login', '/signup', '/reset-password', '/'];
 
   useEffect(() => {
     const checkAuth = async () => {
