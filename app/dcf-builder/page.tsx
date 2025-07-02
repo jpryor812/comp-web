@@ -1,14 +1,132 @@
 // app/dcf-builder/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { supabase, getCurrentUser } from '@/utils/supabase';
+
+interface DCFSubmission {
+  id: string;
+  company_name: string;
+  original_filename: string;
+  file_size: number;
+  created_at: string;
+  downloadUrl?: string;
+}
 
 export default function DCFBuilderPage() {
-  const [tab, setTab] = useState<'video' | 'sheet'>('video');
+  const [tab, setTab] = useState<'video' | 'sheet' | 'upload'>('video');
+  const [user, setUser] = useState<any>(null);
+  const [submissions, setSubmissions] = useState<DCFSubmission[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<string>('');
+  const [companyName, setCompanyName] = useState('');
+
+  useEffect(() => {
+    loadUser();
+  }, []);
+
+  const loadUser = async () => {
+    const { user } = await getCurrentUser();
+    setUser(user);
+    if (user) {
+      loadSubmissions(user.id);
+    }
+  };
+
+  const loadSubmissions = async (userId: string) => {
+    try {
+      const response = await fetch(`/api/dcf-spreadsheets/submissions?userId=${userId}`);
+      const data = await response.json();
+      if (data.submissions) {
+        setSubmissions(data.submissions);
+      }
+    } catch (error) {
+      console.error('Error loading submissions:', error);
+    }
+  };
+
+  const downloadTemplate = async () => {
+    try {
+      const response = await fetch('/api/dcf-spreadsheets/download-template');
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'DCF_Template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        setUploadStatus('Failed to download template');
+      }
+    } catch (error) {
+      console.error('Download error:', error);
+      setUploadStatus('Error downloading template');
+    }
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    setUploading(true);
+    setUploadStatus('Uploading...');
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('userId', user.id);
+      formData.append('companyName', companyName);
+
+      const response = await fetch('/api/dcf-spreadsheets/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        setUploadStatus('Successfully uploaded!');
+        setCompanyName('');
+        loadSubmissions(user.id); // Reload submissions
+        // Reset file input
+        event.target.value = '';
+      } else {
+        setUploadStatus(result.error || 'Upload failed');
+      }
+    } catch (error) {
+      console.error('Upload error:', error);
+      setUploadStatus('Error uploading file');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
 
   return (
-    <div className="max-w-4xl mx-auto py-10 px-4">
+    <div className="max-w-6xl mx-auto py-10 px-4">
       <h1 className="text-3xl font-bold mb-6">DCF Builder</h1>
+      
+      {/* Tab Navigation */}
       <div className="flex border-b mb-6">
         <button
           className={`px-4 py-2 font-semibold ${tab === 'video' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500'}`}
@@ -22,11 +140,18 @@ export default function DCFBuilderPage() {
         >
           Spreadsheet
         </button>
+        <button
+          className={`ml-4 px-4 py-2 font-semibold ${tab === 'upload' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500'}`}
+          onClick={() => setTab('upload')}
+        >
+          Upload Your DCF
+        </button>
       </div>
+
+      {/* Tab Content */}
       <div>
         {tab === 'video' && (
           <div>
-            {/* Replace with your actual video embed */}
             <iframe
               width="100%"
               height="400"
@@ -38,9 +163,9 @@ export default function DCFBuilderPage() {
             />
           </div>
         )}
+
         {tab === 'sheet' && (
           <div>
-            {/* Replace with your actual Google Sheet embed link */}
             <iframe
               src="https://docs.google.com/spreadsheets/d/e/YOUR_EMBED_LINK/pubhtml?widget=true&amp;headers=false"
               width="100%"
@@ -48,6 +173,97 @@ export default function DCFBuilderPage() {
               frameBorder="0"
               title="DCF Spreadsheet"
             />
+          </div>
+        )}
+
+        {tab === 'upload' && (
+          <div className="space-y-8">
+            {/* Download Template Section */}
+            <div className="bg-blue-50 p-6 rounded-lg">
+              <h2 className="text-xl font-semibold mb-4">Step 1: Download Template</h2>
+              <p className="text-gray-700 mb-4">
+                Download our DCF template, fill it out with your analysis, and upload it back here.
+              </p>
+              <button
+                onClick={downloadTemplate}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold"
+              >
+                Download DCF Template
+              </button>
+            </div>
+
+            {/* Upload Section */}
+            <div className="bg-gray-50 p-6 rounded-lg">
+              <h2 className="text-xl font-semibold mb-4">Step 2: Upload Your Completed DCF</h2>
+              
+              {user ? (
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="company-name" className="block text-sm font-medium text-gray-700 mb-2">
+                      Company Name (Optional)
+                    </label>
+                    <input
+                      id="company-name"
+                      type="text"
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      placeholder="e.g., Apple Inc."
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 mb-2">
+                      Select Excel File (.xlsx, .xls)
+                    </label>
+                    <input
+                      id="file-upload"
+                      type="file"
+                      accept=".xlsx,.xls"
+                      onChange={handleFileUpload}
+                      disabled={uploading}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  
+                  {uploadStatus && (
+                    <div className={`p-3 rounded-md ${uploadStatus.includes('Success') || uploadStatus.includes('uploaded') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                      {uploadStatus}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-gray-600">Please log in to upload your DCF model.</p>
+              )}
+            </div>
+
+            {/* Previous Submissions */}
+            {user && submissions.length > 0 && (
+              <div className="bg-white p-6 rounded-lg border">
+                <h2 className="text-xl font-semibold mb-4">Your Previous Submissions</h2>
+                <div className="space-y-3">
+                  {submissions.map((submission) => (
+                    <div key={submission.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                      <div>
+                        <div className="font-medium">{submission.company_name}</div>
+                        <div className="text-sm text-gray-600">
+                          {submission.original_filename} • {formatFileSize(submission.file_size)} • {formatDate(submission.created_at)}
+                        </div>
+                      </div>
+                      {submission.downloadUrl && (
+                        <a
+                          href={submission.downloadUrl}
+                          download={submission.original_filename}
+                          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold"
+                        >
+                          Download
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

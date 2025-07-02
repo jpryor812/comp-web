@@ -1,0 +1,105 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { supabase } from '@/utils/supabase';
+import * as XLSX from 'xlsx';
+
+export async function POST(request: NextRequest) {
+  try {
+    const formData = await request.formData();
+    const file = formData.get('file') as File;
+    const userId = formData.get('userId') as string;
+    const companyName = formData.get('companyName') as string;
+
+    if (!file || !userId) {
+      return NextResponse.json(
+        { error: 'File and user ID are required' },
+        { status: 400 }
+      );
+    }
+
+    // Validate file type
+    if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+      return NextResponse.json(
+        { error: 'Only Excel files (.xlsx, .xls) are allowed' },
+        { status: 400 }
+      );
+    }
+
+    // Read and validate the Excel file
+    const arrayBuffer = await file.arrayBuffer();
+    const workbook = XLSX.read(arrayBuffer);
+    
+    // Check if it has the basic DCF structure
+    const firstSheetName = workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[firstSheetName];
+    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+    
+    // Basic validation - check for key DCF terms
+    const flatData = jsonData.flat().join(' ').toLowerCase();
+    const dcfKeywords = ['revenue', 'cash flow', 'valuation', 'discount'];
+    const hasValidContent = dcfKeywords.some(keyword => flatData.includes(keyword));
+    
+    if (!hasValidContent) {
+      return NextResponse.json(
+        { error: 'File does not appear to be a valid DCF model' },
+        { status: 400 }
+      );
+    }
+
+    // Generate unique filename
+    const timestamp = Date.now();
+    const filename = `dcf_${userId}_${timestamp}_${file.name}`;
+
+    // Upload to Supabase Storage
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from('dcf-spreadsheets')
+      .upload(filename, arrayBuffer, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (uploadError) {
+      console.error('Upload error:', uploadError);
+      return NextResponse.json(
+        { error: 'Failed to upload file' },
+        { status: 500 }
+      );
+    }
+
+    // Save metadata to database
+    const { data: dbData, error: dbError } = await supabase
+      .from('dcf_submissions')
+      .insert({
+        user_id: userId,
+        filename: filename,
+        original_filename: file.name,
+        company_name: companyName || 'Unknown Company',
+        file_size: file.size,
+        storage_path: uploadData.path,
+        created_at: new Date().toISOString()
+      })
+      .select()
+      .single();
+
+    if (dbError) {
+      console.error('Database error:', dbError);
+      // Clean up uploaded file if database save fails
+      await supabase.storage.from('dcf-spreadsheets').remove([filename]);
+      return NextResponse.json(
+        { error: 'Failed to save submission record' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      submission: dbData
+    });
+
+  } catch (error) {
+    console.error('Upload error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+} 
