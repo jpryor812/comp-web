@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { supabase, getCurrentUser } from '@/utils/supabase';
 import DCFSummaryTable from '@/components/DCFSummaryTable';
+import ExcelImportModal from '@/components/ExcelImportModal';
 
 interface DCFSubmission {
   id: string;
@@ -21,6 +22,8 @@ export default function DCFBuilderPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string>('');
   const [companyName, setCompanyName] = useState('');
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [dcfSummaryRef, setDcfSummaryRef] = useState<any>(null);
 
   useEffect(() => {
     loadUser();
@@ -145,6 +148,12 @@ export default function DCFBuilderPage() {
       hour: '2-digit',
       minute: '2-digit'
     });
+  };
+
+  const handleImportFromExcel = (dcfData: any) => {
+    if (dcfSummaryRef && dcfSummaryRef.importData) {
+      dcfSummaryRef.importData(dcfData);
+    }
   };
 
   return (
@@ -301,14 +310,27 @@ export default function DCFBuilderPage() {
         {tab === 'summary' && (
           <div>
             {user ? (
-              <DCFSummaryTable
-                userId={user.id}
-                companyName=""
-                onSave={(data) => {
-                  console.log('Summary saved:', data);
-                  // You could add additional logic here like showing a success message
-                }}
-              />
+              <div className="space-y-6">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-2xl font-bold">DCF Summary Table</h2>
+                  <button
+                    onClick={() => setShowImportModal(true)}
+                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center gap-2"
+                  >
+                    📊 Import from Excel
+                  </button>
+                </div>
+                
+                <DCFSummaryTable
+                  ref={setDcfSummaryRef}
+                  userId={user.id}
+                  companyName=""
+                  onSave={(data) => {
+                    console.log('Summary saved:', data);
+                    // You could add additional logic here like showing a success message
+                  }}
+                />
+              </div>
             ) : (
               <div className="text-center py-8">
                 <p className="text-gray-600">Please log in to access the DCF Summary table.</p>
@@ -317,6 +339,14 @@ export default function DCFBuilderPage() {
           </div>
         )}
       </div>
+
+      {/* Excel Import Modal */}
+      <ExcelImportModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onImport={handleImportFromExcel}
+        userSubmissions={submissions}
+      />
     </div>
   );
 }

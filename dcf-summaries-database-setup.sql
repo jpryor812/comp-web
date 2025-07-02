@@ -8,18 +8,25 @@ CREATE TABLE IF NOT EXISTS dcf_summaries (
     submission_id UUID REFERENCES dcf_submissions(id) ON DELETE SET NULL,
     company_name VARCHAR(255) NOT NULL,
     
-    -- Financial data arrays (JSON format for flexibility)
-    revenue JSONB DEFAULT '[]'::jsonb,
-    revenue_growth JSONB DEFAULT '[]'::jsonb,
-    ebitda JSONB DEFAULT '[]'::jsonb,
-    ebitda_margin JSONB DEFAULT '[]'::jsonb,
-    ebit JSONB DEFAULT '[]'::jsonb,
-    tax_rate JSONB DEFAULT '[]'::jsonb,
-    free_cash_flow JSONB DEFAULT '[]'::jsonb,
-    fcf_growth JSONB DEFAULT '[]'::jsonb,
-    capex JSONB DEFAULT '[]'::jsonb,
-    working_capital_change JSONB DEFAULT '[]'::jsonb,
-    present_value_fcf JSONB DEFAULT '[]'::jsonb,
+    -- Assumptions and explanations
+    revenue_assumptions TEXT DEFAULT '',
+    margin_assumptions TEXT DEFAULT '',
+    growth_assumptions TEXT DEFAULT '',
+    valuation_assumptions TEXT DEFAULT '',
+    
+    -- Financial data arrays (JSON format) - 12 columns: base + 10 years + terminal year
+    revenue_growth_rate JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    revenues JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    ebit_operating_margin JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    ebit_operating_income JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    tax_rate JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    ebit_after_tax JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    reinvestment JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    fcff JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    nol JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    cost_of_capital JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    cumulated_discount_factor JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
+    pv_fcff JSONB DEFAULT '[null,null,null,null,null,null,null,null,null,null,null,null]'::jsonb,
     
     -- Valuation metrics
     discount_rate DECIMAL(5,4) DEFAULT 0.10,
@@ -112,7 +119,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Function to get revenue growth trends
+-- Function to get revenue growth trends (updated for new schema)
 CREATE OR REPLACE FUNCTION get_revenue_growth_trend(summary_id UUID)
 RETURNS TABLE (
     year_index INTEGER,
@@ -123,15 +130,15 @@ BEGIN
     RETURN QUERY
     WITH revenue_data AS (
         SELECT 
-            jsonb_array_elements_text(revenue)::decimal as rev_val,
-            generate_series(0, jsonb_array_length(revenue) - 1) as idx
+            jsonb_array_elements_text(revenues)::decimal as rev_val,
+            generate_series(0, jsonb_array_length(revenues) - 1) as idx
         FROM dcf_summaries 
         WHERE id = summary_id
     ),
     growth_data AS (
         SELECT 
-            jsonb_array_elements_text(revenue_growth)::decimal as growth_val,
-            generate_series(0, jsonb_array_length(revenue_growth) - 1) as idx
+            jsonb_array_elements_text(revenue_growth_rate)::decimal as growth_val,
+            generate_series(0, jsonb_array_length(revenue_growth_rate) - 1) as idx
         FROM dcf_summaries 
         WHERE id = summary_id
     )
