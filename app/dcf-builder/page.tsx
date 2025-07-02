@@ -29,13 +29,26 @@ export default function DCFBuilderPage() {
     const { user } = await getCurrentUser();
     setUser(user);
     if (user) {
-      loadSubmissions(user.id);
+      loadSubmissions();
     }
   };
 
-  const loadSubmissions = async (userId: string) => {
+  const loadSubmissions = async () => {
     try {
-      const response = await fetch(`/api/dcf-spreadsheets/submissions?userId=${userId}`);
+      // Get the user's session for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        console.log('No session found for loading submissions');
+        return;
+      }
+
+      const response = await fetch('/api/dcf-spreadsheets/submissions', {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+      
       const data = await response.json();
       if (data.submissions) {
         setSubmissions(data.submissions);
@@ -75,13 +88,24 @@ export default function DCFBuilderPage() {
     setUploadStatus('Uploading...');
 
     try {
+      // Get the user's session for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        setUploadStatus('Please log in to upload files');
+        setUploading(false);
+        return;
+      }
+
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('userId', user.id);
       formData.append('companyName', companyName);
 
       const response = await fetch('/api/dcf-spreadsheets/upload', {
         method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
         body: formData,
       });
 
@@ -90,7 +114,7 @@ export default function DCFBuilderPage() {
       if (result.success) {
         setUploadStatus('Successfully uploaded!');
         setCompanyName('');
-        loadSubmissions(user.id); // Reload submissions
+        loadSubmissions(); // Reload submissions
         // Reset file input
         event.target.value = '';
       } else {

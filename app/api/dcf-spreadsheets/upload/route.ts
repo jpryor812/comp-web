@@ -1,17 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/utils/supabase';
+import { createClient } from '@supabase/supabase-js';
 import * as XLSX from 'xlsx';
 
 export async function POST(request: NextRequest) {
   try {
+    // Create authenticated Supabase client
+    const authHeader = request.headers.get('authorization');
+    if (!authHeader) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        global: {
+          headers: {
+            Authorization: authHeader,
+          },
+        },
+      }
+    );
+
+    // Verify user is authenticated
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: 'Invalid authentication' },
+        { status: 401 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    const userId = formData.get('userId') as string;
     const companyName = formData.get('companyName') as string;
 
-    if (!file || !userId) {
+    if (!file) {
       return NextResponse.json(
-        { error: 'File and user ID are required' },
+        { error: 'File is required' },
         { status: 400 }
       );
     }
@@ -47,7 +76,7 @@ export async function POST(request: NextRequest) {
 
     // Generate unique filename
     const timestamp = Date.now();
-    const filename = `dcf_${userId}_${timestamp}_${file.name}`;
+    const filename = `dcf_${user.id}_${timestamp}_${file.name}`;
 
     // Upload to Supabase Storage
     const { data: uploadData, error: uploadError } = await supabase.storage
@@ -69,7 +98,7 @@ export async function POST(request: NextRequest) {
     const { data: dbData, error: dbError } = await supabase
       .from('dcf_submissions')
       .insert({
-        user_id: userId,
+        user_id: user.id,
         filename: filename,
         original_filename: file.name,
         company_name: companyName || 'Unknown Company',
