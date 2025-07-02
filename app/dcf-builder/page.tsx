@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase, getCurrentUser } from '@/utils/supabase';
+import DCFSummaryTable from '@/components/DCFSummaryTable';
 
 interface DCFSubmission {
   id: string;
@@ -14,7 +15,7 @@ interface DCFSubmission {
 }
 
 export default function DCFBuilderPage() {
-  const [tab, setTab] = useState<'video' | 'sheet' | 'upload'>('video');
+  const [tab, setTab] = useState<'video' | 'sheet' | 'upload' | 'summary'>('video');
   const [user, setUser] = useState<any>(null);
   const [submissions, setSubmissions] = useState<DCFSubmission[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -170,6 +171,12 @@ export default function DCFBuilderPage() {
         >
           Upload Your DCF
         </button>
+        <button
+          className={`ml-4 px-4 py-2 font-semibold ${tab === 'summary' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500'}`}
+          onClick={() => setTab('summary')}
+        >
+          DCF Summary
+        </button>
       </div>
 
       {/* Tab Content */}
@@ -286,6 +293,25 @@ export default function DCFBuilderPage() {
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'summary' && (
+          <div>
+            {user ? (
+              <DCFSummaryTable
+                userId={user.id}
+                companyName=""
+                onSave={(data) => {
+                  console.log('Summary saved:', data);
+                  // You could add additional logic here like showing a success message
+                }}
+              />
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-gray-600">Please log in to access the DCF Summary table.</p>
               </div>
             )}
           </div>

@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx';
 
 export async function POST(request: NextRequest) {
   try {
-    // Create authenticated Supabase client
+    // Get the authorization header
     const authHeader = request.headers.get('authorization');
     if (!authHeader) {
       return NextResponse.json(
@@ -13,26 +13,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = createClient(
+    // Create client for user verification (anon key)
+    const token = authHeader.replace('Bearer ', '');
+    const anonSupabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        global: {
-          headers: {
-            Authorization: authHeader,
-          },
-        },
-      }
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
 
-    // Verify user is authenticated
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    // Verify user is authenticated by calling getUser with the token
+    const { data: { user }, error: authError } = await anonSupabase.auth.getUser(token);
     if (authError || !user) {
+      console.error('Auth error:', authError);
       return NextResponse.json(
         { error: 'Invalid authentication' },
         { status: 401 }
       );
     }
+
+    // Create service role client for database/storage operations (bypasses RLS)
+    const serviceSupabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
 
     const formData = await request.formData();
     const file = formData.get('file') as File;
@@ -79,7 +81,7 @@ export async function POST(request: NextRequest) {
     const filename = `dcf_${user.id}_${timestamp}_${file.name}`;
 
     // Upload to Supabase Storage
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const { data: uploadData, error: uploadError } = await serviceSupabase.storage
       .from('dcf-spreadsheets')
       .upload(filename, arrayBuffer, {
         contentType: file.type,
@@ -95,7 +97,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Save metadata to database
-    const { data: dbData, error: dbError } = await supabase
+    const { data: dbData, error: dbError } = await serviceSupabase
       .from('dcf_submissions')
       .insert({
         user_id: user.id,
@@ -112,7 +114,7 @@ export async function POST(request: NextRequest) {
     if (dbError) {
       console.error('Database error:', dbError);
       // Clean up uploaded file if database save fails
-      await supabase.storage.from('dcf-spreadsheets').remove([filename]);
+      await serviceSupabase.storage.from('dcf-spreadsheets').remove([filename]);
       return NextResponse.json(
         { error: 'Failed to save submission record' },
         { status: 500 }
