@@ -48,7 +48,8 @@ export default function ExcelImportModal({
         throw new Error('No session found');
       }
 
-      const response = await fetch(
+      // First, get list of available worksheets
+      const listResponse = await fetch(
         `/api/dcf-spreadsheets/parse?filename=${encodeURIComponent(filename)}`,
         {
           headers: {
@@ -57,13 +58,52 @@ export default function ExcelImportModal({
         }
       );
 
-      if (!response.ok) {
+      if (!listResponse.ok) {
         throw new Error('Failed to parse file');
       }
 
+      const listData = await listResponse.json();
+      const worksheets = listData.worksheets;
+      
+      console.log('📋 Available worksheets:', worksheets.map((w: any) => w.name));
+      
+      // Look for our target worksheets automatically
+      const targetSheets = ['Valuation output', 'Sensitivity Analysis'];
+      const foundSheet = worksheets.find((w: any) => 
+        targetSheets.some(target => 
+          w.name.toLowerCase().trim() === target.toLowerCase().trim()
+        )
+      );
+      
+      if (!foundSheet) {
+        // Fallback to manual selection if target sheets not found
+        console.log('❌ Target sheets not found, falling back to manual selection');
+        setWorksheets(worksheets);
+        setStep('select-worksheet');
+        return;
+      }
+      
+      console.log(`✅ Found target sheet: "${foundSheet.name}", automatically parsing...`);
+      
+      // Automatically parse the found target sheet (it will automatically look for Sensitivity Analysis too)
+      const response = await fetch(
+        `/api/dcf-spreadsheets/parse?filename=${encodeURIComponent(filename)}&worksheet=${encodeURIComponent(foundSheet.name)}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to parse worksheet');
+      }
+
       const data = await response.json();
-      setWorksheets(data.worksheets);
-      setStep('select-worksheet');
+      setExcelData(data);
+      setSelectedWorksheet(foundSheet.name);
+      setStep('preview'); // Skip worksheet selection, go directly to preview
+      
     } catch (error) {
       console.error('Error loading worksheets:', error);
       alert('Failed to load file. Please try again.');
@@ -282,6 +322,24 @@ export default function ExcelImportModal({
                           <li>• Price per Share: ${excelData.dcfData.price_per_share.toFixed(2)}</li>
                         </ul>
                       </div>
+
+                      <div>
+                        <p className="font-medium">Sensitivity Analysis:</p>
+                        {excelData.dcfData.sensitivity_analysis ? (
+                          <ul className="mt-1 space-y-1 text-gray-600">
+                            <li>• ✅ Found sensitivity table</li>
+                            <li>• Revenue scenarios: {excelData.dcfData.sensitivity_analysis.revenue_percentages?.length || 0}</li>
+                            <li>• Margin scenarios: {excelData.dcfData.sensitivity_analysis.margin_percentages?.length || 0}</li>
+                            <li>• Matrix size: {excelData.dcfData.sensitivity_analysis.margin_percentages?.length || 0} × {excelData.dcfData.sensitivity_analysis.revenue_percentages?.length || 0}</li>
+                          </ul>
+                        ) : (
+                          <ul className="mt-1 space-y-1 text-gray-600">
+                            <li>• ❌ No sensitivity analysis found</li>
+                            <li>• Expected sheet: "Sensitivity Analysis"</li>
+                            <li>• Expected format: Revenue % vs Margin %</li>
+                          </ul>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -289,8 +347,11 @@ export default function ExcelImportModal({
 
               <div className="mt-6 p-4 bg-blue-50 rounded-lg">
                 <p className="text-sm text-blue-800">
-                  <strong>Ready to import:</strong> The system identified DCF data from your Excel file. 
-                  Click "Import Data" to populate your DCF summary table with this information.
+                  <strong>Ready to import:</strong> Automatically parsed data from "{excelData.worksheetName}" worksheet
+                  {excelData.dcfData.sensitivity_analysis ? 
+                    ' and found sensitivity analysis table' : 
+                    ' (no sensitivity analysis detected)'
+                  }. Click "Import Data" to populate your DCF summary.
                 </p>
               </div>
             </div>

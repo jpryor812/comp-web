@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const submissionId = searchParams.get('submissionId');
+    const summaryId = searchParams.get('summaryId');
 
     let query = serviceSupabase
       .from('dcf_summaries')
@@ -46,6 +47,10 @@ export async function GET(request: NextRequest) {
 
     if (submissionId) {
       query = query.eq('submission_id', submissionId);
+    }
+    
+    if (summaryId) {
+      query = query.eq('id', summaryId);
     }
 
     const { data: summaries, error } = await query;

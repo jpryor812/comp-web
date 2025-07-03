@@ -80,4 +80,78 @@ BEGIN
     LEFT JOIN growth_data g ON r.idx = g.idx
     ORDER BY r.idx;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER; 
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Migration to add sensitivity_analysis field to dcf_summaries table
+-- Run this in your Supabase SQL editor after the main setup
+
+-- Add the sensitivity_analysis column to store the matrix data
+ALTER TABLE dcf_summaries 
+ADD COLUMN IF NOT EXISTS sensitivity_analysis JSONB DEFAULT NULL;
+
+-- Add a comment explaining the structure
+COMMENT ON COLUMN dcf_summaries.sensitivity_analysis IS 
+'Stores sensitivity analysis matrix data as JSON:
+{
+  "revenue_percentages": [80, 90, 100, 110, 120],
+  "margin_percentages": [80, 90, 100, 110, 120],
+  "matrix_values": [[value1, value2, ...], [value3, value4, ...], ...],
+  "row_percentages": [23, 26, 29, 32, 35] (optional)
+}';
+
+-- Create an index on the sensitivity_analysis field for performance
+CREATE INDEX IF NOT EXISTS idx_dcf_summaries_sensitivity_analysis 
+ON dcf_summaries USING GIN (sensitivity_analysis);
+
+-- Optional: Create a helper function to validate sensitivity analysis structure
+CREATE OR REPLACE FUNCTION validate_sensitivity_analysis(data JSONB)
+RETURNS BOOLEAN AS $$
+BEGIN
+    -- Check if data is null (allowed)
+    IF data IS NULL THEN
+        RETURN TRUE;
+    END IF;
+    
+    -- Check if required fields exist and are arrays
+    IF NOT (
+        data ? 'revenue_percentages' AND
+        data ? 'margin_percentages' AND
+        data ? 'matrix_values' AND
+        jsonb_typeof(data->'revenue_percentages') = 'array' AND
+        jsonb_typeof(data->'margin_percentages') = 'array' AND
+        jsonb_typeof(data->'matrix_values') = 'array'
+    ) THEN
+        RETURN FALSE;
+    END IF;
+    
+    -- Check if arrays have reasonable lengths (between 3 and 10 items)
+    IF NOT (
+        jsonb_array_length(data->'revenue_percentages') BETWEEN 3 AND 10 AND
+        jsonb_array_length(data->'margin_percentages') BETWEEN 3 AND 10 AND
+        jsonb_array_length(data->'matrix_values') BETWEEN 3 AND 10
+    ) THEN
+        RETURN FALSE;
+    END IF;
+    
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Add a check constraint to ensure valid sensitivity analysis data
+ALTER TABLE dcf_summaries 
+ADD CONSTRAINT check_valid_sensitivity_analysis 
+CHECK (validate_sensitivity_analysis(sensitivity_analysis));
+
+-- Update the view to include sensitivity analysis
+CREATE OR REPLACE VIEW dcf_summaries_with_submission AS
+SELECT 
+    ds.*,
+    sub.original_filename,
+    sub.storage_path,
+    p.username,
+    p.first_name,
+    p.last_name,
+    p.email
+FROM dcf_summaries ds
+LEFT JOIN dcf_submissions sub ON ds.submission_id = sub.id
+LEFT JOIN profiles p ON ds.user_id = p.user_id; 

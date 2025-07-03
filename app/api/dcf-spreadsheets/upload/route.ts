@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import * as XLSX from 'xlsx';
 
 export async function POST(request: NextRequest) {
+  console.log('📤 DCF Upload started');
   try {
     // Get the authorization header
     const authHeader = request.headers.get('authorization');
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get('file') as File;
     const companyName = formData.get('companyName') as string;
+    console.log(`📁 File received: ${file?.name}, Size: ${file?.size} bytes`);
 
     if (!file) {
       return NextResponse.json(
@@ -55,8 +57,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    console.log('🔍 Starting Excel file processing...');
     // Read and validate the Excel file
     const arrayBuffer = await file.arrayBuffer();
+    console.log('📊 Excel file read successfully, parsing...');
     const workbook = XLSX.read(arrayBuffer);
     
     // Check if it has the basic DCF structure
@@ -79,6 +83,7 @@ export async function POST(request: NextRequest) {
     // Generate unique filename
     const timestamp = Date.now();
     const filename = `dcf_${user.id}_${timestamp}_${file.name}`;
+    console.log(`💾 Uploading to storage as: ${filename}`);
 
     // Upload to Supabase Storage
     const { data: uploadData, error: uploadError } = await serviceSupabase.storage
@@ -89,12 +94,15 @@ export async function POST(request: NextRequest) {
       });
 
     if (uploadError) {
-      console.error('Upload error:', uploadError);
+      console.error('❌ Storage upload error:', uploadError);
       return NextResponse.json(
         { error: 'Failed to upload file' },
         { status: 500 }
       );
     }
+
+    console.log('✅ File uploaded to storage successfully');
+    console.log('💾 Saving metadata to database...');
 
     // Save metadata to database
     const { data: dbData, error: dbError } = await serviceSupabase
@@ -112,7 +120,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (dbError) {
-      console.error('Database error:', dbError);
+      console.error('❌ Database save error:', dbError);
       // Clean up uploaded file if database save fails
       await serviceSupabase.storage.from('dcf-spreadsheets').remove([filename]);
       return NextResponse.json(
@@ -121,13 +129,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    console.log('🎉 Upload completed successfully!');
     return NextResponse.json({
       success: true,
       submission: dbData
     });
 
   } catch (error) {
-    console.error('Upload error:', error);
+    console.error('💥 Upload error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

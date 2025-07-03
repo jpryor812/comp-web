@@ -62,6 +62,22 @@ interface DCFSummaryData {
   invested_capital: (number | null)[];
   roic: (number | null)[];
   
+  // Sensitivity analysis table
+  sensitivity_analysis?: {
+    revenue_percentages: number[];      // [80, 90, 100, 110, 120] - backward compatibility
+    margin_percentages: number[];       // [80, 90, 100, 110, 120] - backward compatibility
+    matrix_values: number[][];          // 5x5 matrix of dollar values
+    row_percentages?: number[];         // [23, 26, 29, 32, 35] - left side %
+    // New fields for text-based scenarios
+    revenue_labels?: string[];          // ["Very Bearish", "Bearish", "Base", "Bullish", "Very Bullish"]
+    margin_labels?: string[];           // ["Very Bearish", "Bearish", "Base", "Bullish", "Very Bullish"]
+    underlying_revenue_values?: number[]; // [$63,913, $71,902, $79,891, $87,880, $95,869]
+    current_market_value?: number;      // Current market value from Excel
+    // Text descriptions for scenarios
+    revenue_descriptions?: string[];    // Text descriptions for each revenue scenario
+    margin_descriptions?: string[];     // Text descriptions for each margin scenario
+  } | null;
+  
   created_at?: string;
   updated_at?: string;
 }
@@ -76,8 +92,6 @@ interface DCFSummaryTableProps {
 interface DCFSummaryTableRef {
   importData: (importedData: any) => void;
 }
-
-
 
 const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
   userId,
@@ -137,7 +151,10 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
     // Implied variables table (12 columns: base + 10 years + terminal)
     sales_to_capital_ratio: new Array(12).fill(null),
     invested_capital: new Array(12).fill(null),
-    roic: new Array(12).fill(null)
+    roic: new Array(12).fill(null),
+    
+    // Sensitivity analysis
+    sensitivity_analysis: null
   });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -182,57 +199,88 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
     }
   }, [submissionId]);
 
+  // Debug sensitivity analysis data
+  useEffect(() => {
+    console.log('🔍 DCF Summary Table - sensitivity_analysis data:', data.sensitivity_analysis);
+    if (data.sensitivity_analysis) {
+      console.log('✅ Sensitivity analysis found - table should display');
+    } else {
+      console.log('❌ No sensitivity analysis data - table will not display');
+    }
+  }, [data.sensitivity_analysis]);
+
   // Expose importData method via ref
   useImperativeHandle(ref, () => ({
     importData: (importedData: any) => {
-      console.log('Importing data:', importedData); // Debug log
-      setData(prev => ({
-        ...prev,
-        // Map old field names to new structure
-        revenue_growth_rate: importedData.revenue_growth || importedData.revenue_growth_rate || prev.revenue_growth_rate,
-        revenues: importedData.revenue || importedData.revenues || prev.revenues,
-        ebit_operating_margin: importedData.ebitda_margin || importedData.ebit_operating_margin || prev.ebit_operating_margin,
-        ebit_operating_income: importedData.ebit || importedData.ebit_operating_income || prev.ebit_operating_income,
-        tax_rate: importedData.tax_rate || prev.tax_rate,
-        ebit_after_tax: importedData.ebit_after_tax || prev.ebit_after_tax,
-        reinvestment: importedData.capex || importedData.reinvestment || prev.reinvestment,
-        fcff: importedData.free_cash_flow || importedData.fcff || prev.fcff,
-        nol: importedData.nol || prev.nol,
-        cost_of_capital: importedData.cost_of_capital || prev.cost_of_capital, // Fixed: Use array field, not single discount_rate
-        cumulated_discount_factor: importedData.cumulated_discount_factor || prev.cumulated_discount_factor,
-        pv_fcff: importedData.present_value_fcf || importedData.pv_fcff || prev.pv_fcff,
-        discount_rate: importedData.discount_rate || importedData.wacc || prev.discount_rate,
-        terminal_growth_rate: importedData.terminal_growth_rate || importedData.perpetual_growth_rate || prev.terminal_growth_rate,
-        terminal_value: importedData.terminal_value || importedData['Terminal value'] || prev.terminal_value,
-        enterprise_value: importedData.enterprise_value || importedData.ev || prev.enterprise_value,
-        equity_value: importedData.equity_value || importedData['Value of equity'] || importedData.total_equity_value || prev.equity_value,
-        price_per_share: importedData.price_per_share || importedData.share_price || prev.price_per_share,
+      console.log('🔧 Importing data:', importedData); // Debug log
+      console.log('🔍 Sensitivity analysis in import:', importedData.sensitivity_analysis);
+      
+      // Log detailed sensitivity analysis structure if it exists
+      if (importedData.sensitivity_analysis) {
+        console.log('📊 Sensitivity Analysis Details:');
+        console.log('  - Revenue labels:', importedData.sensitivity_analysis.revenue_labels);
+        console.log('  - Revenue percentages:', importedData.sensitivity_analysis.revenue_percentages);
+        console.log('  - Margin labels:', importedData.sensitivity_analysis.margin_labels);
+        console.log('  - Margin percentages:', importedData.sensitivity_analysis.margin_percentages);
+        console.log('  - Matrix values:', importedData.sensitivity_analysis.matrix_values);
+        console.log('  - Row percentages:', importedData.sensitivity_analysis.row_percentages);
+      }
+      
+      setData(prev => {
+        const newData = {
+          ...prev,
+          // Map old field names to new structure
+          revenue_growth_rate: importedData.revenue_growth || importedData.revenue_growth_rate || prev.revenue_growth_rate,
+          revenues: importedData.revenue || importedData.revenues || prev.revenues,
+          ebit_operating_margin: importedData.ebitda_margin || importedData.ebit_operating_margin || prev.ebit_operating_margin,
+          ebit_operating_income: importedData.ebit || importedData.ebit_operating_income || prev.ebit_operating_income,
+          tax_rate: importedData.tax_rate || prev.tax_rate,
+          ebit_after_tax: importedData.ebit_after_tax || prev.ebit_after_tax,
+          reinvestment: importedData.capex || importedData.reinvestment || prev.reinvestment,
+          fcff: importedData.free_cash_flow || importedData.fcff || prev.fcff,
+          nol: importedData.nol || prev.nol,
+          cost_of_capital: importedData.cost_of_capital || prev.cost_of_capital, // Fixed: Use array field, not single discount_rate
+          cumulated_discount_factor: importedData.cumulated_discount_factor || prev.cumulated_discount_factor,
+          pv_fcff: importedData.present_value_fcf || importedData.pv_fcff || prev.pv_fcff,
+          discount_rate: importedData.discount_rate || importedData.wacc || prev.discount_rate,
+          terminal_growth_rate: importedData.terminal_growth_rate || importedData.perpetual_growth_rate || prev.terminal_growth_rate,
+          terminal_value: importedData.terminal_value || importedData['Terminal value'] || prev.terminal_value,
+          enterprise_value: importedData.enterprise_value || importedData.ev || prev.enterprise_value,
+          equity_value: importedData.equity_value || importedData['Value of equity'] || importedData.total_equity_value || prev.equity_value,
+          price_per_share: importedData.price_per_share || importedData.share_price || prev.price_per_share,
+          
+          // Additional valuation breakdown metrics - mapping common Excel field names
+          terminal_cash_flow: importedData.terminal_cash_flow || importedData['Terminal cash flow'] || importedData.terminal_fcf || prev.terminal_cash_flow,
+          terminal_cost_of_capital: importedData.terminal_cost_of_capital || importedData['Terminal cost of capital'] || importedData.terminal_wacc || prev.terminal_cost_of_capital,
+          pv_terminal_value: importedData.pv_terminal_value || importedData['PV(Terminal value)'] || importedData.present_value_terminal || importedData.terminal_pv || prev.pv_terminal_value,
+          pv_cf_next_10_years: importedData.pv_cf_next_10_years || importedData['PV (CF over next 10 years)'] || importedData.pv_operating_cf || importedData.present_value_fcf || prev.pv_cf_next_10_years,
+          sum_of_pv: importedData.sum_of_pv || importedData['Sum of PV'] || importedData.total_present_value || importedData.sum_present_value || prev.sum_of_pv,
+          probability_of_failure: importedData.probability_of_failure || importedData['Probability of failure'] || importedData.failure_probability || prev.probability_of_failure,
+          proceeds_if_firm_fails: importedData.proceeds_if_firm_fails || importedData['Proceeds if firm fails'] || importedData.liquidation_value || prev.proceeds_if_firm_fails,
+          value_of_operating_assets: importedData.value_of_operating_assets || importedData['Value of operating assets'] || importedData.operating_asset_value || prev.value_of_operating_assets,
+          debt: importedData.debt || importedData['Debt'] || importedData.total_debt || importedData.net_debt || prev.debt,
+          minority_interests: importedData.minority_interests || importedData['Minority interests'] || importedData.minority_interest || prev.minority_interests,
+          cash: importedData.cash || importedData['Cash'] || importedData.cash_equivalents || importedData.excess_cash || prev.cash,
+          non_operating_assets: importedData.non_operating_assets || importedData['Non-operating assets'] || importedData.non_operating || prev.non_operating_assets,
+          value_of_options: importedData.value_of_options || importedData['Value of options'] || importedData.option_value || importedData.employee_options || prev.value_of_options,
+          value_of_equity_in_common_stock: importedData.value_of_equity_in_common_stock || importedData['Value of equity in common stock'] || importedData.equity_value || importedData.common_equity_value || prev.value_of_equity_in_common_stock,
+          number_of_shares: importedData.number_of_shares || importedData['Number of shares'] || importedData.shares_outstanding || importedData.outstanding_shares || prev.number_of_shares,
+          estimated_value_per_share: importedData.estimated_value_per_share || importedData['Estimated value /share'] || importedData.value_per_share || importedData.fair_value_per_share || prev.estimated_value_per_share,
+          current_price: importedData.current_price || importedData['Price'] || importedData.stock_price || importedData.market_price || prev.current_price,
+          price_as_percent_of_value: importedData.price_as_percent_of_value || importedData['Price as % of value'] || importedData.price_to_value_ratio || prev.price_as_percent_of_value,
+          
+          // Implied variables table
+          sales_to_capital_ratio: importedData.sales_to_capital_ratio || importedData['Sales to capital ratio'] || importedData.sales_capital_ratio || prev.sales_to_capital_ratio,
+          invested_capital: importedData.invested_capital || importedData['Invested capital'] || importedData.total_invested_capital || importedData.capital_invested || prev.invested_capital,
+          roic: importedData.roic || importedData['ROIC'] || importedData.return_on_invested_capital || importedData.roic_percent || prev.roic,
+          
+          // Sensitivity analysis
+          sensitivity_analysis: importedData.sensitivity_analysis || prev.sensitivity_analysis,
+        };
         
-        // Additional valuation breakdown metrics - mapping common Excel field names
-        terminal_cash_flow: importedData.terminal_cash_flow || importedData['Terminal cash flow'] || importedData.terminal_fcf || prev.terminal_cash_flow,
-        terminal_cost_of_capital: importedData.terminal_cost_of_capital || importedData['Terminal cost of capital'] || importedData.terminal_wacc || prev.terminal_cost_of_capital,
-        pv_terminal_value: importedData.pv_terminal_value || importedData['PV(Terminal value)'] || importedData.present_value_terminal || importedData.terminal_pv || prev.pv_terminal_value,
-        pv_cf_next_10_years: importedData.pv_cf_next_10_years || importedData['PV (CF over next 10 years)'] || importedData.pv_operating_cf || importedData.present_value_fcf || prev.pv_cf_next_10_years,
-        sum_of_pv: importedData.sum_of_pv || importedData['Sum of PV'] || importedData.total_present_value || importedData.sum_present_value || prev.sum_of_pv,
-        probability_of_failure: importedData.probability_of_failure || importedData['Probability of failure'] || importedData.failure_probability || prev.probability_of_failure,
-        proceeds_if_firm_fails: importedData.proceeds_if_firm_fails || importedData['Proceeds if firm fails'] || importedData.liquidation_value || prev.proceeds_if_firm_fails,
-        value_of_operating_assets: importedData.value_of_operating_assets || importedData['Value of operating assets'] || importedData.operating_asset_value || prev.value_of_operating_assets,
-        debt: importedData.debt || importedData['Debt'] || importedData.total_debt || importedData.net_debt || prev.debt,
-        minority_interests: importedData.minority_interests || importedData['Minority interests'] || importedData.minority_interest || prev.minority_interests,
-        cash: importedData.cash || importedData['Cash'] || importedData.cash_equivalents || importedData.excess_cash || prev.cash,
-        non_operating_assets: importedData.non_operating_assets || importedData['Non-operating assets'] || importedData.non_operating || prev.non_operating_assets,
-        value_of_options: importedData.value_of_options || importedData['Value of options'] || importedData.option_value || importedData.employee_options || prev.value_of_options,
-        value_of_equity_in_common_stock: importedData.value_of_equity_in_common_stock || importedData['Value of equity in common stock'] || importedData.equity_value || importedData.common_equity_value || prev.value_of_equity_in_common_stock,
-        number_of_shares: importedData.number_of_shares || importedData['Number of shares'] || importedData.shares_outstanding || importedData.outstanding_shares || prev.number_of_shares,
-        estimated_value_per_share: importedData.estimated_value_per_share || importedData['Estimated value /share'] || importedData.value_per_share || importedData.fair_value_per_share || prev.estimated_value_per_share,
-        current_price: importedData.current_price || importedData['Price'] || importedData.stock_price || importedData.market_price || prev.current_price,
-        price_as_percent_of_value: importedData.price_as_percent_of_value || importedData['Price as % of value'] || importedData.price_to_value_ratio || prev.price_as_percent_of_value,
-        
-        // Implied variables table
-        sales_to_capital_ratio: importedData.sales_to_capital_ratio || importedData['Sales to capital ratio'] || importedData.sales_capital_ratio || prev.sales_to_capital_ratio,
-        invested_capital: importedData.invested_capital || importedData['Invested capital'] || importedData.total_invested_capital || importedData.capital_invested || prev.invested_capital,
-        roic: importedData.roic || importedData['ROIC'] || importedData.return_on_invested_capital || importedData.roic_percent || prev.roic,
-      }));
+        console.log('🔄 Setting new data with sensitivity_analysis:', newData.sensitivity_analysis);
+        return newData;
+      });
     }
   }), []);
 
@@ -257,8 +305,6 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
       console.error('Error loading summary:', error);
     }
   };
-
-
 
   const handleCellChange = (field: keyof DCFSummaryData, index: number | null, value: string) => {
     let finalValue: number | null;
@@ -289,7 +335,29 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
     }));
   };
 
+  const handleSensitivityTextChange = (type: 'revenue' | 'margin', index: number, value: string) => {
+    setData(prev => ({
+      ...prev,
+      sensitivity_analysis: prev.sensitivity_analysis ? {
+        ...prev.sensitivity_analysis,
+        [`${type}_descriptions`]: prev.sensitivity_analysis[`${type}_descriptions` as keyof typeof prev.sensitivity_analysis] 
+          ? (prev.sensitivity_analysis[`${type}_descriptions` as keyof typeof prev.sensitivity_analysis] as string[]).map((desc, i) => 
+              i === index ? value : desc
+            )
+          : Array.from({ length: prev.sensitivity_analysis[`${type}_labels`]?.length || prev.sensitivity_analysis[`${type}_percentages`]?.length || 5 }, (_, i) => 
+              i === index ? value : ''
+            )
+      } : null
+    }));
+  };
+
   const saveSummary = async () => {
+    // Validate required fields
+    if (!data.company_name || data.company_name.trim() === '') {
+      setSaveStatus('Please enter a company name before saving');
+      return;
+    }
+
     setIsLoading(true);
     setSaveStatus('Saving...');
     
@@ -297,6 +365,7 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         setSaveStatus('Please log in to save');
+        setIsLoading(false);
         return;
       }
 
@@ -677,6 +746,178 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Sensitivity Analysis Table */}
+      <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+        <div className="bg-gray-50 px-6 py-4 border-b flex justify-between items-center">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900">Sensitivity Analysis</h3>
+            <p className="text-sm text-gray-600 mt-1">
+              Valuation sensitivity to changes in terminal revenues and operating margins
+            </p>
+          </div>
+          {data.sensitivity_analysis?.current_market_value && (
+            <div className="text-right">
+              <p className="text-sm font-semibold text-gray-900">
+                Current Market Value at Valuation: ${data.sensitivity_analysis.current_market_value.toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                })}
+              </p>
+            </div>
+          )}
+        </div>
+        
+        {data.sensitivity_analysis ? (
+                      <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  {/* Row 1: Main headers */}
+                  <tr className="bg-gray-100">
+                    <th className="px-1 py-3 text-center font-semibold text-sm text-gray-900 border-r border-gray-300 w-12">
+                      
+                    </th>
+                    <th className="px-2 py-3 text-center font-semibold text-sm text-gray-900 border-r border-gray-300 w-32">
+                      
+                    </th>
+                    <th className="px-1 py-3 text-center font-semibold text-sm text-gray-900 border-r border-gray-300 w-12">
+                      
+                    </th>
+                    <th colSpan={(data.sensitivity_analysis?.revenue_labels || data.sensitivity_analysis?.revenue_percentages || []).length} 
+                        className="px-4 py-2 text-center font-semibold text-sm text-gray-900 border-r border-gray-300 bg-blue-100">
+                      Revenues at Terminal Value
+                    </th>
+                  </tr>
+                  
+                  {/* Row 2: Scenario labels with embedded text boxes */}
+                  <tr className="bg-gray-50">
+                    <th className="px-1 py-3 text-center font-semibold text-xs text-gray-700 border-r border-gray-300 w-12">
+                      
+                    </th>
+                    <th className="px-2 py-3 text-center font-semibold text-xs text-gray-700 border-r border-gray-300 w-32">
+                      
+                    </th>
+                    <th className="px-1 py-3 text-center font-semibold text-xs text-gray-700 border-r border-gray-300 w-12">
+                      
+                    </th>
+                    {(data.sensitivity_analysis?.revenue_labels || data.sensitivity_analysis?.revenue_percentages || []).map((label, index) => (
+                      <th key={index} className="px-1 py-3 text-center font-semibold text-xs text-gray-700 border-r border-gray-300 w-32">
+                        <div className="mb-1">{data.sensitivity_analysis?.revenue_labels ? label : `${label}%`}</div>
+                        <input
+                          type="text"
+                          placeholder="e.g. 80% market"
+                          value={data.sensitivity_analysis?.revenue_descriptions?.[index] || ''}
+                          onChange={(e) => handleSensitivityTextChange('revenue', index, e.target.value)}
+                          className="w-full h-5 px-1 py-1 border border-gray-300 rounded text-xs text-center focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </th>
+                    ))}
+                  </tr>
+                  
+                  {/* Row 3: Revenue dollar amounts */}
+                  <tr className="bg-gray-25">
+                    <th className="px-1 py-2 text-center font-semibold text-xs text-gray-700 border-r border-gray-300 w-12">
+                      &nbsp;
+                    </th>
+                    <th className="px-2 py-2 text-center font-semibold text-xs text-gray-700 border-r border-gray-300 w-32">
+                      &nbsp;
+                    </th>
+                    <th className="px-1 py-2 text-center font-semibold text-xs text-gray-700 border-r border-gray-300 w-12">
+                      &nbsp;
+                    </th>
+                    {(data.sensitivity_analysis?.underlying_revenue_values || []).map((value, index) => (
+                      <th key={index} className="px-1 py-2 text-center font-semibold text-xs text-gray-600 border-r border-gray-300 w-32">
+                        ${value?.toLocaleString() || 'N/A'}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(data.sensitivity_analysis?.margin_labels || data.sensitivity_analysis?.margin_percentages || []).map((marginLabel, rowIndex) => (
+                    <tr key={rowIndex} className="hover:bg-gray-50">
+                      {rowIndex === 0 && (
+                        <td 
+                          rowSpan={(data.sensitivity_analysis?.margin_labels || data.sensitivity_analysis?.margin_percentages || []).length}
+                          className="px-1 py-1 font-semibold text-xs text-center border-r border-b border-gray-300 bg-orange-100 align-middle w-12"
+                          style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
+                        >
+                          <div className="transform rotate-180">
+                            Operating Margin at Terminal Value
+                          </div>
+                        </td>
+                      )}
+                      <td className="px-2 py-3 font-semibold text-sm text-center border-r border-b border-gray-300 bg-orange-50 w-32">
+                        <div className="mb-1">{data.sensitivity_analysis?.margin_labels ? marginLabel : `${marginLabel}%`}</div>
+                        <input
+                          type="text"
+                          placeholder="e.g. recession"
+                          value={data.sensitivity_analysis?.margin_descriptions?.[rowIndex] || ''}
+                          onChange={(e) => handleSensitivityTextChange('margin', rowIndex, e.target.value)}
+                          className="w-full h-5 px-1 py-1 border border-gray-300 rounded text-xs text-center focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                        />
+                      </td>
+                      <td className="px-1 py-3 font-semibold text-sm text-center border-r border-b border-gray-300 bg-orange-25 w-12">
+                        {data.sensitivity_analysis?.row_percentages?.[rowIndex] && (
+                          <div className="text-xs text-gray-600">
+                            {data.sensitivity_analysis.row_percentages[rowIndex]}%
+                          </div>
+                        )}
+                      </td>
+                      {data.sensitivity_analysis?.matrix_values[rowIndex]?.map((value, colIndex) => {
+                        // Determine cell background color based on comparison to current market value
+                        const currentMarketValue = data.sensitivity_analysis?.current_market_value;
+                        const matrixSize = data.sensitivity_analysis?.matrix_values.length || 0;
+                        const middleIndex = Math.floor(matrixSize / 2);
+                        
+                        let cellColor = 'bg-white';
+                        
+                        // Special highlighting for base/base case (middle cell)
+                        if (rowIndex === middleIndex && colIndex === middleIndex) {
+                          cellColor = 'bg-blue-50'; // Base/base case - light blue
+                        } else if (currentMarketValue !== undefined) {
+                          if (value < currentMarketValue) {
+                            cellColor = 'bg-red-50'; // Below current market value - soft red
+                          } else {
+                            cellColor = 'bg-green-100'; // Above current market value - soft green
+                          }
+                        }
+                       
+                       return (
+                         <td key={colIndex} className={`border-r border-b border-gray-300 p-0 text-sm hover:bg-gray-50 ${cellColor} w-32`}>
+                           <div className="w-full py-3 px-2 text-center text-sm">
+                             <span className="text-gray-900 font-medium">
+                               ${value.toLocaleString('en-US', {
+                                 minimumFractionDigits: 2,
+                                 maximumFractionDigits: 2
+                               })}
+                             </span>
+                           </div>
+                         </td>
+                       );
+                     }) || []}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+        ) : (
+          <div className="p-6 text-center text-gray-500">
+            <p className="mb-2">📊 No sensitivity analysis data found in your Excel file</p>
+            <p className="text-sm">Expected structure:</p>
+            <div className="mt-4 text-xs bg-gray-50 p-4 rounded border text-left max-w-md mx-auto">
+              <div className="font-mono">
+                <div className="mb-2 text-blue-600">Revenues at Terminal Value</div>
+                <div className="mb-1">        Very Bearish  Bearish   Base   Bullish  Very Bullish</div>
+                <div className="mb-1">         $63,913    $71,902  $79,891  $87,880    $95,869</div>
+                <div className="text-orange-600">Operating Margin at Terminal Value</div>
+                <div>Very Bearish  23%   $130K   $149K   $168K   $187K     $206K</div>
+                <div>Bearish      26%   $154K   $176K   $197K   $218K     $239K</div>
+                <div>Base         29%   $178K   $202K   $226K   $249K     $273K</div>
+              </div>
+            </div>
+          </div>
+                )}
       </div>
     </div>
   );

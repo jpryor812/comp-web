@@ -324,7 +324,7 @@ export default function DCFBuilderPage() {
                 <DCFSummaryTable
                   ref={setDcfSummaryRef}
                   userId={user.id}
-                  companyName=""
+                  companyName="Untitled DCF Analysis"
                   onSave={(data) => {
                     console.log('Summary saved:', data);
                     // You could add additional logic here like showing a success message

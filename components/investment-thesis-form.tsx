@@ -52,6 +52,8 @@ import {
 } from "lucide-react";
 import React from "react";
 import { useRouter } from 'next/navigation';
+import { DCFSelector } from './DCFSelector';
+import { DCFDisplayForThesis } from './DCFDisplayForThesis';
 
 // Import hardcoded stock data
 const stockData = {
@@ -126,6 +128,9 @@ const investmentThesisSchema = z.object({
   // New fields
   risksAndMitigations: z.string().max(1500),
   catalystsForGrowth: z.string().max(1500),
+
+  // DCF Analysis
+  dcfAnalysisId: z.string().optional(),
 });
 
 type InvestmentThesisFormData = z.infer<typeof investmentThesisSchema>;
@@ -173,6 +178,8 @@ export function InvestmentThesisForm({
 }: InvestmentThesisFormProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [selectedDCFData, setSelectedDCFData] = useState<any>(null);
+  const [selectedDCFId, setSelectedDCFId] = useState<string>('');
   const router = useRouter();
   
   const form = useForm<InvestmentThesisFormData>({
@@ -207,6 +214,7 @@ export function InvestmentThesisForm({
       analystRatingDelta: "Inline",
       risksAndMitigations: "",
       catalystsForGrowth: "",
+      dcfAnalysisId: "",
     },
   });
 
@@ -260,6 +268,20 @@ export function InvestmentThesisForm({
     }
   };
 
+  // Handle DCF selection
+  const handleDCFSelected = (dcfData: any) => {
+    setSelectedDCFData(dcfData);
+    setSelectedDCFId(dcfData.id);
+    form.setValue("dcfAnalysisId", dcfData.id);
+  };
+
+  // Handle DCF clear
+  const handleDCFClear = () => {
+    setSelectedDCFData(null);
+    setSelectedDCFId('');
+    form.setValue("dcfAnalysisId", "");
+  };
+
   const steps = [
     { id: 1, title: "Trade Details", icon: DollarSign },
     { id: 2, title: "Thesis", icon: Brain },
@@ -270,7 +292,7 @@ export function InvestmentThesisForm({
   return (
     <div className="min-h-screen animated-gradient-bg">
       <div className={`relative transition-all duration-1000 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
-        <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="max-w-6xl mx-auto px-6 py-8">
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-3xl md:text-4xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-blue-500 to-purple-600">
@@ -794,28 +816,30 @@ export function InvestmentThesisForm({
                 </div>
               </div>
 
+              {/* DCF Analysis Section */}
               <div className="bg-white bg-opacity-95 rounded-2xl shadow-md p-8 hover:shadow-xl transition-all duration-300">
                 <div className="flex items-center space-x-3 mb-6">
                   <div className="bg-blue-100 rounded-full p-3">
-                    <Brain className="w-6 h-6 text-blue-600" />
+                    <Calculator className="w-6 h-6 text-blue-600" />
                   </div>
-                  <h2 className="text-2xl font-bold text-gray-800">DCF Information</h2>
-                  <span className="text-xs text-red-500 ml-2 -mt-6">*Put the DCF summary information here</span>
-                  <span className="text-xs text-red-500 ml-2 -mt-6">*Valution targets, the revenue/margin matrix from Damodaran</span>
-                  <span className="text-xs text-red-500 ml-2 -mt-6">*Link to the full model/report - also link to slide deck(w/ or w/o Loom)</span>
-
+                  <h2 className="text-2xl font-bold text-gray-800">DCF Analysis</h2>
+                  <span className="text-xs text-gray-500 ml-2 -mt-6">Link your DCF model to support your valuation targets</span>
                 </div>
+
+                <DCFSelector
+                  onDCFSelected={handleDCFSelected}
+                  onClearSelection={handleDCFClear}
+                  selectedDCFId={selectedDCFId}
+                />
+
+                {selectedDCFData && (
+                  <div className="mt-6">
+                    <DCFDisplayForThesis dcfData={selectedDCFData} />
+                  </div>
+                )}
               </div>
 
-              <div className="bg-white bg-opacity-95 rounded-2xl shadow-md p-8 hover:shadow-xl transition-all duration-300">
-                <div className="flex items-center space-x-3 mb-6">
-                  <div className="bg-blue-100 rounded-full p-3">
-                    <Brain className="w-6 h-6 text-blue-600" />
-                  </div>
-                  <h2 className="text-2xl font-bold text-gray-800">Some way to update the thesis</h2>
-                  <span className="text-xs text-red-500 ml-2 -mt-6">*Write one initial one per copmany and then just update it with new information maybe? That way you don't have to write so much new or repetitive stuff?</span>
-                </div>
-              </div>
+
 
 
 
@@ -834,7 +858,11 @@ export function InvestmentThesisForm({
                   className="px-8 py-4 text-lg font-semibold rounded-xl border border-blue-600 text-blue-600 hover:bg-blue-50"
                   onClick={() => {
                     const data = form.getValues();
-                    localStorage.setItem('investment-thesis-preview', JSON.stringify(data));
+                    const previewData = {
+                      ...data,
+                      dcfData: selectedDCFData
+                    };
+                    localStorage.setItem('investment-thesis-preview', JSON.stringify(previewData));
                     window.open('/investment-thesis-preview', '_blank');
                   }}
                 >
@@ -945,6 +973,42 @@ export function InvestmentThesisPreview({ data }: { data: any }) {
           </ul>
         ) : <span className="text-gray-400">No competitive edge selected.</span>}
       </Section>
+
+            {/* DCF Analysis */}
+            {data.dcfData && (
+        <Section icon="📊" title="DCF Analysis">
+          <div className="bg-blue-50 p-4 rounded-lg mb-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+              <div>
+                <span className="font-semibold">Target Price:</span> ${data.dcfData.estimated_value_per_share?.toFixed(2) || 'N/A'}
+              </div>
+              <div>
+                <span className="font-semibold">Current Price:</span> ${data.dcfData.current_price?.toFixed(2) || 'N/A'}
+              </div>
+              <div>
+                <span className="font-semibold">Upside:</span> 
+                {data.dcfData.estimated_value_per_share && data.dcfData.current_price ? 
+                  ` ${((data.dcfData.estimated_value_per_share - data.dcfData.current_price) / data.dcfData.current_price * 100).toFixed(1)}%` : 
+                  ' N/A'
+                }
+              </div>
+              <div>
+                <span className="font-semibold">Enterprise Value:</span> ${data.dcfData.enterprise_value?.toLocaleString() || 'N/A'}
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <div className="font-semibold text-blue-700 mb-2">Revenue Assumptions:</div>
+              <div className="text-gray-600 whitespace-pre-line">{data.dcfData.revenue_assumptions || 'No assumptions provided.'}</div>
+            </div>
+            <div>
+              <div className="font-semibold text-blue-700 mb-2">Valuation Assumptions:</div>
+              <div className="text-gray-600 whitespace-pre-line">{data.dcfData.valuation_assumptions || 'No assumptions provided.'}</div>
+            </div>
+          </div>
+        </Section>
+      )}
 
       {/* Investment Thesis Summary */}
       <Section icon="🧠" title="Investment Thesis Summary">
