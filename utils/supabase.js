@@ -55,12 +55,12 @@ export async function getCurrentUser() {
 // Check if user has access to a specific route
 export function hasRouteAccess(userType, route) {
   const studentRoutes = [
-    '/', '/portfolio', '/invest', '/stocks', '/challenges', '/education', 
-    '/lesson', '/compete', '/leaderboard', '/profile'
+    '/', '/dashboard', '/portfolio', '/invest', '/stocks', '/challenges', '/education', 
+    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview'
   ];
   
   const recruiterRoutes = [
-    '/employer', '/employer/dashboard', '/careers', '/applicants', '/company-about-us'
+    '/employer', '/employer/dashboard', '/employer/job-preview', '/careers', '/applicants', '/company-about-us'
   ];
   
   const publicRoutes = ['/login', '/signup', '/reset-password'];

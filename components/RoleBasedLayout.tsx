@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { supabase, getCurrentUser, hasRouteAccess } from '@/utils/supabase';
+import { supabase, getCurrentUser, hasRouteAccess, getValidSession } from '@/utils/supabase';
 import { User } from "@supabase/supabase-js";
 import StudentLayout from './StudentLayout';
 import RecruiterLayout from './RecruiterLayout';
@@ -29,15 +29,17 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const { data } = await supabase.auth.getSession();
+        const { session, error: sessionError } = await getValidSession();
         
-        if (!data.session && !publicPaths.includes(pathname)) {
-          router.push('/login');
+        if (sessionError || !session) {
+          if (!publicPaths.includes(pathname)) {
+            router.push('/login');
+          }
           return;
         }
         
-        if (data.session) {
-          setUser(data.session.user);
+        if (session) {
+          setUser(session.user);
           
           // Get user profile
           const { user: currentUser, profile: userProfile, error } = await getCurrentUser();
@@ -63,6 +65,12 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
               }
               return;
             }
+          } else {
+            // User has session but no profile - this shouldn't happen in normal operation
+            console.warn('User authenticated but no profile found. Logging out and redirecting to login.');
+            await supabase.auth.signOut();
+            router.push('/login');
+            return;
           }
         }
       } catch (error) {
@@ -95,6 +103,10 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
                 router.push('/employer/dashboard');
               }
             }
+          } else {
+            // User signed in but no profile - force logout
+            console.warn('User signed in but no profile found. Logging out.');
+            await supabase.auth.signOut();
           }
         } else if (event === 'SIGNED_OUT') {
           setUser(null);
@@ -129,27 +141,12 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
 
   // Render appropriate layout based on user type
   if (profile?.user_type === 'student') {
-    return <StudentLayout>{children}</StudentLayout>;
+    return <StudentLayout profile={profile}>{children}</StudentLayout>;
   } else if (profile?.user_type === 'recruiter') {
-    return <RecruiterLayout>{children}</RecruiterLayout>;
+    return <RecruiterLayout profile={profile}>{children}</RecruiterLayout>;
   }
 
-  // Fallback for users without a profile
-  if (user && !profile) {
-    // Option 1: Show a spinner
-    return (
-      <div className="flex h-screen items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
-        <div className="text-center">
-          <div className="h-12 w-12 rounded-full border-4 border-t-indigo-600 border-indigo-200 animate-spin mx-auto"></div>
-          <div className="mt-4 text-gray-900 font-medium">Loading profile...</div>
-        </div>
-      </div>
-    );
-    // Option 2: Or log out the user and redirect to login
-    // await supabase.auth.signOut();
-    // router.push('/login');
-    // return null;
-  }
-
-  return <>{children}</>;
+  // If we reach here, something went wrong - redirect to login
+  router.push('/login');
+  return null;
 } 
