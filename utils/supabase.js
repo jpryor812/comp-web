@@ -307,26 +307,54 @@ export async function fetchChallengeOptions() {
   // Session management utility to handle auth consistently across the app
   export async function getValidSession() {
     try {
+      console.log('🔍 Checking for existing session...');
+      
       // Try to get current session
       let { data: { session }, error: sessionError } = await supabase.auth.getSession();
       
-      // If session is null or has error, try to refresh it
-      if (!session || sessionError) {
-        console.log('🔄 Session invalid or missing, attempting refresh...');
+      console.log('📋 Session check result:', {
+        hasSession: !!session,
+        sessionError: sessionError?.message,
+        userId: session?.user?.id,
+        expiresAt: session?.expires_at
+      });
+      
+      // If we have a valid session, check if it's expired
+      if (session && !sessionError) {
+        const now = Math.floor(Date.now() / 1000);
+        const expiresAt = session.expires_at;
+        
+        // If session is not expired, return it
+        if (expiresAt && now < expiresAt) {
+          console.log('✅ Valid session found');
+          return { session, error: null };
+        }
+        
+        // Session is expired, try to refresh
+        console.log('🔄 Session expired, attempting refresh...');
         const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
         
         if (refreshError || !refreshData.session) {
-          console.error('❌ Session refresh failed:', refreshError);
-          return { session: null, error: 'Session expired' };
+          console.error('❌ Session refresh failed:', refreshError?.message);
+          return { session: null, error: refreshError?.message || 'Session refresh failed' };
         }
         
         session = refreshData.session;
         console.log('✅ Session refreshed successfully');
+        return { session, error: null };
       }
       
-      return { session, error: null };
+      // No session found or session error
+      if (sessionError) {
+        console.error('❌ Session error:', sessionError.message);
+      } else {
+        console.log('ℹ️ No session found - user needs to log in');
+      }
+      
+      return { session: null, error: sessionError?.message || 'No session found' };
+      
     } catch (error) {
-      console.error('Error getting valid session:', error);
+      console.error('💥 Error in getValidSession:', error);
       return { session: null, error: 'Authentication error' };
     }
   }
@@ -366,5 +394,50 @@ export async function fetchChallengeOptions() {
     }
     
     return response;
+  }
+
+  // Debug function to check authentication state
+  export async function debugAuthState() {
+    console.log('🔍 === Authentication State Debug ===');
+    
+    try {
+      // Check session
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      console.log('📋 Session data:', {
+        hasSession: !!session,
+        sessionError: sessionError?.message,
+        userId: session?.user?.id,
+        userEmail: session?.user?.email,
+        expiresAt: session?.expires_at,
+        accessToken: session?.access_token ? 'Present' : 'Missing'
+      });
+      
+      // Check user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      console.log('👤 User data:', {
+        hasUser: !!user,
+        userError: userError?.message,
+        userId: user?.id,
+        userEmail: user?.email
+      });
+      
+      // Check local storage
+      const localKeys = Object.keys(localStorage).filter(key => 
+        key.includes('supabase') || key.includes('auth')
+      );
+      console.log('💾 Local storage auth keys:', localKeys);
+      
+      return {
+        session,
+        user,
+        sessionError,
+        userError,
+        localStorage: localKeys
+      };
+      
+    } catch (error) {
+      console.error('💥 Error in debugAuthState:', error);
+      return { error };
+    }
   }
   

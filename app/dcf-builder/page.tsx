@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { supabase, getCurrentUser, getValidSession, handleAuthError } from '@/utils/supabase';
+import { supabase, getCurrentUser, getValidSession, handleAuthError, debugAuthState } from '@/utils/supabase';
 import DCFSummaryTable from '@/components/DCFSummaryTable';
 import ExcelImportModal from '@/components/ExcelImportModal';
 
@@ -16,7 +16,7 @@ interface DCFSubmission {
 }
 
 export default function DCFBuilderPage() {
-  const [tab, setTab] = useState<'video' | 'sheet' | 'upload' | 'summary'>('video');
+  const [tab, setTab] = useState<'video' | 'sheet' | 'upload' | 'summary' | 'debug'>('debug');
   const [user, setUser] = useState<any>(null);
   const [submissions, setSubmissions] = useState<DCFSubmission[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -24,43 +24,89 @@ export default function DCFBuilderPage() {
   const [companyName, setCompanyName] = useState('');
   const [showImportModal, setShowImportModal] = useState(false);
   const [dcfSummaryRef, setDcfSummaryRef] = useState<any>(null);
+  const [debugInfo, setDebugInfo] = useState<any>(null);
 
   useEffect(() => {
     loadUser();
   }, []);
 
   const loadUser = async () => {
+    console.log('🚀 DCF Builder: Starting user load...');
+    
+    // Debug authentication state
+    const debugResult = await debugAuthState();
+    setDebugInfo(debugResult);
+    
     const { user } = await getCurrentUser();
+    console.log('👤 DCF Builder: Current user result:', { hasUser: !!user, userId: user?.id });
+    
     setUser(user);
     if (user) {
       loadSubmissions();
+    } else {
+      console.log('❌ DCF Builder: No user found, submissions not loaded');
     }
   };
 
+  const testSession = async () => {
+    console.log('🧪 Testing session...');
+    const result = await getValidSession();
+    console.log('🧪 Session test result:', result);
+    setDebugInfo({ ...debugInfo, sessionTest: result });
+  };
+
+  const clearBrowserData = () => {
+    console.log('🧹 Clearing browser data...');
+    localStorage.clear();
+    sessionStorage.clear();
+    document.cookie.split(";").forEach(function(c) { 
+      document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+    });
+    window.location.reload();
+  };
+
   const loadSubmissions = async () => {
+    console.log('🔍 DCF Builder: Starting loadSubmissions...');
+    
     try {
+      console.log('🔑 DCF Builder: Checking session...');
       const { session, error: sessionError } = await getValidSession();
       
+      console.log('📋 DCF Builder: Session check result:', {
+        hasSession: !!session,
+        sessionError,
+        willMakeAPICall: !!(session && !sessionError)
+      });
+      
       if (sessionError || !session) {
+        console.log('❌ DCF Builder: No valid session - API call BLOCKED');
         console.log('Your session has expired. Please log in again.');
         await handleAuthError(sessionError);
         return;
       }
 
+      console.log('✅ DCF Builder: Session valid - making API call to /api/dcf-spreadsheets/submissions');
       const response = await fetch('/api/dcf-spreadsheets/submissions', {
         headers: {
           'Authorization': `Bearer ${session.access_token}`,
         },
       });
       
+      console.log('📡 DCF Builder: API response:', {
+        status: response.status,
+        ok: response.ok
+      });
+      
       const data = await response.json();
       if (response.ok && data.submissions) {
+        console.log('🎉 DCF Builder: Successfully loaded submissions:', data.submissions.length);
         setSubmissions(data.submissions);
       } else if (response.status === 401) {
+        console.log('🔐 DCF Builder: 401 Authentication failed');
         await handleAuthError('Authentication failed');
       }
     } catch (error) {
-      console.error('Error loading submissions:', error);
+      console.error('💥 DCF Builder: Error loading submissions:', error);
     }
   };
 
@@ -168,7 +214,13 @@ export default function DCFBuilderPage() {
       {/* Tab Navigation */}
       <div className="flex border-b mb-6">
         <button
-          className={`px-4 py-2 font-semibold ${tab === 'video' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500'}`}
+          className={`px-4 py-2 font-semibold ${tab === 'debug' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}
+          onClick={() => setTab('debug')}
+        >
+          🐛 Debug
+        </button>
+        <button
+          className={`ml-4 px-4 py-2 font-semibold ${tab === 'video' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500'}`}
           onClick={() => setTab('video')}
         >
           Intro Video
@@ -195,6 +247,52 @@ export default function DCFBuilderPage() {
 
       {/* Tab Content */}
       <div>
+        {tab === 'debug' && (
+          <div className="space-y-6">
+            <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4">
+              <h3 className="text-lg font-semibold text-yellow-800 mb-2">🐛 Authentication Debug</h3>
+              <p className="text-yellow-700 mb-4">This tab helps diagnose authentication issues. Check the browser console for detailed logs.</p>
+              
+              <div className="space-x-4">
+                <button 
+                  onClick={testSession}
+                  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                >
+                  Test Session
+                </button>
+                <button 
+                  onClick={loadUser}
+                  className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+                >
+                  Reload User
+                </button>
+                <button 
+                  onClick={clearBrowserData}
+                  className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                >
+                  Clear Browser Data & Reload
+                </button>
+              </div>
+            </div>
+
+            {debugInfo && (
+              <div className="bg-gray-50 p-4 rounded border">
+                <h4 className="font-semibold mb-2">Debug Information:</h4>
+                <pre className="text-xs overflow-auto">{JSON.stringify(debugInfo, null, 2)}</pre>
+              </div>
+            )}
+
+            <div className="bg-blue-50 border-l-4 border-blue-400 p-4">
+              <h4 className="font-semibold text-blue-800 mb-2">Current State:</h4>
+              <ul className="text-blue-700 space-y-1">
+                <li>User: {user ? `✅ ${user.email}` : '❌ Not logged in'}</li>
+                <li>Submissions: {submissions.length} found</li>
+                <li>Upload Status: {uploadStatus || 'None'}</li>
+              </ul>
+            </div>
+          </div>
+        )}
+        
         {tab === 'video' && (
           <div>
             <iframe

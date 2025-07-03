@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase, getValidSession, handleAuthError } from '@/utils/supabase';
+import { supabase, getValidSession, handleAuthError, debugAuthState } from '@/utils/supabase';
 import {
   Select,
   SelectContent,
@@ -128,33 +128,57 @@ export const DCFSelector: React.FC<DCFSelectorProps> = ({
     setIsLoading(true);
     setError('');
     
+    console.log('🔍 DCFSelector: Starting fetchDCFSummaries...');
+    
     try {
+      console.log('🔑 DCFSelector: Checking session...');
       const { session, error: sessionError } = await getValidSession();
       
+      console.log('📋 DCFSelector: Session check result:', {
+        hasSession: !!session,
+        sessionError,
+        willMakeAPICall: !!(session && !sessionError)
+      });
+      
       if (sessionError || !session) {
-        setError('Your session has expired. Please log in again.');
-        await handleAuthError(sessionError);
+        console.log('❌ DCFSelector: No valid session - API call BLOCKED');
+        // Don't show error for missing session - user just needs to log in
+        if (sessionError === 'No session found') {
+          setError('Please log in to view your DCF models.');
+        } else {
+          setError('Your session has expired. Please log in again.');
+          await handleAuthError(sessionError);
+        }
         return;
       }
 
+      console.log('✅ DCFSelector: Session valid - making API call to /api/dcf-summaries/list');
       const response = await fetch('/api/dcf-summaries/list', {
         headers: {
           'Authorization': `Bearer ${session.access_token}`,
         },
       });
 
+      console.log('📡 DCFSelector: API response:', {
+        status: response.status,
+        ok: response.ok
+      });
+
       const result = await response.json();
       
       if (response.ok) {
+        console.log('🎉 DCFSelector: Successfully loaded DCF summaries:', result.summaries?.length || 0);
         setDcfSummaries(result.summaries || []);
       } else if (response.status === 401) {
+        console.log('🔐 DCFSelector: 401 Authentication failed');
         setError('Authentication failed. Please log in again.');
         await handleAuthError('Authentication failed');
       } else {
+        console.log('❌ DCFSelector: API error:', result.error);
         setError(result.error || 'Failed to fetch DCF summaries');
       }
     } catch (error) {
-      console.error('Error fetching DCF summaries:', error);
+      console.error('💥 DCFSelector: Catch block error:', error);
       setError('Error loading DCF summaries');
     } finally {
       setIsLoading(false);
@@ -223,15 +247,29 @@ export const DCFSelector: React.FC<DCFSelectorProps> = ({
     return (
       <div className={`p-4 bg-red-50 border border-red-200 rounded-lg ${className}`}>
         <p className="text-red-700 mb-2">{error}</p>
-        <Button 
-          onClick={fetchDCFSummaries} 
-          variant="outline" 
-          size="sm"
-          className="text-red-600 border-red-300 hover:bg-red-50"
-        >
-          <RefreshCw className="w-4 h-4 mr-2" />
-          Retry
-        </Button>
+        <div className="space-x-2">
+          <Button 
+            onClick={fetchDCFSummaries} 
+            variant="outline" 
+            size="sm"
+            className="text-red-600 border-red-300 hover:bg-red-50"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Retry
+          </Button>
+          <Button 
+            onClick={async () => {
+              console.log('🔄 Manual session debug triggered');
+              const result = await debugAuthState();
+              console.log('🧪 Manual debug result:', result);
+            }}
+            variant="outline" 
+            size="sm"
+            className="text-blue-600 border-blue-300 hover:bg-blue-50"
+          >
+            Debug Auth
+          </Button>
+        </div>
       </div>
     );
   }
