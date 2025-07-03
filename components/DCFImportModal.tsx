@@ -2,12 +2,7 @@ import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Calculator, ArrowRight, TrendingUp, DollarSign } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import { supabase, getValidSession, handleAuthError } from '@/utils/supabase';
 
 interface DCFSummary {
   id: string;
@@ -34,22 +29,12 @@ export function DCFImportModal({ onImport, trigger }: DCFImportModalProps) {
   const loadSummaries = async () => {
     setIsLoading(true);
     try {
-      // Try to get a fresh session - this will attempt to refresh if needed
-      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const { session, error: sessionError } = await getValidSession();
       
-      // If session is null or has error, try to refresh it
-      if (!session || sessionError) {
-        console.log('🔄 Session invalid or missing, attempting refresh...');
-        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-        
-        if (refreshError || !refreshData.session) {
-          console.error('❌ Session refresh failed:', refreshError);
-          console.error('Your session has expired. Please log in again.');
-          return;
-        }
-        
-        session = refreshData.session;
-        console.log('✅ Session refreshed successfully');
+      if (sessionError || !session) {
+        console.error('Your session has expired. Please log in again.');
+        await handleAuthError(sessionError);
+        return;
       }
 
       const response = await fetch('/api/dcf-summaries/list', {
@@ -63,10 +48,7 @@ export function DCFImportModal({ onImport, trigger }: DCFImportModalProps) {
         setSummaries(result.summaries || []);
       } else if (response.status === 401) {
         console.error('Authentication failed. Please log in again.');
-        await supabase.auth.signOut();
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 2000);
+        await handleAuthError('Authentication failed');
       } else {
         console.error('Failed to load summaries');
       }
@@ -79,24 +61,12 @@ export function DCFImportModal({ onImport, trigger }: DCFImportModalProps) {
 
   const handleImport = async (summaryId: string) => {
     try {
-      // Try to get a fresh session - this will attempt to refresh if needed
-      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const { session, error: sessionError } = await getValidSession();
       
-      // If session is null or has error, try to refresh it
-      if (!session || sessionError) {
-        console.log('🔄 Session invalid or missing, attempting refresh...');
-        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-        
-        if (refreshError || !refreshData.session) {
-          console.error('❌ Session refresh failed:', refreshError);
-          alert('Your session has expired. Please log in again.');
-          await supabase.auth.signOut();
-          window.location.href = '/login';
-          return;
-        }
-        
-        session = refreshData.session;
-        console.log('✅ Session refreshed successfully');
+      if (sessionError || !session) {
+        alert('Your session has expired. Please log in again.');
+        await handleAuthError(sessionError);
+        return;
       }
 
       // Fetch the full DCF summary data
@@ -139,8 +109,7 @@ export function DCFImportModal({ onImport, trigger }: DCFImportModalProps) {
         setIsOpen(false);
       } else if (response.status === 401) {
         alert('Authentication failed. Please log in again.');
-        await supabase.auth.signOut();
-        window.location.href = '/login';
+        await handleAuthError('Authentication failed');
       }
     } catch (error) {
       console.error('Error importing DCF data:', error);

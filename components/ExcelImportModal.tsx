@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, FileSpreadsheet, Upload, Eye, Download } from 'lucide-react';
-import { supabase } from '@/utils/supabase';
+import { supabase, getValidSession, handleAuthError } from '@/utils/supabase';
 
 interface Worksheet {
   name: string;
@@ -43,25 +43,12 @@ export default function ExcelImportModal({
     setSelectedFile(filename);
     
     try {
-      // Try to get a fresh session - this will attempt to refresh if needed
-      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const { session, error: sessionError } = await getValidSession();
       
-      // If session is null or has error, try to refresh it
-      if (!session || sessionError) {
-        console.log('🔄 Session invalid or missing, attempting refresh...');
-        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-        
-        if (refreshError || !refreshData.session) {
-          console.error('❌ Session refresh failed:', refreshError);
-          alert('Your session has expired. Please log in again.');
-          // Force logout and redirect to login
-          await supabase.auth.signOut();
-          window.location.href = '/login';
-          return;
-        }
-        
-        session = refreshData.session;
-        console.log('✅ Session refreshed successfully');
+      if (sessionError || !session) {
+        alert('Your session has expired. Please log in again.');
+        await handleAuthError(sessionError);
+        return;
       }
 
       // First, get list of available worksheets
@@ -77,8 +64,7 @@ export default function ExcelImportModal({
       if (!listResponse.ok) {
         if (listResponse.status === 401) {
           alert('Authentication failed. Please log in again.');
-          await supabase.auth.signOut();
-          window.location.href = '/login';
+          await handleAuthError('Authentication failed');
           return;
         }
         throw new Error('Failed to parse file');
@@ -120,8 +106,7 @@ export default function ExcelImportModal({
       if (!response.ok) {
         if (response.status === 401) {
           alert('Authentication failed. Please log in again.');
-          await supabase.auth.signOut();
-          window.location.href = '/login';
+          await handleAuthError('Authentication failed');
           return;
         }
         throw new Error('Failed to parse worksheet');
@@ -145,25 +130,12 @@ export default function ExcelImportModal({
     setSelectedWorksheet(worksheetName);
     
     try {
-      // Try to get a fresh session - this will attempt to refresh if needed
-      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const { session, error: sessionError } = await getValidSession();
       
-      // If session is null or has error, try to refresh it
-      if (!session || sessionError) {
-        console.log('🔄 Session invalid or missing, attempting refresh...');
-        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-        
-        if (refreshError || !refreshData.session) {
-          console.error('❌ Session refresh failed:', refreshError);
-          alert('Your session has expired. Please log in again.');
-          // Force logout and redirect to login
-          await supabase.auth.signOut();
-          window.location.href = '/login';
-          return;
-        }
-        
-        session = refreshData.session;
-        console.log('✅ Session refreshed successfully');
+      if (sessionError || !session) {
+        alert('Your session has expired. Please log in again.');
+        await handleAuthError(sessionError);
+        return;
       }
 
       const response = await fetch(
@@ -178,8 +150,7 @@ export default function ExcelImportModal({
       if (!response.ok) {
         if (response.status === 401) {
           alert('Authentication failed. Please log in again.');
-          await supabase.auth.signOut();
-          window.location.href = '/login';
+          await handleAuthError('Authentication failed');
           return;
         }
         throw new Error('Failed to parse worksheet');

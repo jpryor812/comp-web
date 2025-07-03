@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '@/utils/supabase';
+import { supabase, getValidSession, handleAuthError } from '@/utils/supabase';
 import {
   Select,
   SelectContent,
@@ -129,22 +129,12 @@ export const DCFSelector: React.FC<DCFSelectorProps> = ({
     setError('');
     
     try {
-      // Try to get a fresh session - this will attempt to refresh if needed
-      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const { session, error: sessionError } = await getValidSession();
       
-      // If session is null or has error, try to refresh it
-      if (!session || sessionError) {
-        console.log('🔄 Session invalid or missing, attempting refresh...');
-        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-        
-        if (refreshError || !refreshData.session) {
-          console.error('❌ Session refresh failed:', refreshError);
-          setError('Your session has expired. Please log in again.');
-          return;
-        }
-        
-        session = refreshData.session;
-        console.log('✅ Session refreshed successfully');
+      if (sessionError || !session) {
+        setError('Your session has expired. Please log in again.');
+        await handleAuthError(sessionError);
+        return;
       }
 
       const response = await fetch('/api/dcf-summaries/list', {
@@ -159,10 +149,7 @@ export const DCFSelector: React.FC<DCFSelectorProps> = ({
         setDcfSummaries(result.summaries || []);
       } else if (response.status === 401) {
         setError('Authentication failed. Please log in again.');
-        await supabase.auth.signOut();
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 2000);
+        await handleAuthError('Authentication failed');
       } else {
         setError(result.error || 'Failed to fetch DCF summaries');
       }
@@ -181,9 +168,11 @@ export const DCFSelector: React.FC<DCFSelectorProps> = ({
     setError('');
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
+      const { session, error: sessionError } = await getValidSession();
+      
+      if (sessionError || !session) {
         setError('Please log in to access DCF details');
+        await handleAuthError(sessionError);
         return;
       }
 
@@ -197,6 +186,9 @@ export const DCFSelector: React.FC<DCFSelectorProps> = ({
       
       if (response.ok && result.summary) {
         onDCFSelected(result.summary);
+      } else if (response.status === 401) {
+        setError('Authentication failed. Please log in again.');
+        await handleAuthError('Authentication failed');
       } else {
         setError(result.error || 'Failed to fetch DCF details');
       }

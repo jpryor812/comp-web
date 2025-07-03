@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { supabase, getCurrentUser } from '@/utils/supabase';
+import { supabase, getCurrentUser, getValidSession, handleAuthError } from '@/utils/supabase';
 import DCFSummaryTable from '@/components/DCFSummaryTable';
 import ExcelImportModal from '@/components/ExcelImportModal';
 
@@ -39,11 +39,11 @@ export default function DCFBuilderPage() {
 
   const loadSubmissions = async () => {
     try {
-      // Get the user's session for authentication
-      const { data: { session } } = await supabase.auth.getSession();
+      const { session, error: sessionError } = await getValidSession();
       
-      if (!session) {
-        console.log('No session found for loading submissions');
+      if (sessionError || !session) {
+        console.log('Your session has expired. Please log in again.');
+        await handleAuthError(sessionError);
         return;
       }
 
@@ -54,8 +54,10 @@ export default function DCFBuilderPage() {
       });
       
       const data = await response.json();
-      if (data.submissions) {
+      if (response.ok && data.submissions) {
         setSubmissions(data.submissions);
+      } else if (response.status === 401) {
+        await handleAuthError('Authentication failed');
       }
     } catch (error) {
       console.error('Error loading submissions:', error);
@@ -92,11 +94,11 @@ export default function DCFBuilderPage() {
     setUploadStatus('Uploading...');
 
     try {
-      // Get the user's session for authentication
-      const { data: { session } } = await supabase.auth.getSession();
+      const { session, error: sessionError } = await getValidSession();
       
-      if (!session) {
+      if (sessionError || !session) {
         setUploadStatus('Please log in to upload files');
+        await handleAuthError(sessionError);
         setUploading(false);
         return;
       }
@@ -121,6 +123,9 @@ export default function DCFBuilderPage() {
         loadSubmissions(); // Reload submissions
         // Reset file input
         event.target.value = '';
+      } else if (response.status === 401) {
+        setUploadStatus('Authentication failed. Please log in again.');
+        await handleAuthError('Authentication failed');
       } else {
         setUploadStatus(result.error || 'Upload failed');
       }
