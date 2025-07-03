@@ -286,8 +286,23 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
 
   const loadExistingSummary = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
+      // Try to get a fresh session - this will attempt to refresh if needed
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      // If session is null or has error, try to refresh it
+      if (!session || sessionError) {
+        console.log('🔄 Session invalid or missing, attempting refresh...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshData.session) {
+          console.error('❌ Session refresh failed:', refreshError);
+          setSaveStatus('Your session has expired. Please log in again.');
+          return;
+        }
+        
+        session = refreshData.session;
+        console.log('✅ Session refreshed successfully');
+      }
 
       const response = await fetch(`/api/dcf-summaries?submissionId=${submissionId}`, {
         headers: {
@@ -300,9 +315,16 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
         if (result.summary) {
           setData(result.summary);
         }
+      } else if (response.status === 401) {
+        setSaveStatus('Authentication failed. Please log in again.');
+        await supabase.auth.signOut();
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 2000);
       }
     } catch (error) {
       console.error('Error loading summary:', error);
+      setSaveStatus('Error loading existing summary');
     }
   };
 
@@ -362,11 +384,23 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
     setSaveStatus('Saving...');
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setSaveStatus('Please log in to save');
-        setIsLoading(false);
-        return;
+      // Try to get a fresh session - this will attempt to refresh if needed
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      // If session is null or has error, try to refresh it
+      if (!session || sessionError) {
+        console.log('🔄 Session invalid or missing, attempting refresh...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshData.session) {
+          console.error('❌ Session refresh failed:', refreshError);
+          setSaveStatus('Your session has expired. Please log in again.');
+          setIsLoading(false);
+          return;
+        }
+        
+        session = refreshData.session;
+        console.log('✅ Session refreshed successfully');
       }
 
       const response = await fetch('/api/dcf-summaries', {
@@ -384,6 +418,12 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
         setSaveStatus('Saved successfully!');
         setData(prev => ({ ...prev, id: result.summary.id }));
         onSave?.(result.summary);
+      } else if (response.status === 401) {
+        setSaveStatus('Authentication failed. Please log in again.');
+        await supabase.auth.signOut();
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 2000);
       } else {
         setSaveStatus(result.error || 'Save failed');
       }

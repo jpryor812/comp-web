@@ -34,10 +34,22 @@ export function DCFImportModal({ onImport, trigger }: DCFImportModalProps) {
   const loadSummaries = async () => {
     setIsLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        console.error('No session found');
-        return;
+      // Try to get a fresh session - this will attempt to refresh if needed
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      // If session is null or has error, try to refresh it
+      if (!session || sessionError) {
+        console.log('🔄 Session invalid or missing, attempting refresh...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshData.session) {
+          console.error('❌ Session refresh failed:', refreshError);
+          console.error('Your session has expired. Please log in again.');
+          return;
+        }
+        
+        session = refreshData.session;
+        console.log('✅ Session refreshed successfully');
       }
 
       const response = await fetch('/api/dcf-summaries/list', {
@@ -49,6 +61,12 @@ export function DCFImportModal({ onImport, trigger }: DCFImportModalProps) {
       if (response.ok) {
         const result = await response.json();
         setSummaries(result.summaries || []);
+      } else if (response.status === 401) {
+        console.error('Authentication failed. Please log in again.');
+        await supabase.auth.signOut();
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 2000);
       } else {
         console.error('Failed to load summaries');
       }
@@ -61,8 +79,25 @@ export function DCFImportModal({ onImport, trigger }: DCFImportModalProps) {
 
   const handleImport = async (summaryId: string) => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
+      // Try to get a fresh session - this will attempt to refresh if needed
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      // If session is null or has error, try to refresh it
+      if (!session || sessionError) {
+        console.log('🔄 Session invalid or missing, attempting refresh...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshData.session) {
+          console.error('❌ Session refresh failed:', refreshError);
+          alert('Your session has expired. Please log in again.');
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
+        
+        session = refreshData.session;
+        console.log('✅ Session refreshed successfully');
+      }
 
       // Fetch the full DCF summary data
       const response = await fetch(`/api/dcf-summaries?summaryId=${summaryId}`, {
@@ -102,6 +137,10 @@ export function DCFImportModal({ onImport, trigger }: DCFImportModalProps) {
         
         onImport(mappedData);
         setIsOpen(false);
+      } else if (response.status === 401) {
+        alert('Authentication failed. Please log in again.');
+        await supabase.auth.signOut();
+        window.location.href = '/login';
       }
     } catch (error) {
       console.error('Error importing DCF data:', error);

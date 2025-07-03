@@ -43,9 +43,25 @@ export default function ExcelImportModal({
     setSelectedFile(filename);
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        throw new Error('No session found');
+      // Try to get a fresh session - this will attempt to refresh if needed
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      // If session is null or has error, try to refresh it
+      if (!session || sessionError) {
+        console.log('🔄 Session invalid or missing, attempting refresh...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshData.session) {
+          console.error('❌ Session refresh failed:', refreshError);
+          alert('Your session has expired. Please log in again.');
+          // Force logout and redirect to login
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
+        
+        session = refreshData.session;
+        console.log('✅ Session refreshed successfully');
       }
 
       // First, get list of available worksheets
@@ -59,6 +75,12 @@ export default function ExcelImportModal({
       );
 
       if (!listResponse.ok) {
+        if (listResponse.status === 401) {
+          alert('Authentication failed. Please log in again.');
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
         throw new Error('Failed to parse file');
       }
 
@@ -96,6 +118,12 @@ export default function ExcelImportModal({
       );
 
       if (!response.ok) {
+        if (response.status === 401) {
+          alert('Authentication failed. Please log in again.');
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
         throw new Error('Failed to parse worksheet');
       }
 
@@ -117,9 +145,25 @@ export default function ExcelImportModal({
     setSelectedWorksheet(worksheetName);
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        throw new Error('No session found');
+      // Try to get a fresh session - this will attempt to refresh if needed
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      // If session is null or has error, try to refresh it
+      if (!session || sessionError) {
+        console.log('🔄 Session invalid or missing, attempting refresh...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshData.session) {
+          console.error('❌ Session refresh failed:', refreshError);
+          alert('Your session has expired. Please log in again.');
+          // Force logout and redirect to login
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
+        
+        session = refreshData.session;
+        console.log('✅ Session refreshed successfully');
       }
 
       const response = await fetch(
@@ -132,6 +176,12 @@ export default function ExcelImportModal({
       );
 
       if (!response.ok) {
+        if (response.status === 401) {
+          alert('Authentication failed. Please log in again.');
+          await supabase.auth.signOut();
+          window.location.href = '/login';
+          return;
+        }
         throw new Error('Failed to parse worksheet');
       }
 

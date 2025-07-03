@@ -129,10 +129,22 @@ export const DCFSelector: React.FC<DCFSelectorProps> = ({
     setError('');
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setError('Please log in to access DCF summaries');
-        return;
+      // Try to get a fresh session - this will attempt to refresh if needed
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      // If session is null or has error, try to refresh it
+      if (!session || sessionError) {
+        console.log('🔄 Session invalid or missing, attempting refresh...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshData.session) {
+          console.error('❌ Session refresh failed:', refreshError);
+          setError('Your session has expired. Please log in again.');
+          return;
+        }
+        
+        session = refreshData.session;
+        console.log('✅ Session refreshed successfully');
       }
 
       const response = await fetch('/api/dcf-summaries/list', {
@@ -145,6 +157,12 @@ export const DCFSelector: React.FC<DCFSelectorProps> = ({
       
       if (response.ok) {
         setDcfSummaries(result.summaries || []);
+      } else if (response.status === 401) {
+        setError('Authentication failed. Please log in again.');
+        await supabase.auth.signOut();
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 2000);
       } else {
         setError(result.error || 'Failed to fetch DCF summaries');
       }

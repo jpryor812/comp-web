@@ -303,4 +303,68 @@ export async function fetchChallengeOptions() {
     const { error } = await supabase.auth.signOut();
     return { error };
   }
+
+  // Session management utility to handle auth consistently across the app
+  export async function getValidSession() {
+    try {
+      // Try to get current session
+      let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      // If session is null or has error, try to refresh it
+      if (!session || sessionError) {
+        console.log('🔄 Session invalid or missing, attempting refresh...');
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshData.session) {
+          console.error('❌ Session refresh failed:', refreshError);
+          return { session: null, error: 'Session expired' };
+        }
+        
+        session = refreshData.session;
+        console.log('✅ Session refreshed successfully');
+      }
+      
+      return { session, error: null };
+    } catch (error) {
+      console.error('Error getting valid session:', error);
+      return { session: null, error: 'Authentication error' };
+    }
+  }
+
+  // Handle authentication errors consistently
+  export async function handleAuthError(error = 'Authentication failed') {
+    console.error('❌ Auth error:', error);
+    await supabase.auth.signOut();
+    
+    // Give user feedback before redirect
+    alert(`${error}. Redirecting to login...`);
+    
+    setTimeout(() => {
+      window.location.href = '/login';
+    }, 1500);
+  }
+
+  // Make authenticated API request with automatic session refresh
+  export async function makeAuthenticatedRequest(url, options = {}) {
+    const { session, error } = await getValidSession();
+    
+    if (error || !session) {
+      throw new Error('Authentication required');
+    }
+    
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...options.headers,
+        'Authorization': `Bearer ${session.access_token}`,
+      },
+    });
+    
+    if (response.status === 401) {
+      await handleAuthError('Session expired');
+      throw new Error('Authentication failed');
+    }
+    
+    return response;
+  }
   
