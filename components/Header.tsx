@@ -21,9 +21,120 @@ interface HeaderProps {
 export default function Header({ userType = 'student', profile }: HeaderProps) {
   const router = useRouter();
   
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
+  // Detect if user is on Chrome
+  const isChrome = typeof window !== 'undefined' && /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator.vendor);
+  
+  const handleLogout = async (event?: React.MouseEvent) => {
+    const debugMode = event?.shiftKey || false;
+    
+    if (debugMode) {
+      console.log('🐛 DEBUG MODE ENABLED - Detailed logout debugging');
+      console.log('🔍 Browser info:', {
+        userAgent: navigator.userAgent,
+        isChrome,
+        cookieEnabled: navigator.cookieEnabled,
+        language: navigator.language,
+        onLine: navigator.onLine
+      });
+      
+      // Check current auth state
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        console.log('🔐 Current session state:', {
+          hasSession: !!session,
+          sessionError: error?.message,
+          userId: session?.user?.id,
+          expiresAt: session?.expires_at
+        });
+      } catch (authError) {
+        console.error('❌ Error checking auth state:', authError);
+      }
+      
+      // Check storage
+      const storageInfo = {
+        localStorageKeys: Object.keys(localStorage).filter(key => 
+          key.includes('supabase') || key.includes('auth')
+        ),
+        sessionStorageKeys: Object.keys(sessionStorage).filter(key => 
+          key.includes('supabase') || key.includes('auth')
+        )
+      };
+      console.log('💾 Storage info:', storageInfo);
+      
+      if (!confirm('Continue with logout?')) {
+        return;
+      }
+    }
+    
+    console.log('🚪 Logout initiated...', { isChrome, debugMode, userAgent: navigator.userAgent });
+    
+    try {
+      // Add loading state prevention (prevent multiple clicks)
+      const button = document.querySelector('button[title="Logout"]') as HTMLButtonElement;
+      if (button) {
+        button.disabled = true;
+        button.style.opacity = '0.5';
+      }
+
+      console.log('🔓 Calling supabase.auth.signOut()...');
+      const { error } = await supabase.auth.signOut();
+      
+      if (error) {
+        console.error('❌ Logout error:', error);
+        throw error;
+      }
+      
+      console.log('✅ Supabase logout successful');
+      
+      // Clear any additional browser storage that might interfere
+      try {
+        localStorage.removeItem('supabase.auth.token');
+        sessionStorage.clear();
+        console.log('🧹 Cleared additional storage');
+      } catch (storageError) {
+        console.warn('⚠️ Could not clear storage:', storageError);
+      }
+      
+      // Chrome-specific handling
+      if (isChrome) {
+        console.log('🌐 Chrome detected - using Chrome-specific logout');
+        // Longer delay for Chrome
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        // Force a page reload before redirect in Chrome
+        window.location.replace('/login');
+      } else {
+        // Standard handling for other browsers
+        console.log('🔄 Standard browser - using normal redirect');
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        } else {
+          router.push('/login');
+        }
+      }
+      
+    } catch (error) {
+      console.error('💥 Logout failed:', error);
+      
+      // Re-enable button
+      const button = document.querySelector('button[title="Logout"]') as HTMLButtonElement;
+      if (button) {
+        button.disabled = false;
+        button.style.opacity = '1';
+      }
+      
+      // Show user feedback
+      alert('Logout failed. Please try again or refresh the page.');
+      
+      // Force redirect even if logout failed (as a fallback)
+      if (confirm('Force logout and redirect to login page?')) {
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.href = '/login';
+      }
+    }
   };
 
   // Mock data for students
@@ -194,7 +305,7 @@ export default function Header({ userType = 'student', profile }: HeaderProps) {
         <button
           onClick={handleLogout}
           className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-          title="Logout"
+          title="Logout (Hold Shift + Click for debug mode)"
         >
           <LogOut className="h-5 w-5 text-gray-500" />
         </button>

@@ -65,6 +65,73 @@ export default function DCFBuilderPage() {
     window.location.reload();
   };
 
+  const testDCFAPIs = async () => {
+    console.log('🧪 Testing DCF APIs...');
+    const results: any = {};
+    
+    try {
+      // Test debug endpoint
+      const debugResponse = await fetch('/api/debug-dcf');
+      results.debug_endpoint = {
+        status: debugResponse.status,
+        ok: debugResponse.ok,
+        data: debugResponse.ok ? await debugResponse.json() : null
+      };
+      
+      // Test with authentication if we have a session
+      const { session, error: sessionError } = await getValidSession();
+      
+      if (session && !sessionError) {
+        // Test dcf-summaries/list endpoint
+        const summariesResponse = await fetch('/api/dcf-summaries/list', {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+        });
+        results.dcf_summaries_list = {
+          status: summariesResponse.status,
+          ok: summariesResponse.ok,
+          data: summariesResponse.ok ? await summariesResponse.json() : await summariesResponse.text()
+        };
+        
+        // Test dcf-spreadsheets/submissions endpoint
+        const submissionsResponse = await fetch('/api/dcf-spreadsheets/submissions', {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+        });
+        results.dcf_submissions = {
+          status: submissionsResponse.status,
+          ok: submissionsResponse.ok,
+          data: submissionsResponse.ok ? await submissionsResponse.json() : await submissionsResponse.text()
+        };
+        
+        // Test authenticated debug endpoint
+        const authDebugResponse = await fetch('/api/debug-dcf', {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+        });
+        results.debug_with_auth = {
+          status: authDebugResponse.status,
+          ok: authDebugResponse.ok,
+          data: authDebugResponse.ok ? await authDebugResponse.json() : null
+        };
+      } else {
+        results.authentication_issue = {
+          sessionError,
+          message: 'No valid session found - cannot test authenticated endpoints'
+        };
+      }
+      
+    } catch (error: any) {
+      results.test_error = error.message;
+    }
+    
+    console.log('🧪 DCF API Test Results:', results);
+    setDebugInfo({ ...debugInfo, apiTests: results });
+  };
+
   const loadSubmissions = async () => {
     console.log('🔍 DCF Builder: Starting loadSubmissions...');
     
@@ -250,35 +317,110 @@ export default function DCFBuilderPage() {
         {tab === 'debug' && (
           <div className="space-y-6">
             <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4">
-              <h3 className="text-lg font-semibold text-yellow-800 mb-2">🐛 Authentication Debug</h3>
-              <p className="text-yellow-700 mb-4">This tab helps diagnose authentication issues. Check the browser console for detailed logs.</p>
+              <h3 className="text-lg font-semibold text-yellow-800 mb-2">🐛 DCF Builder Debug</h3>
+              <p className="text-yellow-700 mb-4">This tab helps diagnose DCF API and authentication issues. Check the browser console for detailed logs.</p>
               
-              <div className="space-x-4">
-                <button 
-                  onClick={testSession}
-                  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-                >
-                  Test Session
-                </button>
-                <button 
-                  onClick={loadUser}
-                  className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
-                >
-                  Reload User
-                </button>
-                <button 
-                  onClick={clearBrowserData}
-                  className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
-                >
-                  Clear Browser Data & Reload
-                </button>
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                  <h4 className="font-semibold text-yellow-800 mb-2">Authentication Tests:</h4>
+                  <div className="space-y-2">
+                    <button 
+                      onClick={testSession}
+                      className="w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                    >
+                      Test Session
+                    </button>
+                    <button 
+                      onClick={loadUser}
+                      className="w-full bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+                    >
+                      Reload User
+                    </button>
+                  </div>
+                </div>
+                
+                <div>
+                  <h4 className="font-semibold text-yellow-800 mb-2">DCF API Tests:</h4>
+                  <div className="space-y-2">
+                    <button 
+                      onClick={testDCFAPIs}
+                      className="w-full bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700"
+                    >
+                      Test DCF APIs
+                    </button>
+                    <button 
+                      onClick={clearBrowserData}
+                      className="w-full bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                    >
+                      Clear Browser Data & Reload
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
             {debugInfo && (
               <div className="bg-gray-50 p-4 rounded border">
                 <h4 className="font-semibold mb-2">Debug Information:</h4>
-                <pre className="text-xs overflow-auto">{JSON.stringify(debugInfo, null, 2)}</pre>
+                
+                {debugInfo.apiTests && (
+                  <div className="mb-4">
+                    <h5 className="font-medium text-gray-800 mb-2">🧪 DCF API Test Results:</h5>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                      {debugInfo.apiTests.debug_endpoint && (
+                        <div className={`p-3 rounded ${debugInfo.apiTests.debug_endpoint.ok ? 'bg-green-100' : 'bg-red-100'}`}>
+                          <div className="font-medium">Debug Endpoint:</div>
+                          <div className="text-sm">Status: {debugInfo.apiTests.debug_endpoint.status}</div>
+                          {debugInfo.apiTests.debug_endpoint.data?.environment_variables && (
+                            <div className="text-xs mt-1">
+                              Env Vars: {Object.entries(debugInfo.apiTests.debug_endpoint.data.environment_variables)
+                                .map(([key, value]) => `${key}:${value ? '✅' : '❌'}`).join(', ')}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
+                      {debugInfo.apiTests.dcf_summaries_list && (
+                        <div className={`p-3 rounded ${debugInfo.apiTests.dcf_summaries_list.ok ? 'bg-green-100' : 'bg-red-100'}`}>
+                          <div className="font-medium">DCF Summaries List:</div>
+                          <div className="text-sm">Status: {debugInfo.apiTests.dcf_summaries_list.status}</div>
+                          {debugInfo.apiTests.dcf_summaries_list.data && typeof debugInfo.apiTests.dcf_summaries_list.data === 'object' && (
+                            <div className="text-xs mt-1">
+                              Count: {debugInfo.apiTests.dcf_summaries_list.data.count || 0}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
+                      {debugInfo.apiTests.dcf_submissions && (
+                        <div className={`p-3 rounded ${debugInfo.apiTests.dcf_submissions.ok ? 'bg-green-100' : 'bg-red-100'}`}>
+                          <div className="font-medium">DCF Submissions:</div>
+                          <div className="text-sm">Status: {debugInfo.apiTests.dcf_submissions.status}</div>
+                          {debugInfo.apiTests.dcf_submissions.data && typeof debugInfo.apiTests.dcf_submissions.data === 'object' && (
+                            <div className="text-xs mt-1">
+                              Count: {debugInfo.apiTests.dcf_submissions.data.submissions?.length || 0}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
+                      {debugInfo.apiTests.authentication_issue && (
+                        <div className="p-3 rounded bg-orange-100 md:col-span-2">
+                          <div className="font-medium">Authentication Issue:</div>
+                          <div className="text-sm">{debugInfo.apiTests.authentication_issue.message}</div>
+                          {debugInfo.apiTests.authentication_issue.sessionError && (
+                            <div className="text-xs mt-1">Error: {debugInfo.apiTests.authentication_issue.sessionError}</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                
+                <details className="mt-4">
+                  <summary className="cursor-pointer font-medium text-gray-700">🔍 Full Debug JSON</summary>
+                  <pre className="text-xs overflow-auto mt-2 bg-white p-2 rounded border">{JSON.stringify(debugInfo, null, 2)}</pre>
+                </details>
               </div>
             )}
 

@@ -56,11 +56,11 @@ export async function getCurrentUser() {
 export function hasRouteAccess(userType, route) {
   const studentRoutes = [
     '/', '/dashboard', '/portfolio', '/invest', '/stocks', '/challenges', '/education', 
-    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview'
+    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview', '/careers'
   ];
   
   const recruiterRoutes = [
-    '/employer', '/employer/dashboard', '/employer/job-preview', '/careers', '/applicants', '/company-about-us'
+    '/employer', '/employer/dashboard', '/employer/job-preview', '/applicants', '/company-about-us'
   ];
   
   const publicRoutes = ['/login', '/signup', '/reset-password'];
@@ -300,8 +300,35 @@ export async function fetchChallengeOptions() {
 
   // Log out the current user
   export async function logOut() {
-    const { error } = await supabase.auth.signOut();
-    return { error };
+    console.log('🚪 Utility logOut called');
+    
+    // Detect if user is on Chrome
+    const isChrome = typeof window !== 'undefined' && /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator.vendor);
+    console.log('🌐 logOut - Browser detected:', { isChrome, userAgent: navigator.userAgent });
+    
+    try {
+      const { error } = await supabase.auth.signOut();
+      
+      if (error) {
+        console.error('❌ LogOut error:', error);
+      } else {
+        console.log('✅ LogOut successful');
+      }
+      
+      // Clear storage for Chrome compatibility
+      try {
+        localStorage.removeItem('supabase.auth.token');
+        sessionStorage.clear();
+        console.log('🧹 Cleared storage in logOut');
+      } catch (storageError) {
+        console.warn('⚠️ Could not clear storage in logOut:', storageError);
+      }
+      
+      return { error };
+    } catch (exception) {
+      console.error('💥 LogOut exception:', exception);
+      return { error: exception };
+    }
   }
 
   // Session management utility to handle auth consistently across the app
@@ -362,14 +389,47 @@ export async function fetchChallengeOptions() {
   // Handle authentication errors consistently
   export async function handleAuthError(error = 'Authentication failed') {
     console.error('❌ Auth error:', error);
-    await supabase.auth.signOut();
+    
+    // Detect if user is on Chrome
+    const isChrome = typeof window !== 'undefined' && /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator.vendor);
+    console.log('🌐 handleAuthError - Browser detected:', { isChrome, userAgent: navigator.userAgent });
+    
+    try {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) {
+        console.error('❌ SignOut error in handleAuthError:', signOutError);
+      } else {
+        console.log('✅ SignOut successful in handleAuthError');
+      }
+    } catch (signOutException) {
+      console.error('💥 SignOut exception in handleAuthError:', signOutException);
+    }
+    
+    // Clear storage for Chrome compatibility
+    try {
+      localStorage.removeItem('supabase.auth.token');
+      sessionStorage.clear();
+      console.log('🧹 Cleared storage in handleAuthError');
+    } catch (storageError) {
+      console.warn('⚠️ Could not clear storage in handleAuthError:', storageError);
+    }
     
     // Give user feedback before redirect
     alert(`${error}. Redirecting to login...`);
     
-    setTimeout(() => {
-      window.location.href = '/login';
-    }, 1500);
+    if (isChrome) {
+      // Chrome-specific handling with longer delay
+      console.log('🌐 Chrome detected in handleAuthError - using replace');
+      setTimeout(() => {
+        window.location.replace('/login');
+      }, 2000);
+    } else {
+      // Standard handling for other browsers
+      console.log('🔄 Standard browser in handleAuthError - using href');
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 1500);
+    }
   }
 
   // Make authenticated API request with automatic session refresh
