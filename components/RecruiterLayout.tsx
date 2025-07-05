@@ -20,7 +20,7 @@ interface RecruiterLayoutProps {
 
 export default function RecruiterLayout({ children, profile }: RecruiterLayoutProps) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-teal-100">
+    <div className="min-h-screen">
       <Sidebar userType="recruiter" />
       <main className="pl-64">
         <Header userType="recruiter" profile={profile} />

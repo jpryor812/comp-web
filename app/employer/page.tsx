@@ -75,6 +75,11 @@ export default function PostJobPage() {
   const [otherRequirement, setOtherRequirement] = useState('none');
   const [otherText, setOtherText] = useState('');
 
+  // Add job logistics state
+  const [jobType, setJobType] = useState('full-time');
+  const [location, setLocation] = useState('');
+  const [workFormat, setWorkFormat] = useState('on-site');
+
   useEffect(() => {
     console.log("useEffect running");
     // Fetch challenge options
@@ -209,6 +214,9 @@ export default function PostJobPage() {
     const queryParams = new URLSearchParams({
       jobTitle,
       companyName,
+      jobType,
+      location,
+      workFormat,
       aboutCompany,
       jobDescription,
       tasks,
@@ -234,8 +242,8 @@ export default function PostJobPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center py-10">
-      <div className="w-full max-w-2xl space-y-8">
+    <div className="min-h-screen bg-animated-gradient flex flex-col items-center py-10">
+      <div className="w-full max-w-3xl space-y-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 mb-1">Post a Job</h1>
           <p className="text-lg text-gray-500 mb-6">Find the perfect candidates with targeted requirements</p>
@@ -280,6 +288,72 @@ export default function PostJobPage() {
                 onChange={(e) => setJobTitle(e.target.value)}
                 className="my-black-input w-full px-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 placeholder="Enter job title"
+              />
+            </div>
+          </div>
+          
+          {/* Job Type, Location, and Work Format - All in one row */}
+          <div className="grid grid-cols-11 gap-4 mb-4 items-end justify-between">
+            {/* Job Type - 3 columns */}
+            <div className="col-span-3">
+              <label htmlFor="jobType" className="block text-sm font-medium text-gray-700 mb-1">
+                Job Type
+              </label>
+              <select
+                id="jobType"
+                value={jobType}
+                onChange={(e) => setJobType(e.target.value)}
+                className="my-black-input w-full px-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              >
+                <option value="full-time">Full-time</option>
+                <option value="part-time">Part-time</option>
+                <option value="internship">Internship</option>
+                <option value="contract">Contract</option>
+                <option value="temporary">Temporary</option>
+              </select>
+            </div>
+
+            {/* Work Format - 5 columns */}
+            <div className="col-span-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Work Format
+              </label>
+              <div className="flex gap-2">
+                {['on-site', 'hybrid', 'remote'].map(format => (
+                  <label 
+                    key={format} 
+                    className={`flex items-center justify-center px-3 py-2 rounded-lg border cursor-pointer transition-all text-sm ${
+                      workFormat === format 
+                        ? 'bg-blue-50 border-blue-400 text-blue-700 font-medium' 
+                        : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="workFormat"
+                      value={format}
+                      checked={workFormat === format}
+                      onChange={() => setWorkFormat(format)}
+                      className="hidden"
+                    />
+                    <span className="capitalize text-xs">{format}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+                        
+            {/* Location - 4 columns */}
+            <div className="col-span-4">
+              <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">
+                Location
+              </label>
+              <input
+                type="text"
+                id="location"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                className="my-black-input w-full px-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                placeholder="Enter city, state, or region"
               />
             </div>
           </div>
