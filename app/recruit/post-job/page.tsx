@@ -238,7 +238,7 @@ export default function PostJobPage() {
       otherRequirement,
       otherText,
     });
-    window.open(`/employer/job-preview?${queryParams.toString()}`, '_blank');
+            window.open(`/recruit/job-preview?${queryParams.toString()}`, '_blank');
   };
 
   return (

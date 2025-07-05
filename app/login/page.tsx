@@ -71,7 +71,7 @@ export default function LoginPage() {
           if (result.profile.user_type === 'student') {
             router.push('/dashboard');
           } else {
-            router.push('/employer/dashboard');
+            router.push('/recruit');
           }
         }
       } else {

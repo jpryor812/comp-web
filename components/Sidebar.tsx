@@ -38,10 +38,9 @@ const studentNavLinks = [
 ];
 
 const recruiterNavLinks = [
-  { name: 'Dashboard', href: '/employer/dashboard', icon: Home },
-  { name: 'Post Jobs', href: '/employer', icon: Briefcase },
+  { name: 'Dashboard', href: '/recruit', icon: Home },
+  { name: 'Post Jobs', href: '/recruit/post-job', icon: Briefcase },
   { name: 'Applicants', href: '/applicants', icon: Users },
-  { name: 'Job Preview', href: '/employer/job-preview', icon: FileText },
   { name: 'About Us', href: '/company-about-us', icon: Building2 },
 ];
 
@@ -91,6 +90,8 @@ export default function Sidebar({ userType = 'student' }: SidebarProps) {
             const isActive =
               href === '/'
                 ? pathname === '/'
+                : href === '/recruit'
+                ? pathname === '/recruit'
                 : pathname.startsWith(href) && href !== '/';
             return (
               <li key={name}>

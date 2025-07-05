@@ -1,46 +1,9 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { getCurrentUser } from '@/utils/supabase';
 import { Building2, Users, FileText, TrendingUp, Plus, Eye, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 
-interface Profile {
-  id: string;
-  user_id: string;
-  username: string;
-  first_name: string;
-  last_name: string;
-  user_type: 'student' | 'recruiter';
-  email: string;
-}
-
 export default function RecruiterDashboard() {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const { profile: userProfile } = await getCurrentUser();
-        setProfile(userProfile);
-      } catch (error) {
-        console.error('Error fetching profile:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchProfile();
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
-      </div>
-    );
-  }
 
   const stats = [
     {
@@ -114,7 +77,7 @@ export default function RecruiterDashboard() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Recruiter Dashboard</h1>
-          <p className="text-gray-600">Welcome back, {profile ? `${profile.first_name} ${profile.last_name}` : 'Recruiter'}!</p>
+          <p className="text-gray-600">Welcome back! Here's your recruitment overview.</p>
         </div>
         <Link
           href="/careers"
@@ -167,7 +130,7 @@ export default function RecruiterDashboard() {
                     {job.status}
                   </span>
                   <Link
-                    href={`/employer/job-preview`}
+                    href={`/recruit/job-preview`}
                     className="inline-flex items-center p-2 text-gray-400 hover:text-gray-600 transition-colors"
                   >
                     <Eye className="h-4 w-4" />

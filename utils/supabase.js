@@ -60,7 +60,7 @@ export function hasRouteAccess(userType, route) {
   ];
   
   const recruiterRoutes = [
-    '/employer', '/employer/dashboard', '/employer/job-preview', '/applicants', '/company-about-us'
+    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/company-about-us'
   ];
   
   const publicRoutes = ['/login', '/signup', '/reset-password'];
@@ -334,17 +334,8 @@ export async function fetchChallengeOptions() {
   // Session management utility to handle auth consistently across the app
   export async function getValidSession() {
     try {
-      console.log('🔍 Checking for existing session...');
-      
       // Try to get current session
       let { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      
-      console.log('📋 Session check result:', {
-        hasSession: !!session,
-        sessionError: sessionError?.message,
-        userId: session?.user?.id,
-        expiresAt: session?.expires_at
-      });
       
       // If we have a valid session, check if it's expired
       if (session && !sessionError) {
@@ -353,35 +344,30 @@ export async function fetchChallengeOptions() {
         
         // If session is not expired, return it
         if (expiresAt && now < expiresAt) {
-          console.log('✅ Valid session found');
           return { session, error: null };
         }
         
         // Session is expired, try to refresh
-        console.log('🔄 Session expired, attempting refresh...');
         const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
         
         if (refreshError || !refreshData.session) {
-          console.error('❌ Session refresh failed:', refreshError?.message);
+          console.error('Session refresh failed:', refreshError?.message);
           return { session: null, error: refreshError?.message || 'Session refresh failed' };
         }
         
         session = refreshData.session;
-        console.log('✅ Session refreshed successfully');
         return { session, error: null };
       }
       
       // No session found or session error
       if (sessionError) {
-        console.error('❌ Session error:', sessionError.message);
-      } else {
-        console.log('ℹ️ No session found - user needs to log in');
+        console.error('Session error:', sessionError.message);
       }
       
       return { session: null, error: sessionError?.message || 'No session found' };
       
     } catch (error) {
-      console.error('💥 Error in getValidSession:', error);
+      console.error('Error in getValidSession:', error);
       return { session: null, error: 'Authentication error' };
     }
   }
