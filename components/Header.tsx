@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { Medal, Trophy, BarChart, Book, User, Building2, LogOut } from 'lucide-react';
-import { useAuth } from './AuthContext';
+import { supabase } from '@/utils/supabase';
 import { useRouter } from 'next/navigation';
 
 interface Profile {
@@ -20,11 +20,10 @@ interface HeaderProps {
 
 export default function Header({ userType = 'student', profile }: HeaderProps) {
   const router = useRouter();
-  const { signOut } = useAuth();
   
   const handleLogout = async () => {
     try {
-      await signOut();
+      await supabase.auth.signOut();
       router.push('/login');
     } catch (error) {
       console.error('Logout failed:', error);
