@@ -41,7 +41,11 @@ const recruiterNavLinks = [
   { name: 'Dashboard', href: '/recruit', icon: Home },
   { name: 'Post Jobs', href: '/recruit/post-job', icon: Briefcase },
   { name: 'Applicants', href: '/applicants', icon: Users },
-  { name: 'About Us', href: '/company-about-us', icon: Building2 },
+  { name: 'Company Profile', href: '/company-about-us', icon: Building2 },
+  { name: 'User Valuations', href: '/explore', icon: TrendingUp },
+  { name: 'Competitions', href: '/compete', icon: Trophy },
+
+
 ];
 
 const studentBottomLinks = [

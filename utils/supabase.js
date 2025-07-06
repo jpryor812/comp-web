@@ -60,7 +60,7 @@ export function hasRouteAccess(userType, route) {
   ];
   
   const recruiterRoutes = [
-    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/company-about-us'
+    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/company-about-us', '/explore', '/compete'
   ];
   
   const publicRoutes = ['/login', '/signup', '/reset-password'];

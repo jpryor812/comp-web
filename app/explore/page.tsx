@@ -328,7 +328,7 @@ export default function ExplorePage() {
             </div>
 
             {/* Stats */}
-            {/*
+          
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex flex-col justify-between">
                 <h3 className="font-semibold text-gray-900 mb-1">Filter Theses</h3>
@@ -472,7 +472,6 @@ export default function ExplorePage() {
                 </div>
               </div>
             </div>
-            */}
 
             {/* Theses Grid */}
             <div className="grid grid-cols-1 gap-6">

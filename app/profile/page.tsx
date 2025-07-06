@@ -3,47 +3,51 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
-  Settings, 
-  Bell, 
-  Shield, 
-  CreditCard, 
-  HelpCircle, 
-  LogOut, 
-  ChevronRight,
-  ChevronLeft,
   User,
-  Trophy,
-  Target,
-  TrendingUp,
-  BookOpen,
-  Star,
-  Edit
+  Edit,
+  Save,
+  X,
+  Camera
 } from 'lucide-react';
-import { BadgeGrid } from './components/BadgeGrid';
-import { BadgeData } from './components/BadgeGrid';
-import { Badge } from './components/Badge';
-import { MessagePopupText } from '@/components/MessagePopupText';
-import { MessageCountBadge } from '@/components/MessageCountBadge';
+import { supabase } from '@/utils/supabase';
+
+// Profile data types
+interface ProfileData {
+  id: string;
+  user_id: string;
+  first_name: string;
+  last_name: string;
+  username: string;
+  email: string;
+  user_type: string;
+  profile_picture_url: string;
+  summary_text: string;
+  university: string;
+  degree_major: string;
+  minor: string;
+  graduation_year_start: number;
+  graduation_year_end: number;
+  gpa: number;
+  relevant_coursework: string[];
+  professional_experience: any[];
+  projects: any[];
+  extracurricular: any[];
+  skills: string[];
+  industries_of_interest: string[];
+  current_level: number;
+  total_earnings: number;
+  streak_days: number;
+  rank_title: string;
+  total_challenges_completed: number;
+  total_lessons_completed: number;
+  total_competitions_participated: number;
+  total_investment_theses_written: number;
+}
 
 const TABS = [
   { key: 'applicant', label: 'Applicant Info' },
   { key: 'applications', label: 'Applications' },
   { key: 'settings', label: 'Settings' },
-];
-
-const messageSequence = [
-  'New message from JP Morgan',
-  'New message from Morgan Stanley',
-  'New message from Citibank',
-  'New message from Goldman Sachs',
-  'New message from BlackRock',
-  'New message from Capital One',
-  'New message from Citadel',
-  'New message from D.E. Shaw',
-  'New message from Deutsche Bank',
-  'New message from Wells Fargo',
-  'New message from Charles Schwab',
-  'New message from PNC Bank',
 ];
 
 export default function ProfilePage() {
@@ -52,154 +56,341 @@ export default function ProfilePage() {
   const [emailNotifications, setEmailNotifications] = useState(false);
   const [biometricAuth, setBiometricAuth] = useState(true);
   const [activeTab, setActiveTab] = useState('applicant');
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [animateNumbers, setAnimateNumbers] = useState(false);
-  const [messageCount, setMessageCount] = useState(0);
-  const [messageText, setMessageText] = useState<string | null>(null);
+  
+  // Profile data state
+  const [profileData, setProfileData] = useState<ProfileData | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [editedData, setEditedData] = useState<Partial<ProfileData>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  // Image upload state
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Trigger animation on mount
-  useEffect(() => {
-    setIsLoaded(true);
-    // Start number animation after entrance animation (1.2s) + pause (0.3s)
-    const timer = setTimeout(() => setAnimateNumbers(true), 5000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // After card animation, trigger sidebar message animation
-  useEffect(() => {
-    if (!animateNumbers) return;
-    // Wait for card animation to finish, then 1s pause
-    const timer = setTimeout(() => {
-      let i = 0;
-      function nextMessage() {
-        if (i < messageSequence.length) {
-          setMessageCount(i + 1);
-          setMessageText(messageSequence[i]);
-          i++;
-          // After the 4th message, flash every 100ms, otherwise use 600ms
-          const delay = i >= 4 ? 100 : 600;
-          setTimeout(nextMessage, delay);
-        } else {
-          // End animation after last message
-          setTimeout(() => {
-            setMessageCount(0);
-            setMessageText(null);
-          }, 600);
-        }
+  // Fetch profile data from Supabase
+  const fetchProfileData = async () => {
+    try {
+      setLoading(true);
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      
+      if (userError || !user) {
+        setError('User not authenticated');
+        return;
       }
-      nextMessage();
-    }, 1000 + 1000); // 1.5s for card + 1.5s for number anim
-    return () => {
-      setMessageCount(0);
-      setMessageText(null);
-    };
-  }, [animateNumbers]);
 
-  // User stats
-  const userStats = {
-    level: 8,
-    totalEarnings: 193,
-    completedLessons: 24,
-    streakDays: 7,
-    rank: 'Advanced Investor'
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (profileError) {
+        setError('Error fetching profile data');
+        console.error('Profile fetch error:', profileError);
+        return;
+      }
+
+      setProfileData(profile);
+      setError(null);
+    } catch (err) {
+      setError('An unexpected error occurred');
+      console.error('Error:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Achievement data
-  const achievements = [
-    { name: "First Investment", progress: 100, icon: "🚀", completed: true, description: "Purchase a stock and become an official investor!" },
-    { name: "Investing Basics", progress: 80, icon: "📚", completed: false, description: "Complete the Investing Fundamentals education module" },
-    { name: "Market Pro", progress: 60, icon: "📈", completed: false, description: "Publish five reports on stocks you purchased and sold" },
-    { name: "Risk Master", progress: 40, icon: "🛡️", completed: false, description: "Complete the Risk Management education module" },
-    { name: "Options Wizard", progress: 20, icon: "✨", completed: false, description: "Successfully execute your first options trade" },
-  ];
+  // Update profile data in Supabase
+  const updateProfileData = async (updates: Partial<ProfileData>) => {
+    try {
+      setIsSaving(true);
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      
+      if (userError || !user) {
+        setError('User not authenticated');
+        return;
+      }
 
-  const completedAchievements = achievements.filter(a => a.completed).length;
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ ...updates, updated_at: new Date().toISOString() })
+        .eq('user_id', user.id)
+        .select()
+        .single();
 
-  // Example module data
-  const modules = [
-    { name: "Chapter 1: What is Investing?", completed: true },
-    { name: "Chapter 2: Intro to The Stock Market", completed: true },
-    { name: "Chapter 3: Personal Finance", completed: true },
-    { name: "Chapter 4: Interpreting Financial Statements", completed: true },
-    { name: "Chapter 5: Financial Ratios", completed: true },
-    { name: "Chapter 6: Intro to Valuation", completed: false },
-    { name: "Chapter 7: Intro to Microeconomics", completed: false },
-    { name: "Chapter 8: Intro to Macroeconomics", completed: false },
-    { name: "Chapter 9: Stock Valuation", completed: false },
-    // ...add more as needed
-  ];
+      if (error) {
+        setError('Error updating profile');
+        console.error('Profile update error:', error);
+        return;
+      }
 
-  // Example challenge data
-  const challenges = [
-    { name: "Excel Formulas (Hard)", difficulty: "easy", completed: true },
-    { name: "Mental Math Challenge (Medium)", difficulty: "medium", completed: true },
-    { name: "Build-a-DCF", difficulty: "hard", completed: false },
-    { name: "Market Analysis", difficulty: "medium", completed: false },
-    { name: "Financial Ratios (Easy)", difficulty: "hard", completed: true },
-  ];
-
-  // Badge data
-  const badges: BadgeData[] = [
-    {
-      icon: "🏆",
-      name: "Market Master",
-      description: "Beat the S&P500 in a quarter",
-      variant: "gold" as const,
-      earned: true
-    },
-    {
-      icon: "📈",
-      name: "Streak Champion",
-      description: "Complete at least one challenge a day for a week",
-      variant: "silver" as const,
-      earned: true
-    },
-    {
-      icon: "🎯",
-      name: "Sharp Shooter",
-      description: "Make 5 successful trades with over 20% profit",
-      variant: "gold" as const,
-      earned: false
-    },
-    {
-      icon: "📚",
-      name: "Knowledge Seeker",
-      description: "Complete all basic education modules",
-      variant: "bronze" as const,
-      earned: true
-    },
-    {
-      icon: "⭐",
-      name: "Rising Star",
-      description: "Featured in the top 10 performers of the month",
-      variant: "special" as const,
-      earned: false
-    },
-    {
-      icon: "🔥",
-      name: "Hot Streak",
-      description: "Maintain a winning streak of 10 trades",
-      variant: "gold" as const,
-      earned: false
+      setProfileData(data);
+      setEditedData({});
+      setIsEditing(false);
+      setError(null);
+    } catch (err) {
+      setError('An unexpected error occurred');
+      console.error('Error:', err);
+    } finally {
+      setIsSaving(false);
     }
-  ];
+  };
+
+  // Handle save action
+  const handleSave = () => {
+    if (Object.keys(editedData).length > 0) {
+      updateProfileData(editedData);
+    } else {
+      setIsEditing(false);
+    }
+  };
+
+  // Handle cancel action
+  const handleCancel = () => {
+    setEditedData({});
+    setIsEditing(false);
+  };
+
+  // Update edited data
+  const updateEditedField = (field: keyof ProfileData, value: any) => {
+    setEditedData(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Handle image upload
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setError('Please upload a valid image file (JPEG, PNG, GIF, or WebP)');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      setError('Image file size must be less than 5MB');
+      return;
+    }
+
+    try {
+      setUploadingImage(true);
+      setError(null);
+
+      // Get current user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        setError('User not authenticated');
+        return;
+      }
+
+      // Create unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+      const filePath = `profile-pictures/${fileName}`;
+
+      // Upload image to Supabase storage
+      const { data, error: uploadError } = await supabase.storage
+        .from('profile-images')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) {
+        console.error('Upload error:', uploadError);
+        setError('Failed to upload image. Please try again.');
+        return;
+      }
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('profile-images')
+        .getPublicUrl(filePath);
+
+      // Update profile with new image URL
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ profile_picture_url: publicUrl, updated_at: new Date().toISOString() })
+        .eq('user_id', user.id);
+
+      if (updateError) {
+        console.error('Update error:', updateError);
+        setError('Failed to update profile picture. Please try again.');
+        return;
+      }
+
+      // Update local state
+      setProfileData(prev => prev ? { ...prev, profile_picture_url: publicUrl } : null);
+      setImagePreview(publicUrl);
+      setError(null);
+      setSuccessMessage('Profile picture updated successfully!');
+
+    } catch (err) {
+      console.error('Error uploading image:', err);
+      setError('An unexpected error occurred while uploading the image.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  // Fetch profile data on mount
+  useEffect(() => {
+    fetchProfileData();
+  }, []);
+
+  // Auto-dismiss success message after 3 seconds
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => {
+        setSuccessMessage(null);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
+
+  // Handle loading and error states
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-500"></div>
+          <p className="mt-4 text-gray-600">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !profileData) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">{error}</p>
+          <button 
+            onClick={fetchProfileData}
+            className="bg-purple-600 text-white px-4 py-2 rounded-xl font-semibold hover:bg-purple-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!profileData) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-600">No profile data found</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Error Message */}
+      {error && (
+        <div className="mx-8 mt-4 mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+          <p>{error}</p>
+          <button 
+            onClick={() => setError(null)}
+            className="mt-2 text-sm underline hover:no-underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      
+      {/* Success Message */}
+      {successMessage && (
+        <div className="mx-8 mt-4 mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg">
+          <p>{successMessage}</p>
+          <button 
+            onClick={() => setSuccessMessage(null)}
+            className="mt-2 text-sm underline hover:no-underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      
       {/* Header */}
       <div className="relative bg-gradient-to-r from-purple-100 to-blue-100 h-40 rounded-b-3xl flex items-end">
         <div className="absolute left-8 bottom-2 flex items-center">
-          <div className="w-24 h-24 rounded-full bg-white border-4 border-purple-200 flex items-center justify-center shadow-lg">
-            <User className="w-12 h-12 text-purple-500" />
+          <div className="relative">
+            <div className="w-24 h-24 rounded-full bg-white border-4 border-purple-200 flex items-center justify-center shadow-lg overflow-hidden">
+              {profileData.profile_picture_url || imagePreview ? (
+                <img 
+                  src={imagePreview || profileData.profile_picture_url} 
+                  alt="Profile" 
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="w-12 h-12 text-purple-500" />
+              )}
+            </div>
+            {isEditing && (
+              <button
+                onClick={() => document.getElementById('profile-image-upload')?.click()}
+                disabled={uploadingImage}
+                className="absolute -bottom-2 -right-2 w-8 h-8 bg-purple-600 text-white rounded-full shadow-lg hover:bg-purple-700 flex items-center justify-center disabled:opacity-50"
+              >
+                {uploadingImage ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Camera className="w-4 h-4" />
+                )}
+              </button>
+            )}
           </div>
           <div className="ml-6">
-            <div className="text-2xl font-bold text-gray-800">Jane Doe</div>
-            <div className="text-sm text-gray-500">Lvl. 12</div>
+            <div className="text-2xl font-bold text-gray-800">
+              {profileData.first_name} {profileData.last_name}
+            </div>
+            <div className="text-sm text-gray-500">Lvl. {profileData.current_level}</div>
           </div>
         </div>
-        <button className="absolute right-8 top-8 bg-purple-600 text-white px-4 py-2 rounded-xl font-semibold shadow hover:bg-purple-700 flex items-center gap-2">
-          <Edit className="w-4 h-4" /> Edit Profile
-        </button>
+        
+        {/* Hidden file input for image upload */}
+        <input
+          id="profile-image-upload"
+          type="file"
+          accept="image/*"
+          onChange={handleImageUpload}
+          className="hidden"
+        />
+        <div className="absolute right-8 top-8 flex gap-2">
+          {isEditing ? (
+            <>
+              <button 
+                onClick={handleSave}
+                disabled={isSaving}
+                className="bg-green-600 text-white px-4 py-2 rounded-xl font-semibold shadow hover:bg-green-700 flex items-center gap-2 disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" /> {isSaving ? 'Saving...' : 'Save'}
+              </button>
+              <button 
+                onClick={handleCancel}
+                className="bg-gray-600 text-white px-4 py-2 rounded-xl font-semibold shadow hover:bg-gray-700 flex items-center gap-2"
+              >
+                <X className="w-4 h-4" /> Cancel
+              </button>
+            </>
+          ) : (
+            <button 
+              onClick={() => setIsEditing(true)}
+              className="bg-purple-600 text-white px-4 py-2 rounded-xl font-semibold shadow hover:bg-purple-700 flex items-center gap-2"
+            >
+              <Edit className="w-4 h-4" /> Edit Profile
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Tabs */}
@@ -222,118 +413,34 @@ export default function ProfilePage() {
 
         {/* Tab Content */}
         {activeTab === 'comp' && (
-          <div className="grid grid-cols-2 gap-6">
+          <div className="bg-white rounded-2xl p-8 shadow">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-bold text-gray-800 mb-2">Competition Dashboard</h2>
+              <p className="text-gray-600">This tab will show detailed competition information and achievements.</p>
+            </div>
+            
+            {/* Quick Stats */}
+            <div className="grid grid-cols-4 gap-4 mb-8">
+              <div className="text-center p-4 bg-purple-50 rounded-lg">
+                <div className="text-2xl font-bold text-purple-700">{profileData.current_level}</div>
+                <div className="text-sm text-purple-600">Current Level</div>
+              </div>
+              <div className="text-center p-4 bg-blue-50 rounded-lg">
+                <div className="text-2xl font-bold text-blue-700">{profileData.total_earnings}</div>
+                <div className="text-sm text-blue-600">Total Earnings</div>
+              </div>
+              <div className="text-center p-4 bg-green-50 rounded-lg">
+                <div className="text-2xl font-bold text-green-700">{profileData.streak_days}</div>
+                <div className="text-sm text-green-600">Day Streak</div>
+              </div>
+              <div className="text-center p-4 bg-orange-50 rounded-lg">
+                <div className="text-2xl font-bold text-orange-700">{profileData.rank_title}</div>
+                <div className="text-sm text-orange-600">Current Rank</div>
+              </div>
+            </div>
 
-            {/* Education Modules Completed */}
-            <div className="bg-white rounded-2xl p-6 shadow flex flex-col">
-              <div className="text-lg font-bold mb-">Education Modules Completed</div>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between mt-6 mb-2">
-                  <span className="text-sm text-gray-700 font-semibold">48/80 Lessons Completed</span>
-                  <span className="text-sm text-purple-600 font-bold">60% Complete</span>
-                </div>
-                <div className="w-full h-3 bg-gray-200 rounded-full mb-6">
-                  <div className="h-3 bg-purple-500 rounded-full transition-all duration-300" style={{ width: '60%' }} />
-                </div>
-              </div>
-              <div className="space-y-3">
-                {modules.map((mod, idx) => (
-                  <div
-                    key={idx}
-                    className={`relative flex items-center px-6 py-2 rounded-2xl shadow-sm transition
-                      ${mod.completed ? 'bg-purple-100' : 'bg-gray-100'}
-                    `}
-                  >
-                    <span className="text-xl mr-4">📖</span>
-                    <span className={`font-bold text-md
-                      ${mod.completed ? 'text-purple-700' : 'text-gray-400'}
-                    `}>
-                      {mod.name}
-                    </span>
-                    {mod.completed && (
-                      <span className="absolute top-2 right-4 text-green-600 text-lg font-semibold">✔️</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-            {/* Challenges Completed */}
-            <div className="bg-white rounded-2xl p-6 shadow flex flex-col">
-              <div className="text-lg font-bold mb-4">Challenges Completed</div>
-              <div className="space-y-3">
-                {challenges.map((chal, idx) => {
-                  let bg = 'bg-gray-100';
-                  let text = 'text-gray-400';
-                  if (chal.completed) {
-                    if (chal.difficulty === 'easy') {
-                      bg = 'bg-yellow-100';
-                      text = 'text-yellow-800';
-                    } else if (chal.difficulty === 'medium') {
-                      bg = 'bg-gray-200';
-                      text = 'text-gray-700';
-                    } else if (chal.difficulty === 'hard') {
-                      bg = 'bg-yellow-200';
-                      text = 'text-yellow-900';
-                    }
-                  }
-                  return (
-                    <div
-                      key={idx}
-                      className={`relative flex items-center px-6 py-2 rounded-2xl shadow-sm transition ${bg}`}
-                    >
-                      <span className={`font-bold text-md ${text}`}>{chal.name}</span>
-                      {chal.completed && (
-                        <svg className="absolute top-2 right-4 h-5 w-5 text-green-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-between mt-6 mb-2">
-                <span className="text-sm text-gray-700 font-semibold">
-                  {challenges.filter(c => c.completed).length}/{challenges.length} Challenges Completed
-                </span>
-              </div>
-            </div>
-            {/* Badges */}
-            <div className="bg-white rounded-2xl p-6 shadow col-span-4 md:col-span-4">
-              <div className="flex justify-between items-center mb-4">
-                <div className="text-lg font-bold">Badges</div>
-                <button className="text-purple-600 text-sm font-semibold hover:text-purple-700">See More</button>
-              </div>
-              <div className="overflow-x-auto pb-6 pt-2 px-4">
-                <div className="flex gap-12 min-w-max">
-                  {badges.slice(0, 4).map((badge, index) => (
-                    <Badge
-                      key={index}
-                      icon={badge.icon}
-                      name={badge.name}
-                      description={badge.description}
-                      variant={badge.variant}
-                      earned={badge.earned}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-                        {/* Competitions */}
-            <div className="bg-white rounded-2xl p-6 shadow col-span-2 md:col-span-2">
-              <div className="flex justify-between items-center mb-2">
-                <div className="text-lg font-bold">Competitions</div>
-                <span className="text-xs text-gray-400">Active: 2 • Next: Stock Wars (starts in 3 days)</span>
-              </div>
-              <div className="text-gray-700">You are currently ranked 5th in "Stock Wars".</div>
-            </div>
-            {/* Level Progress */}
-            <div className="bg-white rounded-2xl p-6 shadow col-span-2 md:col-span-2">
-              <div className="flex justify-between items-center mb-2">
-                <div className="text-lg font-bold">Level</div>
-                <span className="text-sm text-gray-500">Level 8</span>
-              </div>
-              <div className="w-full h-3 bg-gray-200 rounded-full mt-2">
-                <div className="h-3 bg-purple-500 rounded-full" style={{ width: '65%' }} />
-              </div>
-              <div className="text-xs text-gray-400 mt-1">65% to Level 9</div>
+            <div className="text-center text-gray-500">
+              <p>Competition features and detailed analytics coming soon...</p>
             </div>
           </div>
         )}
@@ -343,7 +450,19 @@ export default function ProfilePage() {
             {/* Summary */}
             <div>
               <h2 className="text-xl font-bold mb-2">Summary</h2>
-              <p className="text-gray-700">Motivated finance student with a passion for investment analysis, financial modeling, and technology-driven solutions. Seeking opportunities to apply analytical and quantitative skills in a dynamic team environment.</p>
+              {isEditing ? (
+                <textarea
+                  value={editedData.summary_text ?? profileData.summary_text ?? ''}
+                  onChange={(e) => updateEditedField('summary_text', e.target.value)}
+                  className="w-full p-3 border border-gray-300 rounded-lg text-gray-700 resize-none"
+                  rows={4}
+                  placeholder="Enter your professional summary..."
+                />
+              ) : (
+                <p className="text-gray-700">
+                  {profileData.summary_text || 'No summary provided yet. Click Edit Profile to add one.'}
+                </p>
+              )}
             </div>
 
             {/* Education */}
@@ -351,13 +470,98 @@ export default function ProfilePage() {
               <h2 className="text-xl font-bold mb-2">Education</h2>
               <div className="mb-2">
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-900">Carnegie Mellon University</span>
-                  <span className="text-gray-500 text-sm">2021 – 2025</span>
+                  {isEditing ? (
+                    <input
+                      value={editedData.university ?? profileData.university ?? ''}
+                      onChange={(e) => updateEditedField('university', e.target.value)}
+                      className="font-semibold text-gray-900 border-b border-gray-300 bg-transparent"
+                      placeholder="University name"
+                    />
+                  ) : (
+                    <span className="font-semibold text-gray-900">
+                      {profileData.university || 'University not specified'}
+                    </span>
+                  )}
+                  <div className="text-gray-500 text-sm">
+                    {isEditing ? (
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          value={editedData.graduation_year_start ?? profileData.graduation_year_start ?? ''}
+                          onChange={(e) => updateEditedField('graduation_year_start', parseInt(e.target.value))}
+                          className="w-20 border-b border-gray-300 bg-transparent text-center"
+                          placeholder="Start"
+                        />
+                        –
+                        <input
+                          type="number"
+                          value={editedData.graduation_year_end ?? profileData.graduation_year_end ?? ''}
+                          onChange={(e) => updateEditedField('graduation_year_end', parseInt(e.target.value))}
+                          className="w-20 border-b border-gray-300 bg-transparent text-center"
+                          placeholder="End"
+                        />
+                      </div>
+                    ) : (
+                      <span>
+                        {profileData.graduation_year_start && profileData.graduation_year_end
+                          ? `${profileData.graduation_year_start} – ${profileData.graduation_year_end}`
+                          : 'Years not specified'}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="text-gray-700 text-sm italic">B.A. in Economics, Minor in Computer Science</div>
+                <div className="text-gray-700 text-sm italic">
+                  {isEditing ? (
+                    <div className="flex gap-2 mt-2">
+                      <input
+                        value={editedData.degree_major ?? profileData.degree_major ?? ''}
+                        onChange={(e) => updateEditedField('degree_major', e.target.value)}
+                        className="flex-1 border-b border-gray-300 bg-transparent"
+                        placeholder="Major"
+                      />
+                      <input
+                        value={editedData.minor ?? profileData.minor ?? ''}
+                        onChange={(e) => updateEditedField('minor', e.target.value)}
+                        className="flex-1 border-b border-gray-300 bg-transparent"
+                        placeholder="Minor (optional)"
+                      />
+                    </div>
+                  ) : (
+                    <span>
+                      {profileData.degree_major ? `B.A. in ${profileData.degree_major}` : 'Degree not specified'}
+                      {profileData.minor && `, Minor in ${profileData.minor}`}
+                    </span>
+                  )}
+                </div>
                 <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
-                  <li>GPA: 3.8/4.0</li>
-                  <li>Relevant Coursework: Corporate Finance, Financial Accounting, Data Science</li>
+                  <li>
+                    GPA: {isEditing ? (
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="4.0"
+                        value={editedData.gpa ?? profileData.gpa ?? ''}
+                        onChange={(e) => updateEditedField('gpa', parseFloat(e.target.value))}
+                        className="w-16 border-b border-gray-300 bg-transparent"
+                        placeholder="3.8"
+                      />
+                    ) : (
+                      profileData.gpa ? `${profileData.gpa}/4.0` : 'Not specified'
+                    )}
+                  </li>
+                  <li>
+                    Relevant Coursework: {isEditing ? (
+                      <input
+                        value={editedData.relevant_coursework?.join(', ') ?? profileData.relevant_coursework?.join(', ') ?? ''}
+                        onChange={(e) => updateEditedField('relevant_coursework', e.target.value.split(', ').filter(c => c.trim()))}
+                        className="border-b border-gray-300 bg-transparent"
+                        placeholder="Course 1, Course 2, Course 3"
+                      />
+                    ) : (
+                      profileData.relevant_coursework?.join(', ') || 'Not specified'
+                    )}
+                  </li>
                 </ul>
               </div>
             </div>
@@ -365,50 +569,227 @@ export default function ProfilePage() {
             {/* Professional Experience */}
             <div>
               <h2 className="text-xl font-bold mb-2">Professional Experience</h2>
-              <div className="mb-4">
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-900">Equity Research Intern, Goldman Sachs</span>
-                  <span className="text-gray-500 text-sm">Summer 2024</span>
+              {isEditing ? (
+                <div className="space-y-4">
+                  {(editedData.professional_experience || profileData.professional_experience || []).map((exp: any, index: number) => (
+                    <div key={index} className="border border-gray-200 rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex-1 space-y-2">
+                          <div className="flex gap-2">
+                            <input
+                              value={exp.title || ''}
+                              onChange={(e) => {
+                                const newExp = [...(editedData.professional_experience || profileData.professional_experience || [])];
+                                newExp[index] = { ...newExp[index], title: e.target.value };
+                                updateEditedField('professional_experience', newExp);
+                              }}
+                              className="flex-1 border-b border-gray-300 bg-transparent font-semibold"
+                              placeholder="Job title"
+                            />
+                            <input
+                              value={exp.company || ''}
+                              onChange={(e) => {
+                                const newExp = [...(editedData.professional_experience || profileData.professional_experience || [])];
+                                newExp[index] = { ...newExp[index], company: e.target.value };
+                                updateEditedField('professional_experience', newExp);
+                              }}
+                              className="flex-1 border-b border-gray-300 bg-transparent font-semibold"
+                              placeholder="Company"
+                            />
+                          </div>
+                          <div className="flex gap-2">
+                            <input
+                              type="date"
+                              value={exp.start_date || ''}
+                              onChange={(e) => {
+                                const newExp = [...(editedData.professional_experience || profileData.professional_experience || [])];
+                                newExp[index] = { ...newExp[index], start_date: e.target.value };
+                                updateEditedField('professional_experience', newExp);
+                              }}
+                              className="border-b border-gray-300 bg-transparent text-sm"
+                            />
+                            <input
+                              type="date"
+                              value={exp.end_date || ''}
+                              onChange={(e) => {
+                                const newExp = [...(editedData.professional_experience || profileData.professional_experience || [])];
+                                newExp[index] = { ...newExp[index], end_date: e.target.value };
+                                updateEditedField('professional_experience', newExp);
+                              }}
+                              className="border-b border-gray-300 bg-transparent text-sm"
+                            />
+                          </div>
+                          <textarea
+                            value={exp.responsibilities?.join('\n') || ''}
+                            onChange={(e) => {
+                              const newExp = [...(editedData.professional_experience || profileData.professional_experience || [])];
+                              newExp[index] = { ...newExp[index], responsibilities: e.target.value.split('\n').filter(r => r.trim()) };
+                              updateEditedField('professional_experience', newExp);
+                            }}
+                            className="w-full border border-gray-300 rounded p-2 text-sm"
+                            rows={3}
+                            placeholder="Enter responsibilities (one per line)"
+                          />
+                        </div>
+                        <button
+                          onClick={() => {
+                            const newExp = [...(editedData.professional_experience || profileData.professional_experience || [])];
+                            newExp.splice(index, 1);
+                            updateEditedField('professional_experience', newExp);
+                          }}
+                          className="ml-2 text-red-500 hover:text-red-700"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  <button
+                    onClick={() => {
+                      const newExp = [...(editedData.professional_experience || profileData.professional_experience || [])];
+                      newExp.push({ title: '', company: '', start_date: '', end_date: '', responsibilities: [] });
+                      updateEditedField('professional_experience', newExp);
+                    }}
+                    className="w-full border-2 border-dashed border-gray-300 rounded-lg p-4 text-gray-500 hover:border-purple-300 hover:text-purple-500"
+                  >
+                    + Add Experience
+                  </button>
                 </div>
-                <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
-                  <li>Built financial models and performed valuation analysis for S&P 500 companies.</li>
-                  <li>Presented investment theses to senior analysts and portfolio managers.</li>
-                </ul>
-              </div>
-              <div>
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-900">Investment Analyst Intern, BlackRock</span>
-                  <span className="text-gray-500 text-sm">Summer 2023</span>
+              ) : (
+                <div className="space-y-4">
+                  {profileData.professional_experience?.length > 0 ? (
+                    profileData.professional_experience.map((exp: any, index: number) => (
+                      <div key={index} className="mb-4">
+                        <div className="flex justify-between items-center">
+                          <span className="font-semibold text-gray-900">
+                            {exp.title}{exp.company && `, ${exp.company}`}
+                          </span>
+                          <span className="text-gray-500 text-sm">
+                            {exp.start_date && exp.end_date && 
+                              `${new Date(exp.start_date).toLocaleDateString()} - ${new Date(exp.end_date).toLocaleDateString()}`
+                            }
+                          </span>
+                        </div>
+                        {exp.responsibilities && exp.responsibilities.length > 0 && (
+                          <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
+                            {exp.responsibilities.map((resp: string, respIndex: number) => (
+                              <li key={respIndex}>{resp}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-gray-500 italic">No professional experience added yet. Click Edit Profile to add some.</p>
+                  )}
                 </div>
-                <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
-                  <li>Assisted in portfolio management and risk analysis for multi-asset funds.</li>
-                  <li>Automated Excel reporting processes, reducing manual work by 30%.</li>
-                </ul>
-              </div>
+              )}
             </div>
 
             {/* Projects */}
             <div>
               <h2 className="text-xl font-bold mb-2">Projects</h2>
-              <div className="mb-2">
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-900">Stock Screener App</span>
-                  <span className="text-gray-500 text-sm">2024</span>
+              {isEditing ? (
+                <div className="space-y-4">
+                  {(editedData.projects || profileData.projects || []).map((project: any, index: number) => (
+                    <div key={index} className="border border-gray-200 rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex-1 space-y-2">
+                          <div className="flex gap-2">
+                            <input
+                              value={project.name || ''}
+                              onChange={(e) => {
+                                const newProjects = [...(editedData.projects || profileData.projects || [])];
+                                newProjects[index] = { ...newProjects[index], name: e.target.value };
+                                updateEditedField('projects', newProjects);
+                              }}
+                              className="flex-1 border-b border-gray-300 bg-transparent font-semibold"
+                              placeholder="Project name"
+                            />
+                            <input
+                              value={project.year || ''}
+                              onChange={(e) => {
+                                const newProjects = [...(editedData.projects || profileData.projects || [])];
+                                newProjects[index] = { ...newProjects[index], year: e.target.value };
+                                updateEditedField('projects', newProjects);
+                              }}
+                              className="w-20 border-b border-gray-300 bg-transparent text-center"
+                              placeholder="Year"
+                            />
+                          </div>
+                          <textarea
+                            value={project.description || ''}
+                            onChange={(e) => {
+                              const newProjects = [...(editedData.projects || profileData.projects || [])];
+                              newProjects[index] = { ...newProjects[index], description: e.target.value };
+                              updateEditedField('projects', newProjects);
+                            }}
+                            className="w-full border border-gray-300 rounded p-2 text-sm"
+                            rows={2}
+                            placeholder="Project description"
+                          />
+                          <textarea
+                            value={project.details?.join('\n') || ''}
+                            onChange={(e) => {
+                              const newProjects = [...(editedData.projects || profileData.projects || [])];
+                              newProjects[index] = { ...newProjects[index], details: e.target.value.split('\n').filter(d => d.trim()) };
+                              updateEditedField('projects', newProjects);
+                            }}
+                            className="w-full border border-gray-300 rounded p-2 text-sm"
+                            rows={3}
+                            placeholder="Project details (one per line)"
+                          />
+                        </div>
+                        <button
+                          onClick={() => {
+                            const newProjects = [...(editedData.projects || profileData.projects || [])];
+                            newProjects.splice(index, 1);
+                            updateEditedField('projects', newProjects);
+                          }}
+                          className="ml-2 text-red-500 hover:text-red-700"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  <button
+                    onClick={() => {
+                      const newProjects = [...(editedData.projects || profileData.projects || [])];
+                      newProjects.push({ name: '', year: '', description: '', details: [] });
+                      updateEditedField('projects', newProjects);
+                    }}
+                    className="w-full border-2 border-dashed border-gray-300 rounded-lg p-4 text-gray-500 hover:border-purple-300 hover:text-purple-500"
+                  >
+                    + Add Project
+                  </button>
                 </div>
-                <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
-                  <li>Developed a React/Next.js app to filter and analyze stocks using financial ratios.</li>
-                  <li>Integrated real-time data from Yahoo Finance API.</li>
-                </ul>
-              </div>
-              <div>
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-900">Portfolio Tracker</span>
-                  <span className="text-gray-500 text-sm">2023</span>
+              ) : (
+                <div className="space-y-4">
+                  {profileData.projects?.length > 0 ? (
+                    profileData.projects.map((project: any, index: number) => (
+                      <div key={index} className="mb-2">
+                        <div className="flex justify-between items-center">
+                          <span className="font-semibold text-gray-900">{project.name}</span>
+                          <span className="text-gray-500 text-sm">{project.year}</span>
+                        </div>
+                        {project.description && (
+                          <p className="text-gray-600 text-sm mt-1">{project.description}</p>
+                        )}
+                        {project.details && project.details.length > 0 && (
+                          <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
+                            {project.details.map((detail: string, detailIndex: number) => (
+                              <li key={detailIndex}>{detail}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-gray-500 italic">No projects added yet. Click Edit Profile to add some.</p>
+                  )}
                 </div>
-                <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
-                  <li>Built a dashboard to track investment performance and visualize returns.</li>
-                </ul>
-              </div>
+              )}
             </div>
 
             {/* Extracurricular/Volunteering */}
@@ -437,175 +818,132 @@ export default function ProfilePage() {
             {/* Skills */}
             <div>
               <h2 className="text-xl font-bold mb-2">Skills</h2>
-              <ul className="flex flex-wrap gap-2 mt-1">
-                <li className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">Financial Modeling</li>
-                <li className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">Excel</li>
-                <li className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">Python</li>
-                <li className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">Valuation</li>
-                <li className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">Data Analysis</li>
-              </ul>
+              {isEditing ? (
+                <div className="space-y-2">
+                  <input
+                    value={editedData.skills?.join(', ') ?? profileData.skills?.join(', ') ?? ''}
+                    onChange={(e) => updateEditedField('skills', e.target.value.split(', ').filter(s => s.trim()))}
+                    className="w-full border border-gray-300 rounded-lg p-3"
+                    placeholder="Enter skills separated by commas (e.g., Financial Modeling, Excel, Python)"
+                  />
+                  <p className="text-sm text-gray-500">Separate skills with commas</p>
+                </div>
+              ) : (
+                <ul className="flex flex-wrap gap-2 mt-1">
+                  {profileData.skills?.length > 0 ? (
+                    profileData.skills.map((skill: string, index: number) => (
+                      <li key={index} className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">
+                        {skill}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="text-gray-500 italic">No skills added yet. Click Edit Profile to add some.</li>
+                  )}
+                </ul>
+              )}
             </div>
             <div>
               <h2 className="text-xl font-bold mb-2">Industries of Interest</h2>
-              <ul className="flex flex-wrap gap-2 mt-1">
-                <li className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">Technology</li>
-                <li className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">Healthcare</li>
-                <li className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">Retail</li>
-              </ul>
+              {isEditing ? (
+                <div className="space-y-2">
+                  <input
+                    value={editedData.industries_of_interest?.join(', ') ?? profileData.industries_of_interest?.join(', ') ?? ''}
+                    onChange={(e) => updateEditedField('industries_of_interest', e.target.value.split(', ').filter(i => i.trim()))}
+                    className="w-full border border-gray-300 rounded-lg p-3"
+                    placeholder="Enter industries separated by commas (e.g., Technology, Healthcare, Retail)"
+                  />
+                  <p className="text-sm text-gray-500">Separate industries with commas</p>
+                </div>
+              ) : (
+                <ul className="flex flex-wrap gap-2 mt-1">
+                  {profileData.industries_of_interest?.length > 0 ? (
+                    profileData.industries_of_interest.map((industry: string, index: number) => (
+                      <li key={index} className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">
+                        {industry}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="text-gray-500 italic">No industries specified yet. Click Edit Profile to add some.</li>
+                  )}
+                </ul>
+              )}
             </div>
             <h2 className="text-xl font-bold mb-1 mt-2">Comp Achievements</h2>
-            {/* Chapters */}
-            <div className="mb-2">
-              <h3 className="text-lg font-semibold text-gray-800 mb-2">Chapters Completed:</h3>
-              <div className="ml-4 space-y-2">
-                {modules.slice(0, 5).map((mod, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center px-4 py-1.5 rounded-xl bg-purple-50 text-purple-700"
-                  >
-                    <span className="text-sm mr-2">📖</span>
-                    <span className="text-sm font-medium">{mod.name}</span>
-                    {mod.completed && (
-                      <span className="ml-auto text-green-600">✔️</span>
-                    )}
-                  </div>
-                ))}
+            
+            {/* Summary Stats */}
+            <div className="mb-4 grid grid-cols-2 gap-4">
+              <div className="bg-purple-50 rounded-lg p-4">
+                <div className="text-lg font-bold text-purple-700">{profileData.total_lessons_completed}</div>
+                <div className="text-sm text-purple-600">Lessons Completed</div>
+              </div>
+              <div className="bg-blue-50 rounded-lg p-4">
+                <div className="text-lg font-bold text-blue-700">{profileData.total_challenges_completed}</div>
+                <div className="text-sm text-blue-600">Challenges Completed</div>
+              </div>
+              <div className="bg-green-50 rounded-lg p-4">
+                <div className="text-lg font-bold text-green-700">{profileData.total_competitions_participated}</div>
+                <div className="text-sm text-green-600">Competitions Participated</div>
+              </div>
+              <div className="bg-orange-50 rounded-lg p-4">
+                <div className="text-lg font-bold text-orange-700">{profileData.total_investment_theses_written}</div>
+                <div className="text-sm text-orange-600">Investment Theses Written</div>
               </div>
             </div>
 
-            {/* Challenges */}
+            {/* Progress Overview */}
             <div className="mb-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-2">Challenges Completed:</h3>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Progress Overview:</h3>
               <div className="ml-4 space-y-2">
-                {challenges.filter(c => c.completed).map((chal, idx) => (
-                  <div
-                    key={idx}
-                    className={`flex items-center px-4 py-1.5 rounded-xl ${
-                      chal.difficulty === 'easy' 
-                        ? 'bg-yellow-50 text-yellow-700'
-                        : chal.difficulty === 'medium'
-                        ? 'bg-gray-50 text-gray-700'
-                        : 'bg-orange-50 text-orange-700'
-                    }`}
-                  >
-                    <span className="text-sm mr-2">🏆</span>
-                    <span className="text-sm font-medium">{chal.name}</span>
-                    <span className="ml-auto text-green-600">✔️</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Competitions */}
-            <div className="mb-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-2">Competition Results:</h3>
-              <div className="ml-4 space-y-2">
-                <div className="flex items-center px-4 py-1.5 rounded-xl bg-blue-50 text-blue-700">
-                  <div className="flex flex-col flex-1">
-                    <div className="flex items-center">
-                      <span className="text-sm mr-2">🏅</span>
-                      <span className="text-sm text-blue-500 font-semibold">Comp Quarterly Push (Q1 2025)</span>
-                    </div>
-                    <ul className="list-disc list-inside text-blue-800 text-sm ml-7 mt-1">
-                      <li>8.2% Return</li>
-                      <li>Top 10% finisher</li>
-                      <li>2,200 participants</li>
-                    </ul>
-                  </div>
-                  <button 
-                    className="ml-6 px-3 py-1 text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
-                    onClick={() => router.push('/competitions/stock-wars')}
-                  >
-                    View Standings
-                  </button>
+                <div className="flex items-center px-4 py-2 rounded-xl bg-purple-50 text-purple-700">
+                  <span className="text-sm mr-2">📖</span>
+                  <span className="text-sm font-medium">Education Progress</span>
+                  <span className="ml-auto text-sm font-semibold">{profileData.total_lessons_completed} lessons completed</span>
                 </div>
-                <div className="flex items-center px-4 py-1.5 rounded-xl bg-blue-50 text-blue-700">
-                  <div className="flex flex-col flex-1">
-                    <div className="flex items-center">
-                      <span className="text-sm mr-2">🏅</span>
-                      <span className="text-sm font-semibold text-blue-500">Comp Annual Competition (2025)</span>
-                    </div>
-                    <ul className="list-disc list-inside text-blue-800 text-sm ml-7 mt-1">
-                      <li>12.5% Return</li>
-                      <li>Currently top 5%</li>
-                      <li>6,130 participants</li>
-                    </ul>
-                  </div>
-                  <button 
-                    className="ml-6 px-3 py-1 text-xs font-semibold bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
-                    onClick={() => router.push('/competitions/stock-wars')}
-                  >
-                    View Standings
-                  </button>
+                <div className="flex items-center px-4 py-2 rounded-xl bg-yellow-50 text-yellow-700">
+                  <span className="text-sm mr-2">🏆</span>
+                  <span className="text-sm font-medium">Challenge Progress</span>
+                  <span className="ml-auto text-sm font-semibold">{profileData.total_challenges_completed} challenges completed</span>
+                </div>
+                <div className="flex items-center px-4 py-2 rounded-xl bg-blue-50 text-blue-700">
+                  <span className="text-sm mr-2">🏅</span>
+                  <span className="text-sm font-medium">Competition Progress</span>
+                  <span className="ml-auto text-sm font-semibold">{profileData.total_competitions_participated} competitions participated</span>
+                </div>
+                <div className="flex items-center px-4 py-2 rounded-xl bg-green-50 text-green-700">
+                  <span className="text-sm mr-2">📊</span>
+                  <span className="text-sm font-medium">Investment Analysis</span>
+                  <span className="ml-auto text-sm font-semibold">{profileData.total_investment_theses_written} theses written</span>
                 </div>
               </div>
             </div>
 
-            {/* Investment Theses */}
+            {/* User Level and Earnings */}
             <div className="mb-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-2">Investment Theses Written:</h3>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Performance Metrics:</h3>
               <div className="ml-4 space-y-2">
-                {/* Apple Valuation (short) */}
-                <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
-                  <div className="flex flex-col flex-1">
-                    <div className="flex items-center">
-                      <span className="text-sm mr-2">📊</span>
-                      <span className="text-sm font-semibold text-green-600">Apple Valuation (Short)</span>
-                    </div>
-                    <ul className="list-disc list-inside text-green-800 text-sm ml-7 mt-1">
-                      <li>$250 current price → $200 price target</li>
-                      <li>Valuation written on 12/14/2024 </li>
-                      <li>Price target reached on 4/4/2025 ✅</li>
-                    </ul>
-                  </div>
-                  <button 
-                    className="ml-6 px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
-                    onClick={() => router.push('/competitions/stock-wars')}
-                  >
-                    View Report
-                  </button>
+                <div className="flex items-center px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700">
+                  <span className="text-sm mr-2">⭐</span>
+                  <span className="text-sm font-medium">Current Level</span>
+                  <span className="ml-auto text-sm font-semibold">Level {profileData.current_level} - {profileData.rank_title}</span>
                 </div>
-                {/* Uber Valuation (long) */}
-                <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
-                  <div className="flex flex-col flex-1">
-                    <div className="flex items-center">
-                      <span className="text-sm mr-2">📊</span>
-                      <span className="text-sm font-semibold text-green-600">Uber Valuation (Long)</span>
-                    </div>
-                    <ul className="list-disc list-inside text-green-800 text-sm ml-7 mt-1">
-                      <li>$65 current price → $90 price target</li>
-                      <li>Valuation written on 5/24/2024 </li>
-                      <li>Price target reached on 5/16/2025 ✅</li>
-                    </ul>
-                  </div>
-                  <button 
-                    className="ml-6 px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
-                    onClick={() => router.push('/competitions/stock-wars')}
-                  >
-                    View Report
-                  </button>
+                <div className="flex items-center px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700">
+                  <span className="text-sm mr-2">💰</span>
+                  <span className="text-sm font-medium">Total Earnings</span>
+                  <span className="ml-auto text-sm font-semibold">${profileData.total_earnings}</span>
                 </div>
-                {/* Google Valuation (long) */}
-                <div className="flex items-center px-4 py-1.5 rounded-xl bg-green-50 text-green-700">
-                  <div className="flex flex-col flex-1">
-                    <div className="flex items-center">
-                      <span className="text-sm mr-2">📊</span>
-                      <span className="text-sm font-semibold text-green-600">Google Valuation (Long)</span>
-                    </div>
-                    <ul className="list-disc list-inside text-green-800 text-sm ml-7 mt-1">
-                      <li>$154 current price → $200 price target</li>
-                      <li>Valuation written on 4/22/2025 </li>
-                      <li>Price target reached on ⏳</li>
-                    </ul>
-                  </div>
-                  <button 
-                    className="ml-6 px-3 py-1 text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
-                    onClick={() => router.push('/competitions/stock-wars')}
-                  >
-                    View Report
-                  </button>
+                <div className="flex items-center px-4 py-2 rounded-xl bg-red-50 text-red-700">
+                  <span className="text-sm mr-2">🔥</span>
+                  <span className="text-sm font-medium">Current Streak</span>
+                  <span className="ml-auto text-sm font-semibold">{profileData.streak_days} days</span>
                 </div>
               </div>
+            </div>
+
+            <div className="text-center mt-6 p-4 bg-gray-50 rounded-lg">
+              <p className="text-sm text-gray-600">
+                Detailed progress tracking and individual achievement records are maintained in separate systems.
+                The above statistics represent your overall performance summary.
+              </p>
             </div>
           </div>
         )}
@@ -649,9 +987,6 @@ export default function ProfilePage() {
         )}
       </div>
 
-      {/* Message Animation Components */}
-      <MessageCountBadge count={messageCount} />
-      <MessagePopupText text={messageText} />
     </div>
   );
 } 
