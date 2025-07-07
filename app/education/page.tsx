@@ -33,6 +33,7 @@ export default function EducationPage() {
   const [expandedModules, setExpandedModules] = useState<string[]>([]);
   const [chapters, setChapters] = useState<EducationChapter[]>([]);
   const [lessonsByChapter, setLessonsByChapter] = useState<{ [chapterId: string]: any[] }>({});
+  const [completedLessons, setCompletedLessons] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
 
   // Toggle module expansion
@@ -44,21 +45,89 @@ export default function EducationPage() {
     }
   };
 
+  // Refresh completion data when user returns to page
+  const refreshCompletionData = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: completedData } = await supabase
+          .from('education_user_progress')
+          .select('lesson_id')
+          .eq('user_id', user.id)
+          .eq('completed', true);
+        
+        if (completedData) {
+          const completedLessonIds = new Set(completedData.map(item => item.lesson_id));
+          setCompletedLessons(completedLessonIds);
+          
+          // Update lessons with new completion status
+          const updatedLessonsByChapter: { [chapterId: string]: any[] } = {};
+          Object.keys(lessonsByChapter).forEach(chapterId => {
+            updatedLessonsByChapter[chapterId] = lessonsByChapter[chapterId].map(lesson => ({
+              ...lesson,
+              completed: completedLessonIds.has(lesson.id)
+            }));
+          });
+          setLessonsByChapter(updatedLessonsByChapter);
+        }
+      }
+    } catch (error) {
+      console.error('Error refreshing completion data:', error);
+    }
+  };
+
+  // Refresh completion data when component regains focus (user returns from lesson)
+  useEffect(() => {
+    const handleFocus = () => {
+      if (!loading) {
+        refreshCompletionData();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [loading, lessonsByChapter]);
+
   useEffect(() => {
     async function fetchData() {
-      const chaptersData = await fetchEducationModulesWithDescriptions();
-      const lessonsData = await fetchEducationLessons();
+      try {
+        const chaptersData = await fetchEducationModulesWithDescriptions();
+        const lessonsData = await fetchEducationLessons();
 
-      // Group lessons by chapter_id
-      const grouped: { [chapterId: string]: any[] } = {};
-      lessonsData.forEach(lesson => {
-        if (!grouped[lesson.chapter_id]) grouped[lesson.chapter_id] = [];
-        grouped[lesson.chapter_id].push(lesson);
-      });
+        // Fetch user's completed lessons
+        const { data: { user } } = await supabase.auth.getUser();
+        let completedLessonIds = new Set<string>();
+        
+        if (user) {
+          const { data: completedData } = await supabase
+            .from('education_user_progress')
+            .select('lesson_id')
+            .eq('user_id', user.id)
+            .eq('completed', true);
+          
+          if (completedData) {
+            completedLessonIds = new Set(completedData.map(item => item.lesson_id));
+          }
+        }
 
-      setChapters(chaptersData);
-      setLessonsByChapter(grouped);
-      setLoading(false);
+        // Group lessons by chapter_id and add completion status
+        const grouped: { [chapterId: string]: any[] } = {};
+        lessonsData.forEach(lesson => {
+          if (!grouped[lesson.chapter_id]) grouped[lesson.chapter_id] = [];
+          grouped[lesson.chapter_id].push({
+            ...lesson,
+            completed: completedLessonIds.has(lesson.id)
+          });
+        });
+
+        setChapters(chaptersData);
+        setLessonsByChapter(grouped);
+        setCompletedLessons(completedLessonIds);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching education data:', error);
+        setLoading(false);
+      }
     }
     fetchData();
   }, []);
@@ -138,10 +207,23 @@ export default function EducationPage() {
                         description: chapter.ai_description,
                         lessons: lessonsByChapter[chapter.id]?.length || 0,
                         lessonsList: lessonsByChapter[chapter.id] || [],
-                        progressPercentage: 0,
+                        progressPercentage: (() => {
+                          const chapterLessons = lessonsByChapter[chapter.id] || [];
+                          if (chapterLessons.length === 0) return 0;
+                          const completedCount = chapterLessons.filter(lesson => lesson.completed).length;
+                          return Math.round((completedCount / chapterLessons.length) * 100);
+                        })(),
                         category: 'basics',
-                        inProgress: false,
-                        completed: false,
+                        inProgress: (() => {
+                          const chapterLessons = lessonsByChapter[chapter.id] || [];
+                          const completedCount = chapterLessons.filter(lesson => lesson.completed).length;
+                          return completedCount > 0 && completedCount < chapterLessons.length;
+                        })(),
+                        completed: (() => {
+                          const chapterLessons = lessonsByChapter[chapter.id] || [];
+                          if (chapterLessons.length === 0) return false;
+                          return chapterLessons.every(lesson => lesson.completed);
+                        })(),
                         locked: false,
                         iconBg: '#6C5CE7',
                       }}

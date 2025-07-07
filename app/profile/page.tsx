@@ -70,6 +70,101 @@ export default function ProfilePage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Education progress state
+  const [chapterProgress, setChapterProgress] = useState<any[]>([]);
+  const [loadingEducation, setLoadingEducation] = useState(false);
+
+  // Fetch education progress by chapters
+  const fetchEducationProgress = async (userId: string) => {
+    try {
+      setLoadingEducation(true);
+      
+      // First get all chapters
+      const { data: chaptersData } = await supabase
+        .from('education_chapters')
+        .select('id, title, order_index')
+        .order('order_index', { ascending: true });
+
+      // Get all lessons for those chapters
+      const { data: lessonsData } = await supabase
+        .from('education_lessons')
+        .select('id, chapter_id, title')
+        .order('order_index', { ascending: true });
+
+      // Get user's completed lessons
+      const { data: completedData } = await supabase
+        .from('education_user_progress')
+        .select('lesson_id, created_at')
+        .eq('user_id', userId)
+        .eq('completed', true);
+
+      if (!chaptersData || !lessonsData) {
+        setChapterProgress([]);
+        return;
+      }
+
+      // Create a set of completed lesson IDs for quick lookup
+      const completedLessonIds = new Set((completedData || []).map(item => item.lesson_id));
+
+      // Group lessons by chapter and calculate progress
+      const chapterProgressData = chaptersData.map(chapter => {
+        const chapterLessons = lessonsData.filter(lesson => lesson.chapter_id === chapter.id);
+        const completedLessons = chapterLessons.filter(lesson => completedLessonIds.has(lesson.id));
+        
+        // Find the most recent completion date for this chapter
+        const chapterCompletedData = (completedData || []).filter(completed => 
+          chapterLessons.some(lesson => lesson.id === completed.lesson_id)
+        );
+        const mostRecentCompletion = chapterCompletedData.length > 0 
+          ? chapterCompletedData.reduce((latest, current) => 
+              new Date(current.created_at) > new Date(latest.created_at) ? current : latest
+            ).created_at
+          : null;
+
+        return {
+          id: chapter.id,
+          title: chapter.title,
+          completedLessons: completedLessons.length,
+          totalLessons: chapterLessons.length,
+          isFullyCompleted: completedLessons.length === chapterLessons.length && chapterLessons.length > 0,
+          hasStarted: completedLessons.length > 0,
+          lastCompletedAt: mostRecentCompletion,
+          order_index: chapter.order_index
+        };
+      }).filter(chapter => chapter.hasStarted); // Only show chapters that have been started
+
+             // Sort by: 1) Fully completed first, 2) Within completed: oldest first, 3) Within in-progress: most recent first
+       chapterProgressData.sort((a, b) => {
+         // First, put fully completed chapters at the top
+         if (a.isFullyCompleted && !b.isFullyCompleted) return -1;
+         if (!a.isFullyCompleted && b.isFullyCompleted) return 1;
+         
+         // If both are fully completed, sort by oldest completion date first
+         if (a.isFullyCompleted && b.isFullyCompleted) {
+           if (a.lastCompletedAt && b.lastCompletedAt) {
+             return new Date(a.lastCompletedAt).getTime() - new Date(b.lastCompletedAt).getTime();
+           }
+         }
+         
+         // If both are in-progress, sort by most recent activity
+         if (!a.isFullyCompleted && !b.isFullyCompleted) {
+           if (a.lastCompletedAt && b.lastCompletedAt) {
+             return new Date(b.lastCompletedAt).getTime() - new Date(a.lastCompletedAt).getTime();
+           }
+         }
+         
+         // Fallback to chapter order
+         return a.order_index - b.order_index;
+       });
+
+      setChapterProgress(chapterProgressData);
+    } catch (err) {
+      console.error('Error fetching education data:', err);
+    } finally {
+      setLoadingEducation(false);
+    }
+  };
+
   // Fetch profile data from Supabase
   const fetchProfileData = async () => {
     try {
@@ -95,6 +190,9 @@ export default function ProfilePage() {
 
       setProfileData(profile);
       setError(null);
+
+      // Also fetch education progress
+      await fetchEducationProgress(user.id);
     } catch (err) {
       setError('An unexpected error occurred');
       console.error('Error:', err);
@@ -332,7 +430,7 @@ export default function ProfilePage() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <User className="w-12 h-12 text-purple-500" />
+            <User className="w-12 h-12 text-purple-500" />
               )}
             </div>
             {isEditing && (
@@ -352,9 +450,9 @@ export default function ProfilePage() {
           <div className="ml-6">
             <div className="text-2xl font-bold text-gray-800">
               {profileData.first_name} {profileData.last_name}
-            </div>
-            <div className="text-sm text-gray-500">Lvl. {profileData.current_level}</div>
           </div>
+            <div className="text-sm text-gray-500">Lvl. {profileData.current_level}</div>
+        </div>
         </div>
         
         {/* Hidden file input for image upload */}
@@ -387,8 +485,8 @@ export default function ProfilePage() {
               onClick={() => setIsEditing(true)}
               className="bg-purple-600 text-white px-4 py-2 rounded-xl font-semibold shadow hover:bg-purple-700 flex items-center gap-2"
             >
-              <Edit className="w-4 h-4" /> Edit Profile
-            </button>
+          <Edit className="w-4 h-4" /> Edit Profile
+        </button>
           )}
         </div>
       </div>
@@ -424,11 +522,11 @@ export default function ProfilePage() {
               <div className="text-center p-4 bg-purple-50 rounded-lg">
                 <div className="text-2xl font-bold text-purple-700">{profileData.current_level}</div>
                 <div className="text-sm text-purple-600">Current Level</div>
-              </div>
+                </div>
               <div className="text-center p-4 bg-blue-50 rounded-lg">
                 <div className="text-2xl font-bold text-blue-700">{profileData.total_earnings}</div>
                 <div className="text-sm text-blue-600">Total Earnings</div>
-              </div>
+                </div>
               <div className="text-center p-4 bg-green-50 rounded-lg">
                 <div className="text-2xl font-bold text-green-700">{profileData.streak_days}</div>
                 <div className="text-sm text-green-600">Day Streak</div>
@@ -436,8 +534,8 @@ export default function ProfilePage() {
               <div className="text-center p-4 bg-orange-50 rounded-lg">
                 <div className="text-2xl font-bold text-orange-700">{profileData.rank_title}</div>
                 <div className="text-sm text-orange-600">Current Rank</div>
+                  </div>
               </div>
-            </div>
 
             <div className="text-center text-gray-500">
               <p>Competition features and detailed analytics coming soon...</p>
@@ -500,7 +598,7 @@ export default function ProfilePage() {
                           className="w-20 border-b border-gray-300 bg-transparent text-center"
                           placeholder="End"
                         />
-                      </div>
+                </div>
                     ) : (
                       <span>
                         {profileData.graduation_year_start && profileData.graduation_year_end
@@ -596,7 +694,7 @@ export default function ProfilePage() {
                               className="flex-1 border-b border-gray-300 bg-transparent font-semibold"
                               placeholder="Company"
                             />
-                          </div>
+                </div>
                           <div className="flex gap-2">
                             <input
                               type="date"
@@ -618,7 +716,7 @@ export default function ProfilePage() {
                               }}
                               className="border-b border-gray-300 bg-transparent text-sm"
                             />
-                          </div>
+              </div>
                           <textarea
                             value={exp.responsibilities?.join('\n') || ''}
                             onChange={(e) => {
@@ -660,7 +758,7 @@ export default function ProfilePage() {
                   {profileData.professional_experience?.length > 0 ? (
                     profileData.professional_experience.map((exp: any, index: number) => (
                       <div key={index} className="mb-4">
-                        <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center">
                           <span className="font-semibold text-gray-900">
                             {exp.title}{exp.company && `, ${exp.company}`}
                           </span>
@@ -669,15 +767,15 @@ export default function ProfilePage() {
                               `${new Date(exp.start_date).toLocaleDateString()} - ${new Date(exp.end_date).toLocaleDateString()}`
                             }
                           </span>
-                        </div>
+                </div>
                         {exp.responsibilities && exp.responsibilities.length > 0 && (
-                          <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
+                <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
                             {exp.responsibilities.map((resp: string, respIndex: number) => (
                               <li key={respIndex}>{resp}</li>
                             ))}
-                          </ul>
+                </ul>
                         )}
-                      </div>
+              </div>
                     ))
                   ) : (
                     <p className="text-gray-500 italic">No professional experience added yet. Click Edit Profile to add some.</p>
@@ -716,7 +814,7 @@ export default function ProfilePage() {
                               className="w-20 border-b border-gray-300 bg-transparent text-center"
                               placeholder="Year"
                             />
-                          </div>
+                </div>
                           <textarea
                             value={project.description || ''}
                             onChange={(e) => {
@@ -739,7 +837,7 @@ export default function ProfilePage() {
                             rows={3}
                             placeholder="Project details (one per line)"
                           />
-                        </div>
+              </div>
                         <button
                           onClick={() => {
                             const newProjects = [...(editedData.projects || profileData.projects || [])];
@@ -769,21 +867,21 @@ export default function ProfilePage() {
                   {profileData.projects?.length > 0 ? (
                     profileData.projects.map((project: any, index: number) => (
                       <div key={index} className="mb-2">
-                        <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center">
                           <span className="font-semibold text-gray-900">{project.name}</span>
                           <span className="text-gray-500 text-sm">{project.year}</span>
-                        </div>
+                </div>
                         {project.description && (
                           <p className="text-gray-600 text-sm mt-1">{project.description}</p>
                         )}
                         {project.details && project.details.length > 0 && (
-                          <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
+                <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
                             {project.details.map((detail: string, detailIndex: number) => (
                               <li key={detailIndex}>{detail}</li>
                             ))}
-                          </ul>
+                </ul>
                         )}
-                      </div>
+              </div>
                     ))
                   ) : (
                     <p className="text-gray-500 italic">No projects added yet. Click Edit Profile to add some.</p>
@@ -829,7 +927,7 @@ export default function ProfilePage() {
                   <p className="text-sm text-gray-500">Separate skills with commas</p>
                 </div>
               ) : (
-                <ul className="flex flex-wrap gap-2 mt-1">
+              <ul className="flex flex-wrap gap-2 mt-1">
                   {profileData.skills?.length > 0 ? (
                     profileData.skills.map((skill: string, index: number) => (
                       <li key={index} className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">
@@ -839,7 +937,7 @@ export default function ProfilePage() {
                   ) : (
                     <li className="text-gray-500 italic">No skills added yet. Click Edit Profile to add some.</li>
                   )}
-                </ul>
+              </ul>
               )}
             </div>
             <div>
@@ -855,7 +953,7 @@ export default function ProfilePage() {
                   <p className="text-sm text-gray-500">Separate industries with commas</p>
                 </div>
               ) : (
-                <ul className="flex flex-wrap gap-2 mt-1">
+              <ul className="flex flex-wrap gap-2 mt-1">
                   {profileData.industries_of_interest?.length > 0 ? (
                     profileData.industries_of_interest.map((industry: string, index: number) => (
                       <li key={index} className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold">
@@ -865,7 +963,7 @@ export default function ProfilePage() {
                   ) : (
                     <li className="text-gray-500 italic">No industries specified yet. Click Edit Profile to add some.</li>
                   )}
-                </ul>
+              </ul>
               )}
             </div>
             <h2 className="text-xl font-bold mb-1 mt-2">Comp Achievements</h2>
@@ -875,7 +973,7 @@ export default function ProfilePage() {
               <div className="bg-purple-50 rounded-lg p-4">
                 <div className="text-lg font-bold text-purple-700">{profileData.total_lessons_completed}</div>
                 <div className="text-sm text-purple-600">Lessons Completed</div>
-              </div>
+                  </div>
               <div className="bg-blue-50 rounded-lg p-4">
                 <div className="text-lg font-bold text-blue-700">{profileData.total_challenges_completed}</div>
                 <div className="text-sm text-blue-600">Challenges Completed</div>
@@ -883,39 +981,71 @@ export default function ProfilePage() {
               <div className="bg-green-50 rounded-lg p-4">
                 <div className="text-lg font-bold text-green-700">{profileData.total_competitions_participated}</div>
                 <div className="text-sm text-green-600">Competitions Participated</div>
-              </div>
+            </div>
               <div className="bg-orange-50 rounded-lg p-4">
                 <div className="text-lg font-bold text-orange-700">{profileData.total_investment_theses_written}</div>
                 <div className="text-sm text-orange-600">Investment Theses Written</div>
               </div>
             </div>
 
-            {/* Progress Overview */}
-            <div className="mb-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-2">Progress Overview:</h3>
-              <div className="ml-4 space-y-2">
-                <div className="flex items-center px-4 py-2 rounded-xl bg-purple-50 text-purple-700">
-                  <span className="text-sm mr-2">📖</span>
-                  <span className="text-sm font-medium">Education Progress</span>
-                  <span className="ml-auto text-sm font-semibold">{profileData.total_lessons_completed} lessons completed</span>
+            {/* Education Progress - Completed Lessons */}
+                        <div className="mb-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">Education Progress:</h3>
+              {loadingEducation ? (
+                <div className="ml-4 text-gray-500">Loading education progress...</div>
+              ) : chapterProgress.length > 0 ? (
+                <div className="ml-4 space-y-2">
+                  {chapterProgress.map((chapter: any, index: number) => (
+                    <div key={index} className={`flex items-center px-4 py-2 rounded-xl ${
+                      chapter.isFullyCompleted 
+                        ? 'bg-purple-50 text-purple-700' 
+                        : 'bg-gray-50 text-gray-600'
+                    }`}>
+                      <span className="text-sm mr-2">📖</span>
+                      <div className="flex-1">
+                        <div className="text-sm font-medium">
+                          {chapter.title} - {chapter.completedLessons}/{chapter.totalLessons} lessons completed
+                        </div>
+                        {chapter.lastCompletedAt && (
+                          <div className={`text-xs ${chapter.isFullyCompleted ? 'text-purple-600' : 'text-gray-500'}`}>
+                            Last updated {new Date(chapter.lastCompletedAt).toLocaleDateString()}
+                          </div>
+                        )}
+                      </div>
+                      {chapter.isFullyCompleted && (
+                        <span className="text-green-600 text-sm">✓</span>
+                      )}
+                    </div>
+                  ))}
                 </div>
+              ) : (
+                <div className="ml-4 text-gray-500 italic">
+                  No education modules completed yet. Start learning to track your progress!
+                </div>
+              )}
+            </div>
+
+            {/* Other Progress */}
+            <div className="mb-4">
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Other Achievements:</h3>
+              <div className="ml-4 space-y-2">
                 <div className="flex items-center px-4 py-2 rounded-xl bg-yellow-50 text-yellow-700">
                   <span className="text-sm mr-2">🏆</span>
                   <span className="text-sm font-medium">Challenge Progress</span>
                   <span className="ml-auto text-sm font-semibold">{profileData.total_challenges_completed} challenges completed</span>
-                </div>
+                    </div>
                 <div className="flex items-center px-4 py-2 rounded-xl bg-blue-50 text-blue-700">
                   <span className="text-sm mr-2">🏅</span>
                   <span className="text-sm font-medium">Competition Progress</span>
                   <span className="ml-auto text-sm font-semibold">{profileData.total_competitions_participated} competitions participated</span>
-                </div>
+                  </div>
                 <div className="flex items-center px-4 py-2 rounded-xl bg-green-50 text-green-700">
-                  <span className="text-sm mr-2">📊</span>
+                      <span className="text-sm mr-2">📊</span>
                   <span className="text-sm font-medium">Investment Analysis</span>
                   <span className="ml-auto text-sm font-semibold">{profileData.total_investment_theses_written} theses written</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
             {/* User Level and Earnings */}
             <div className="mb-4">
@@ -925,19 +1055,14 @@ export default function ProfilePage() {
                   <span className="text-sm mr-2">⭐</span>
                   <span className="text-sm font-medium">Current Level</span>
                   <span className="ml-auto text-sm font-semibold">Level {profileData.current_level} - {profileData.rank_title}</span>
-                </div>
-                <div className="flex items-center px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700">
-                  <span className="text-sm mr-2">💰</span>
-                  <span className="text-sm font-medium">Total Earnings</span>
-                  <span className="ml-auto text-sm font-semibold">${profileData.total_earnings}</span>
-                </div>
+                    </div>
                 <div className="flex items-center px-4 py-2 rounded-xl bg-red-50 text-red-700">
                   <span className="text-sm mr-2">🔥</span>
                   <span className="text-sm font-medium">Current Streak</span>
                   <span className="ml-auto text-sm font-semibold">{profileData.streak_days} days</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
             <div className="text-center mt-6 p-4 bg-gray-50 rounded-lg">
               <p className="text-sm text-gray-600">

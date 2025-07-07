@@ -222,6 +222,67 @@ export async function fetchChallengeOptions() {
     return data;
   }
 
+  // Record lesson completion for a user
+  export async function recordLessonCompletion(lessonId, userId) {
+    try {
+      // Check if lesson is already completed
+      const { data: existingProgress } = await supabase
+        .from('education_user_progress')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('lesson_id', lessonId)
+        .eq('completed', true)
+        .single();
+
+      if (existingProgress) {
+        return { success: true, alreadyCompleted: true };
+      }
+
+      // Record lesson completion
+      const { error: insertError } = await supabase
+        .from('education_user_progress')
+        .insert({
+          user_id: userId,
+          lesson_id: lessonId,
+          completed: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+
+      if (insertError) {
+        console.error('Error recording lesson completion:', insertError);
+        return { success: false, error: insertError };
+      }
+
+      // Update user's total lesson count in profile
+      const { data: currentProfile } = await supabase
+        .from('profiles')
+        .select('total_lessons_completed')
+        .eq('user_id', userId)
+        .single();
+
+      const newCount = (currentProfile?.total_lessons_completed || 0) + 1;
+      
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ 
+          total_lessons_completed: newCount,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', userId);
+
+      if (updateError) {
+        console.error('Error updating profile stats:', updateError);
+        // Don't return false here - lesson completion was recorded successfully
+      }
+
+      return { success: true, alreadyCompleted: false };
+    } catch (error) {
+      console.error('Error in recordLessonCompletion:', error);
+      return { success: false, error };
+    }
+  }
+
   // Sign up a new user with role detection
   export async function signUp(email, password, username, firstName = '', lastName = '') {
     // Determine user type based on email domain

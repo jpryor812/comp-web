@@ -25,6 +25,7 @@ export default function LessonPage() {
   const [currentLessonIndex, setCurrentLessonIndex] = useState<number>(-1);
 
   const [quiz, setQuiz] = useState<any>(null);
+  const [savingCompletion, setSavingCompletion] = useState(false);
 
   // Function to trigger confetti
   const triggerConfetti = () => {
@@ -33,6 +34,83 @@ export default function LessonPage() {
       spread: 80,
       origin: { y: 0.65, x: 0.58 }
     });
+  };
+
+  // Function to record lesson completion in database
+  const recordLessonCompletion = async (lessonId: string) => {
+    try {
+      setSavingCompletion(true);
+      
+      // Get current user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        console.error('User not authenticated:', userError);
+        return false;
+      }
+
+      // Check if lesson is already completed
+      const { data: existingProgress } = await supabase
+        .from('education_user_progress')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('lesson_id', lessonId)
+        .eq('completed', true)
+        .single();
+
+      if (existingProgress) {
+        console.log('Lesson already completed');
+        return true;
+      }
+
+      // Record lesson completion
+      const { error: insertError } = await supabase
+        .from('education_user_progress')
+        .insert({
+          user_id: user.id,
+          lesson_id: lessonId,
+          completed: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+
+      if (insertError) {
+        console.error('Error recording lesson completion:', insertError);
+        return false;
+      }
+
+      // Update user's total lesson count in profile
+      // First get current count, then increment
+      const { data: currentProfile } = await supabase
+        .from('profiles')
+        .select('total_lessons_completed')
+        .eq('user_id', user.id)
+        .single();
+
+      const newCount = (currentProfile?.total_lessons_completed || 0) + 1;
+      
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ 
+          total_lessons_completed: newCount,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', user.id);
+
+      if (updateError) {
+        console.error('Error updating profile stats:', updateError);
+        // Don't return false here - lesson completion was recorded successfully
+      }
+
+      // Trigger celebration
+      triggerConfetti();
+      
+      return true;
+    } catch (error) {
+      console.error('Error in recordLessonCompletion:', error);
+      return false;
+    } finally {
+      setSavingCompletion(false);
+    }
   };
 
   useEffect(() => {
@@ -127,24 +205,34 @@ export default function LessonPage() {
           <div className="flex justify-end">
             <button
               className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 hover:bg-purple-700 transition-colors"
-              onClick={() => {
+              disabled={savingCompletion}
+              onClick={async () => {
                 // If there is a quiz AND at least one question, show the quiz
                 if (quiz && questions.length > 0) {
                   setShowQuiz(true);
-                } else if (
-                  currentLessonIndex !== -1 &&
-                  allLessons.length > 0 &&
-                  currentLessonIndex < allLessons.length - 1
-                ) {
-                  // Otherwise, go to the next lesson
-                  const nextLessonId = allLessons[currentLessonIndex + 1].id;
-                  router.push(`/lesson/${nextLessonId}`);
                 } else {
-                  alert('Chapter complete! 🎉');
+                  // No quiz, so record lesson completion first
+                  const success = await recordLessonCompletion(params.id as string);
+                  
+                  if (success) {
+                    if (
+                      currentLessonIndex !== -1 &&
+                      allLessons.length > 0 &&
+                      currentLessonIndex < allLessons.length - 1
+                    ) {
+                      // Go to the next lesson
+                      const nextLessonId = allLessons[currentLessonIndex + 1].id;
+                      router.push(`/lesson/${nextLessonId}`);
+                    } else {
+                      alert('Chapter complete! 🎉');
+                    }
+                  } else {
+                    alert('Failed to save lesson progress. Please try again.');
+                  }
                 }
               }}
             >
-              Next
+              {savingCompletion ? 'Saving...' : 'Next'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -227,24 +315,32 @@ export default function LessonPage() {
                     isCorrect ? (
                       <button
                         className="flex-1 py-3 rounded-xl bg-emerald-500 text-white font-bold text-lg hover:bg-emerald-600 transition-colors"
-                        onClick={() => {
-                          setShowQuiz(false);
-                          setCurrentQuestionIdx(0);
-                          setSelectedOption(null);
-                          setChecked(false);
-                          setIsCorrect(null);
+                        disabled={savingCompletion}
+                        onClick={async () => {
+                          // Record lesson completion in database
+                          const success = await recordLessonCompletion(params.id as string);
+                          
+                          if (success) {
+                            setShowQuiz(false);
+                            setCurrentQuestionIdx(0);
+                            setSelectedOption(null);
+                            setChecked(false);
+                            setIsCorrect(null);
 
-                          // Go to next lesson if it exists
-                          if (currentLessonIndex !== -1 && allLessons.length > 0 && currentLessonIndex < allLessons.length - 1) {
-                            const nextLessonId = allLessons[currentLessonIndex + 1].id;
-                            router.push(`/lesson/${nextLessonId}`);
+                            // Go to next lesson if it exists
+                            if (currentLessonIndex !== -1 && allLessons.length > 0 && currentLessonIndex < allLessons.length - 1) {
+                              const nextLessonId = allLessons[currentLessonIndex + 1].id;
+                              router.push(`/lesson/${nextLessonId}`);
+                            } else {
+                              // Optionally show a 'Chapter Complete' message or redirect
+                              alert('Chapter complete! 🎉');
+                            }
                           } else {
-                            // Optionally show a 'Chapter Complete' message or redirect
-                            alert('Chapter complete! 🎉');
+                            alert('Failed to save lesson progress. Please try again.');
                           }
                         }}
                       >
-                        Next
+                        {savingCompletion ? 'Saving...' : 'Next'}
                       </button>
                     ) : (
                       <button

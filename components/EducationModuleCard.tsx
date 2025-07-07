@@ -2,13 +2,16 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Lock, ChevronDown, CheckCircle, Circle } from 'lucide-react';
+import { BookOpen, Lock, ChevronDown, CheckCircle, Circle, Check } from 'lucide-react';
 import Image from 'next/image';
 
 interface Lesson {
   id: string;
   title: string;
   completed: boolean;
+  chapter_id: string;
+  content: string;
+  order_index: number;
 }
 
 interface Module {
@@ -51,7 +54,13 @@ export default function EducationModuleCard({ module, isExpanded, toggleExpansio
   }, [module.progressPercentage]);
 
   return (
-    <div className="mb-4 rounded-xl overflow-hidden">
+    <div className={`rounded-xl overflow-hidden ${
+      module.completed 
+        ? 'border-4 border-emerald-500' 
+        : module.inProgress 
+        ? 'border-2 border-emerald-100' 
+        : ''
+    }`}>
       <div className="relative">
         <button 
           className="relative w-full flex items-center p-4"
@@ -61,6 +70,10 @@ export default function EducationModuleCard({ module, isExpanded, toggleExpansio
             {module.locked ? (
               <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center">
                 <Lock className="h-5 w-5 text-white" />
+              </div>
+            ) : module.completed ? (
+              <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center">
+                <Check className="h-6 w-6 text-white font-bold" />
               </div>
             ) : (
               <div 
@@ -88,12 +101,6 @@ export default function EducationModuleCard({ module, isExpanded, toggleExpansio
                     />
                   </div>
                   <span className="text-xs text-gray-500 ml-1.5">{module.progressPercentage}%</span>
-                  <div 
-                    className="ml-2 bg-emerald-500 rounded-lg px-1.5 py-0.5 shadow-md"
-                    style={{ transform: `scale(${scale})`, transition: 'transform 0.2s ease-in-out' }}
-                  >
-                    <span className="text-[11px] font-bold text-white">${currentEarnings}</span>
-                  </div>
                 </div>
               )}
             </div>
@@ -109,11 +116,7 @@ export default function EducationModuleCard({ module, isExpanded, toggleExpansio
             </div>
           )}
           
-          {module.completed && (
-            <div className="absolute top-4 right-4 bg-emerald-500 px-2 py-1 rounded">
-              <span className="text-[10px] font-semibold text-white">COMPLETED</span>
-            </div>
-          )}
+
         </button>
       </div>
       
@@ -132,7 +135,9 @@ export default function EducationModuleCard({ module, isExpanded, toggleExpansio
                 <Circle className="h-4 w-4 text-gray-400 mr-2.5" />
               )}
               <span className={`text-sm ${
-                lesson.completed ? 'text-gray-800 font-medium' : 'text-gray-500'
+                lesson.completed 
+                  ? 'text-emerald-600 font-medium line-through' 
+                  : 'text-gray-500'
               }`}>
                 {lesson.title}
               </span>
