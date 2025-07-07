@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import financialRatioEasyQuestions, { FinancialRatioQuestion } from './questions';
 import BadgeOverlay from './BadgeOverlay';
+import { supabase, recordChallengeCompletion, debugChallengeTableAccess } from '@/utils/supabase';
 
 // Utility to shuffle and pick N items
 function getRandomQuestions<T>(arr: T[], n: number): T[] {
@@ -27,19 +28,43 @@ export default function FinancialRatiosEasyQuiz() {
   const [inputValue, setInputValue] = useState('');
   const [checked, setChecked] = useState(false);
   const [lostHearts, setLostHearts] = useState<number[]>([]);
-  const [showBadgeOverlay, setShowBadgeOverlay] = useState(false);
+  // const [showBadgeOverlay, setShowBadgeOverlay] = useState(false); // Commented out for now
+  
+  // Track skipped questions
+  const [skippedQuestions, setSkippedQuestions] = useState<FinancialRatioQuestion[]>([]);
+  const [isReviewingSkipped, setIsReviewingSkipped] = useState(false);
+  const [totalQuestionsToShow] = useState(TOTAL_QUESTIONS); // Always exactly 20
+  
+  // Challenge completion tracking
+  const [startTime, setStartTime] = useState<number>(Date.now());
+  const [savingResult, setSavingResult] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // On mount, pick random questions
   useEffect(() => {
-    setQuestions(getRandomQuestions(financialRatioEasyQuestions, TOTAL_QUESTIONS));
+    const randomQuestions = getRandomQuestions(financialRatioEasyQuestions, TOTAL_QUESTIONS);
+    setQuestions(randomQuestions);
   }, []);
 
   if (questions.length === 0) {
-    return <div className="flex items-center justify-center h-screen text-2xl font-bold">Loading...</div>;
+    return (
+      <div className="flex flex-col items-center justify-center h-screen text-center space-y-4">
+        <div className="text-2xl font-bold">Loading...</div>
+        <button 
+          onClick={() => debugChallengeTableAccess()}
+          className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700"
+        >
+          🔧 Debug Table Access
+        </button>
+        <p className="text-sm text-gray-500">Click debug button and check browser console for details</p>
+      </div>
+    );
   }
 
   const q = questions[current];
-  const progress = ((current) / questions.length) * 100;
+  const answeredQuestions = userAnswers.length;
+  const totalAnsweredSoFar = answeredQuestions + (isReviewingSkipped ? current : 0);
+  const progress = (totalAnsweredSoFar / totalQuestionsToShow) * 100;
 
   const handleAnswerSelect = (answer: any) => {
     setSelected(answer);
@@ -54,12 +79,30 @@ export default function FinancialRatiosEasyQuiz() {
     } else if (q.type === 'numeric_calc') {
       let numStr = inputValue.trim();
       let parsedNum: number;
+      
+      // Handle percentage inputs
       if (numStr.endsWith('%')) {
         parsedNum = parseFloat(numStr.replace('%', '').trim()) / 100;
       } else {
+        // Clean up the number string to be more flexible
+        // Remove any extra spaces and handle various decimal formats
+        numStr = numStr.replace(/\s+/g, ''); // Remove all spaces
+        
+        // Handle cases like ".8" (add leading zero)
+        if (numStr.startsWith('.')) {
+          numStr = '0' + numStr;
+        }
+        
         parsedNum = parseFloat(numStr);
       }
-      correct = Math.abs(parsedNum - q.answer) <= q.tolerance;
+      
+      // Check if parsing was successful
+      if (isNaN(parsedNum)) {
+        correct = false;
+      } else {
+        // Use tolerance for comparison - this handles trailing zeros automatically
+        correct = Math.abs(parsedNum - q.answer) <= q.tolerance;
+      }
     } else if (q.type === 'true_false') {
       correct = selected === q.answer;
     }
@@ -81,13 +124,82 @@ export default function FinancialRatiosEasyQuiz() {
   };
 
   const handleSkip = () => {
+    // Add current question to skipped list if not already reviewing skipped questions
+    if (!isReviewingSkipped) {
+      setSkippedQuestions(prev => [...prev, q]);
+      // Remove this question from current questions array
+      setQuestions(prev => prev.filter((_, index) => index !== current));
+      // Don't increment current since we removed the question at current index
+    } else {
+      // During review, just skip without adding to list again
+      setCurrent((c) => c + 1);
+    }
+    
     setShowFeedback(false);
     setIsCorrect(undefined);
     setSelected(null);
     setInputValue('');
     setChecked(false);
-    if (current < questions.length - 1) {
-      setCurrent((c) => c + 1);
+    
+    // Check if we've reached the end of current questions
+    const remainingQuestions = isReviewingSkipped ? questions.length : questions.length - 1;
+    if (current >= remainingQuestions) {
+      if (!isReviewingSkipped && skippedQuestions.length > 0) {
+        // Start reviewing skipped questions
+        startReviewingSkippedQuestions();
+      } else {
+        // All done
+        saveCompletionResult();
+        // setShowBadgeOverlay(true); // Commented out for now
+      }
+    }
+  };
+
+  const startReviewingSkippedQuestions = () => {
+    if (skippedQuestions.length === 0) return;
+    
+    // Set questions to the skipped questions array
+    setQuestions([...skippedQuestions]);
+    setCurrent(0);
+    setIsReviewingSkipped(true);
+  };
+
+  const saveCompletionResult = async () => {
+    try {
+      setSavingResult(true);
+      setSaveError(null);
+      
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        setSaveError('Please log in to save your progress');
+        return;
+      }
+
+      const correctCount = userAnswers.filter((a) => a && a.correct).length;
+      const completionTimeMs = Date.now() - startTime;
+      
+      const result = await recordChallengeCompletion(
+        'financial-ratios', // This should match the category in your challenges table
+        'easy', 
+        user.id,
+        correctCount,
+        totalQuestionsToShow, // Always 20 questions
+        completionTimeMs
+      );
+
+      if (!result.success) {
+        setSaveError('Failed to save your progress. Please try again.');
+        console.error('Save error:', result.error);
+      } else if (result.alreadyCompleted && result.betterScore) {
+        console.log('Previous score was better, not updated');
+      } else if (result.isNewRecord) {
+        console.log('New record saved!');
+      }
+    } catch (error) {
+      setSaveError('An error occurred while saving your progress');
+      console.error('Save error:', error);
+    } finally {
+      setSavingResult(false);
     }
   };
 
@@ -97,11 +209,16 @@ export default function FinancialRatiosEasyQuiz() {
     setSelected(null);
     setInputValue('');
     setChecked(false);
+    
     if (current < questions.length - 1) {
       setCurrent((c) => c + 1);
+    } else if (!isReviewingSkipped && skippedQuestions.length > 0) {
+      // Finished non-skipped questions, start reviewing skipped ones
+      startReviewingSkippedQuestions();
     } else {
-      // Quiz completed - show badge overlay
-      setShowBadgeOverlay(true);
+      // All questions completed (including skipped ones)
+      saveCompletionResult();
+      // setShowBadgeOverlay(true); // Commented out for now
     }
   };
 
@@ -110,8 +227,15 @@ export default function FinancialRatiosEasyQuiz() {
     setCurrent(0);
     setUserAnswers([]);
     setChecked(false);
-    setShowBadgeOverlay(false);
-    setQuestions(getRandomQuestions(financialRatioEasyQuestions, TOTAL_QUESTIONS));
+    // setShowBadgeOverlay(false); // Commented out for now
+    setStartTime(Date.now());
+    setSavingResult(false);
+    setSaveError(null);
+    setSkippedQuestions([]);
+    setIsReviewingSkipped(false);
+    
+    const randomQuestions = getRandomQuestions(financialRatioEasyQuestions, TOTAL_QUESTIONS);
+    setQuestions(randomQuestions);
   };
 
   // Game over or complete
@@ -126,23 +250,174 @@ export default function FinancialRatiosEasyQuiz() {
   }
   if (current === questions.length) {
     const correctCount = userAnswers.filter((a) => a && a.correct).length;
+    const scorePercentage = Math.round((correctCount / totalQuestionsToShow) * 100);
+    
+    // Challenge suggestions logic
+    const currentChallenge = { category: 'financial-ratios', difficulty: 'easy', title: 'Financial Ratios' };
+    
+    // Next difficulty suggestion
+    const getNextDifficulty = (current: string) => {
+      if (current === 'easy') return 'medium';
+      if (current === 'medium') return 'hard';
+      return null; // Already at highest
+    };
+    
+    // Other challenges of same difficulty
+    const otherChallenges = [
+      { category: 'mental-math', title: 'Mental Math', difficulty: 'easy' },
+      { category: 'excel-formulas', title: 'Excel Formulas', difficulty: 'easy' },
+      { category: 'market-analysis', title: 'Market Analysis', difficulty: 'easy' },
+      { category: 'dcf-model', title: 'DCF Model', difficulty: 'easy' }
+    ].filter(challenge => challenge.category !== currentChallenge.category);
+    
+    const randomOtherChallenge = otherChallenges[Math.floor(Math.random() * otherChallenges.length)];
+    const nextDifficulty = getNextDifficulty(currentChallenge.difficulty);
+    
     return (
-      <div className="flex flex-col items-center justify-center h-screen text-center">
-        <h1 className="text-4xl font-bold mb-4 text-green-500">Quiz Complete!</h1>
-        <p className="mb-2">You got <span className="font-bold">{correctCount}</span> out of {questions.length} correct.</p>
-        <p className="mb-4">Lives left: <span className="font-bold">{lives}</span></p>
-        <button className="px-6 py-2 bg-blue-500 text-white rounded-lg" onClick={handleRestart}>Play Again</button>
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-purple-50 flex items-center justify-center px-4">
+        <div className="max-w-3xl w-full bg-white rounded-3xl shadow-2xl p-8 text-center">
+          {/* Celebration Header */}
+          <div className="mb-8">
+            <div className="text-8xl mb-4 animate-bounce">🎉</div>
+            <h1 className="text-5xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent mb-3">
+              Fantastic Work!
+            </h1>
+            <p className="text-2xl text-gray-700 font-medium">You crushed Financial Ratios - Easy!</p>
+            <div className="flex items-center justify-center gap-2 mt-3">
+              <span className="text-yellow-500 text-xl">⭐</span>
+              <span className="text-lg text-gray-600">Challenge Completed</span>
+              <span className="text-yellow-500 text-xl">⭐</span>
+            </div>
+          </div>
+          
+          {/* Score Display */}
+          <div className="bg-gradient-to-r from-green-100 via-blue-100 to-purple-100 rounded-2xl p-8 mb-8 shadow-inner">
+            <div className="grid grid-cols-3 gap-6 text-center">
+              <div className="bg-white rounded-xl p-4 shadow-sm">
+                <div className="text-3xl font-bold text-green-600">{correctCount}/{totalQuestionsToShow}</div>
+                <div className="text-sm text-gray-600 font-medium">Questions Correct</div>
+              </div>
+              <div className="bg-white rounded-xl p-4 shadow-sm">
+                <div className="text-3xl font-bold text-blue-600">{scorePercentage}%</div>
+                <div className="text-sm text-gray-600 font-medium">Final Score</div>
+              </div>
+              <div className="bg-white rounded-xl p-4 shadow-sm">
+                <div className="text-3xl font-bold text-purple-600">{lives}</div>
+                <div className="text-sm text-gray-600 font-medium">Lives Remaining</div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Saving Status */}
+          {savingResult && (
+            <div className="mb-6 text-blue-600 flex items-center justify-center gap-2">
+              <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+              Saving your progress...
+            </div>
+          )}
+          
+          {saveError && (
+            <div className="mb-6 text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
+              <p className="font-medium">Save Error:</p>
+              <p className="text-sm">{saveError}</p>
+            </div>
+          )}
+          
+          {!savingResult && !saveError && (
+            <div className="mb-6 text-green-600 bg-green-50 border border-green-200 rounded-lg p-3">
+              <p className="font-medium">✓ Progress saved successfully!</p>
+            </div>
+          )}
+          
+          {/* Challenge Suggestions */}
+          <div className="mb-8">
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">Keep The Momentum Going!</h2>
+            <p className="text-gray-600 mb-6">Ready for your next challenge? We have some great suggestions:</p>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* Next Difficulty Suggestion - Primary */}
+              {nextDifficulty && (
+                <div className="bg-gradient-to-br from-purple-50 to-purple-100 border-3 border-purple-300 rounded-2xl p-8 relative overflow-hidden shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1">
+                  <div className="absolute top-0 right-0 bg-purple-600 text-white px-3 py-1 rounded-bl-lg text-sm font-bold">
+                    RECOMMENDED
+                  </div>
+                  <div className="text-purple-600 mb-4">
+                    <div className="w-16 h-16 mx-auto bg-purple-200 rounded-full flex items-center justify-center mb-3">
+                      <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M3.293 9.707a1 1 0 010-1.414l6-6a1 1 0 011.414 0l6 6a1 1 0 01-1.414 1.414L11 5.414V17a1 1 0 11-2 0V5.414L4.707 9.707a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-bold text-purple-800 mb-2">🚀 Level Up!</h3>
+                  <p className="text-purple-700 mb-1 font-semibold">{currentChallenge.title}</p>
+                  <p className="text-purple-600 text-lg mb-6">{nextDifficulty.charAt(0).toUpperCase() + nextDifficulty.slice(1)} Difficulty</p>
+                  <button 
+                    onClick={() => window.location.href = `/challenges/financial-ratios/${nextDifficulty}`}
+                    className="w-full bg-gradient-to-r from-purple-600 to-purple-700 text-white font-bold py-4 px-6 rounded-xl hover:from-purple-700 hover:to-purple-800 transition-all transform hover:scale-105 shadow-lg"
+                  >
+                    Start {nextDifficulty.charAt(0).toUpperCase() + nextDifficulty.slice(1)} Challenge 🎯
+                  </button>
+                </div>
+              )}
+              
+              {/* Different Challenge Same Difficulty */}
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-200 rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1">
+                <div className="text-blue-600 mb-4">
+                  <div className="w-16 h-16 mx-auto bg-blue-200 rounded-full flex items-center justify-center mb-3">
+                    <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                </div>
+                <h3 className="text-xl font-bold text-blue-800 mb-2">🔄 Mix It Up!</h3>
+                <p className="text-blue-700 mb-1 font-semibold">{randomOtherChallenge.title}</p>
+                <p className="text-blue-600 text-lg mb-6">Easy Difficulty</p>
+                <button 
+                  onClick={() => window.location.href = `/challenges/${randomOtherChallenge.category}/easy`}
+                  className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold py-4 px-6 rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all transform hover:scale-105 shadow-lg"
+                >
+                  Try {randomOtherChallenge.title} 🎲
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          {/* Action Buttons */}
+          <div className="border-t border-gray-200 pt-6">
+            <p className="text-gray-500 mb-4 text-sm">Or choose another option:</p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <button 
+                onClick={handleRestart}
+                className="px-6 py-2.5 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors text-sm"
+              >
+                🔄 Retry This Challenge
+              </button>
+              <button 
+                onClick={() => window.location.href = '/challenges'}
+                className="px-6 py-2.5 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 transition-colors text-sm"
+              >
+                🏠 All Challenges
+              </button>
+              <button 
+                onClick={() => window.location.href = '/profile'}
+                className="px-6 py-2.5 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors text-sm"
+              >
+                👤 View Progress
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="w-full flex flex-col bg-blue-50" style={{ minHeight: 'calc(100vh - 96px)' }}>
-      {/* Badge Overlay */}
-      <BadgeOverlay
+      {/* Badge Overlay - Commented out for now */}
+      {/* <BadgeOverlay
         isVisible={showBadgeOverlay}
         onClose={() => setShowBadgeOverlay(false)}
-      />
+      /> */}
 
       {/* Progress bar and hearts */}
       <div className="w-full max-w-5xl mx-auto flex items-center justify-between pt-2 pb-2 px-8">
@@ -171,7 +446,16 @@ export default function FinancialRatiosEasyQuiz() {
         <div className="w-full max-w-5xl mx-auto flex rounded-3xl shadow-lg overflow-hidden bg-white">
           {/* Left pane: 40% */}
           <div className="basis-2/5 min-w-[240px] flex flex-col justify-center items-start bg-blue-100 px-8 py-6">
-            <div className="mb-4 text-sm text-blue-600 font-bold uppercase tracking-wide">Question {current + 1} / {questions.length}</div>
+            <div className="mb-4 text-sm text-blue-600 font-bold uppercase tracking-wide">
+              {isReviewingSkipped ? (
+                <>
+                  <div className="text-orange-600 mb-1">📋 Reviewing Skipped Questions</div>
+                  <div>Question {current + 1} / {questions.length}</div>
+                </>
+              ) : (
+                `Question ${current + 1} / ${questions.length}`
+              )}
+            </div>
             <h2 className="text-3xl font-extrabold text-blue-900 mb-4 leading-snug">
               {q.prompt}
             </h2>
@@ -209,7 +493,7 @@ export default function FinancialRatiosEasyQuiz() {
               </div>
             ) : q.type === 'numeric_calc' ? (
               <>
-                <div className="text-md font-semibold text-gray-700 mb-2">Enter as a decimal or percentage (ex. 1.2 or 120%)</div>
+                <div className="text-md font-semibold text-gray-700 mb-2">Enter as decimal or percentage (ex. 1.2, .8, 0.80, or 120%)</div>
                 <form
                   className="flex flex-col items-center gap-4 w-full mb-6"
                   onSubmit={e => {
@@ -223,6 +507,7 @@ export default function FinancialRatiosEasyQuiz() {
                     step="any"
                     className="appearance-none border-2 border-gray-200 rounded-xl px-4 py-3 text-lg w-40 text-center focus:border-blue-400 focus:outline-none"
                     style={{ MozAppearance: 'textfield' }}
+                    placeholder="0.8 or 80%"
                     value={inputValue}
                     onChange={e => {
                       setInputValue(e.target.value);
@@ -270,7 +555,10 @@ export default function FinancialRatiosEasyQuiz() {
                 onClick={handleSkip}
                 disabled={checked && isCorrect}
               >
-                Skip
+                {isReviewingSkipped ? 'Skip Again' : 'Skip'}
+                {!isReviewingSkipped && skippedQuestions.length > 0 && (
+                  <span className="text-xs block text-orange-600">({skippedQuestions.length} skipped)</span>
+                )}
               </button>
               <button
                 className={`flex-1 py-3 rounded-xl font-bold text-lg transition-colors

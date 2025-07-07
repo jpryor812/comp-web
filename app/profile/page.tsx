@@ -74,6 +74,143 @@ export default function ProfilePage() {
   const [chapterProgress, setChapterProgress] = useState<any[]>([]);
   const [loadingEducation, setLoadingEducation] = useState(false);
 
+  // Challenge progress state
+  const [challengeProgress, setChallengeProgress] = useState<any[]>([]);
+  const [loadingChallenges, setLoadingChallenges] = useState(false);
+
+  // Fetch challenge progress
+  const fetchChallengeProgress = async (userId: string) => {
+    try {
+      setLoadingChallenges(true);
+      
+      // Define your local challenge structure (matches the new simplified structure)
+      const challengeCategories = [
+        {
+          id: 'financial-ratios',
+          title: 'Financial Ratios',
+          difficulties: [
+            { level: 'easy', totalChallenges: 1 },
+            { level: 'medium', totalChallenges: 1 },
+            { level: 'hard', totalChallenges: 1 }
+          ]
+        },
+        {
+          id: 'mental-math',
+          title: 'Mental Math',
+          difficulties: [
+            { level: 'easy', totalChallenges: 1 },
+            { level: 'medium', totalChallenges: 1 },
+            { level: 'hard', totalChallenges: 1 }
+          ]
+        },
+        {
+          id: 'excel-formulas',
+          title: 'Excel Formulas',
+          difficulties: [
+            { level: 'easy', totalChallenges: 1 },
+            { level: 'medium', totalChallenges: 1 },
+            { level: 'hard', totalChallenges: 1 }
+          ]
+        },
+        {
+          id: 'dcf-model',
+          title: 'DCF Model',
+          difficulties: [
+            { level: 'easy', totalChallenges: 1 },
+            { level: 'medium', totalChallenges: 1 },
+            { level: 'hard', totalChallenges: 1 }
+          ]
+        },
+        {
+          id: 'market-analysis',
+          title: 'Market Analysis',
+          difficulties: [
+            { level: 'easy', totalChallenges: 1 },
+            { level: 'medium', totalChallenges: 1 },
+            { level: 'hard', totalChallenges: 1 }
+          ]
+        },
+        {
+          id: 'three-statement',
+          title: 'Three-Statement Analysis',
+          difficulties: [
+            { level: 'easy', totalChallenges: 1 },
+            { level: 'medium', totalChallenges: 1 },
+            { level: 'hard', totalChallenges: 1 }
+          ]
+        }
+      ];
+
+      // Get user's completed challenges with challenge details
+      const { data: completedChallenges } = await supabase
+        .from('challenge_results')
+        .select(`
+          challenge_id,
+          completed_at,
+          score_percentage,
+          challenges!inner(
+            category,
+            difficulty
+          )
+        `)
+        .eq('user_id', userId)
+        .eq('completed', true);
+
+      if (!completedChallenges) {
+        setChallengeProgress([]);
+        return;
+      }
+
+      // Group completions by category and difficulty
+      const challengeProgressData = challengeCategories.map(category => {
+        // Find completions for this category
+        const categoryCompletions = completedChallenges.filter((completion: any) => 
+          completion.challenges?.category === category.id
+        );
+
+        const difficultyProgress = category.difficulties.map(diff => {
+          // Find completions for this specific difficulty
+          const difficultyCompletions = categoryCompletions.filter((completion: any) => 
+            completion.challenges?.difficulty === diff.level
+          );
+          
+          const mostRecentCompletion = difficultyCompletions.length > 0
+            ? difficultyCompletions.reduce((latest, current) => 
+                new Date(current.completed_at) > new Date(latest.completed_at) ? current : latest
+              )
+            : null;
+
+          return {
+            difficulty: diff.level,
+            completed: difficultyCompletions.length,
+            total: diff.totalChallenges,
+            isFullyCompleted: difficultyCompletions.length === diff.totalChallenges,
+            hasStarted: difficultyCompletions.length > 0,
+            lastCompletedAt: mostRecentCompletion?.completed_at,
+            averageScore: difficultyCompletions.length > 0 
+              ? Math.round(difficultyCompletions.reduce((sum, c) => sum + (c.score_percentage || 0), 0) / difficultyCompletions.length)
+              : 0
+          };
+        }).filter(diff => diff.hasStarted); // Only show started difficulties
+
+        return {
+          id: category.id,
+          title: category.title,
+          difficulties: difficultyProgress,
+          totalCompleted: categoryCompletions.length,
+          totalPossible: category.difficulties.reduce((sum, diff) => sum + diff.totalChallenges, 0),
+          hasAnyProgress: difficultyProgress.length > 0
+        };
+      }).filter(category => category.hasAnyProgress);
+
+      setChallengeProgress(challengeProgressData);
+    } catch (err) {
+      console.error('Error fetching challenge data:', err);
+    } finally {
+      setLoadingChallenges(false);
+    }
+  };
+
   // Fetch education progress by chapters
   const fetchEducationProgress = async (userId: string) => {
     try {
@@ -191,8 +328,9 @@ export default function ProfilePage() {
       setProfileData(profile);
       setError(null);
 
-      // Also fetch education progress
+      // Also fetch education progress and challenge progress
       await fetchEducationProgress(user.id);
+      await fetchChallengeProgress(user.id);
     } catch (err) {
       setError('An unexpected error occurred');
       console.error('Error:', err);
@@ -1025,15 +1163,51 @@ export default function ProfilePage() {
               )}
             </div>
 
+            {/* Challenge Progress */}
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">Challenge Progress:</h3>
+              {loadingChallenges ? (
+                <div className="ml-4 text-gray-500">Loading challenge progress...</div>
+              ) : challengeProgress.length > 0 ? (
+                <div className="ml-4 space-y-2">
+                  {challengeProgress.map((category: any, categoryIndex: number) => (
+                    <div key={categoryIndex} className="space-y-1">
+                      {category.difficulties.map((diff: any, diffIndex: number) => (
+                        <div key={diffIndex} className={`flex items-center px-4 py-2 rounded-xl ml-4 ${
+                          diff.isFullyCompleted 
+                            ? 'bg-yellow-50 text-yellow-700' 
+                            : 'bg-gray-50 text-gray-600'
+                        }`}>
+                          <span className="text-sm mr-2">🏆</span>
+                          <div className="flex-1">
+                            <div className={`text-sm ${diff.isFullyCompleted ? 'font-semibold' : 'font-medium'}`}>
+                              {category.title}: {diff.difficulty.charAt(0).toUpperCase() + diff.difficulty.slice(1)} - {diff.completed > 0 ? 'Completed' : 'Not Started'}
+                            </div>
+                            {diff.lastCompletedAt && (
+                              <div className={`text-xs ${diff.isFullyCompleted ? 'text-yellow-600 font-medium' : 'text-gray-500'}`}>
+                                Last completed {new Date(diff.lastCompletedAt).toLocaleDateString()}
+                              </div>
+                            )}
+                          </div>
+                          {diff.isFullyCompleted && (
+                            <span className="text-green-600 text-sm font-bold">✓</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="ml-4 text-gray-500 italic">
+                  No challenges completed yet. Start challenging yourself to track your progress!
+                </div>
+              )}
+            </div>
+
             {/* Other Progress */}
             <div className="mb-4">
               <h3 className="text-lg font-semibold text-gray-800 mb-2">Other Achievements:</h3>
               <div className="ml-4 space-y-2">
-                <div className="flex items-center px-4 py-2 rounded-xl bg-yellow-50 text-yellow-700">
-                  <span className="text-sm mr-2">🏆</span>
-                  <span className="text-sm font-medium">Challenge Progress</span>
-                  <span className="ml-auto text-sm font-semibold">{profileData.total_challenges_completed} challenges completed</span>
-                    </div>
                 <div className="flex items-center px-4 py-2 rounded-xl bg-blue-50 text-blue-700">
                   <span className="text-sm mr-2">🏅</span>
                   <span className="text-sm font-medium">Competition Progress</span>

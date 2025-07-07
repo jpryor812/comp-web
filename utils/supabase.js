@@ -84,9 +84,10 @@ export async function fetchChallengeOptions() {
     console.log('fetchChallengeOptions called');
   
     const { data, error } = await supabase
-      .from('challenge_levels')
-      .select('id,difficulty,challenge_id,challenges(name)')
-      .order('name', { foreignTable: 'challenges', ascending: true });
+      .from('challenges')
+      .select('id, title, category, difficulty')
+      .order('category', { ascending: true })
+      .order('difficulty', { ascending: true });
   
     console.log('Supabase data:', data, 'error:', error);
   
@@ -95,9 +96,9 @@ export async function fetchChallengeOptions() {
       return [];
     }
   
-    return data.map((row) => ({
-      id: row.id,
-      label: `${row.challenges.name} (${row.difficulty})`,
+    return data.map((challenge) => ({
+      id: challenge.id,
+      label: `${challenge.title}`,
     }));
   }
 
@@ -169,9 +170,10 @@ export async function fetchChallengeOptions() {
 
   export async function fetchChallengesWithDescriptions() {
     const { data, error } = await supabase
-      .from('challenge_levels')
-      .select('id, difficulty, challenge_id, ai_description, challenges(name, description)')
-      .order('name', { foreignTable: 'challenges', ascending: true });
+      .from('challenges')
+      .select('id, title, description, category, difficulty, points, time_estimate_minutes')
+      .order('category', { ascending: true })
+      .order('difficulty', { ascending: true });
     
     if (error) {
       console.error(error);
@@ -220,6 +222,185 @@ export async function fetchChallengeOptions() {
       return [];
     }
     return data;
+  }
+
+  // Record challenge completion for a user
+  export async function recordChallengeCompletion(challengeCategory, difficulty, userId, correctAnswers, totalQuestions, completionTimeMs) {
+    try {
+      console.log('🎯 recordChallengeCompletion called with:', {
+        challengeCategory,
+        difficulty,
+        userId,
+        correctAnswers,
+        totalQuestions,
+        completionTimeMs
+      });
+
+      const scorePercentage = Math.round((correctAnswers / totalQuestions) * 100);
+      const completionTimeMinutes = Math.floor(completionTimeMs / 60000);
+      const completionTimeSeconds = Math.floor((completionTimeMs % 60000) / 1000);
+
+      // Check current user authentication
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in recordChallengeCompletion:', authError);
+        return { success: false, error: 'User not authenticated' };
+      }
+      
+      console.log('✅ User authenticated:', user.id);
+
+      // Look up the challenge UUID for this category + difficulty
+      console.log('🔍 Looking up challenge UUID...');
+      const { data: challenge, error: lookupError } = await supabase
+        .from('challenges')
+        .select('id, title, slug')
+        .eq('category', challengeCategory)
+        .eq('difficulty', difficulty)
+        .single();
+
+      if (lookupError || !challenge) {
+        console.error('❌ Error looking up challenge:', lookupError);
+        console.error('❌ Could not find challenge for:', { challengeCategory, difficulty });
+        return { success: false, error: `Challenge not found for ${challengeCategory} ${difficulty}` };
+      }
+
+      const challengeId = challenge.id;
+      console.log('✅ Found challenge UUID:', challengeId, 'for', challenge.title);
+
+      // Check if challenge is already completed
+      console.log('🔍 Checking for existing challenge...');
+      const { data: existingResult, error: selectError } = await supabase
+        .from('challenge_results')
+        .select('id, score_percentage')
+        .eq('user_id', userId)
+        .eq('challenge_id', challengeId)
+        .eq('completed', true)
+        .single();
+
+      if (selectError && selectError.code !== 'PGRST116') {
+        console.error('❌ Error checking existing result:', selectError);
+        console.error('❌ Detailed select error info:', {
+          message: selectError.message,
+          details: selectError.details,
+          hint: selectError.hint,
+          code: selectError.code,
+          statusCode: selectError.statusCode
+        });
+        return { success: false, error: selectError };
+      }
+
+      console.log('📋 Existing result check:', existingResult);
+
+      // If already completed with a better score, don't overwrite
+      if (existingResult && existingResult.score_percentage >= scorePercentage) {
+        console.log('⚠️ Previous score was better, not updating');
+        return { success: true, alreadyCompleted: true, betterScore: true };
+      }
+
+      // Insert or update challenge result
+      const challengeData = {
+        user_id: userId,
+        challenge_id: challengeId,
+        completion_time_minutes: completionTimeMinutes,
+        completion_time_seconds: completionTimeSeconds,
+        correct_answers: correctAnswers,
+        total_questions: totalQuestions,
+        score_percentage: scorePercentage,
+        completed: true,
+        started_at: new Date().toISOString(),
+        completed_at: new Date().toISOString()
+      };
+
+      console.log('📝 Challenge data to save:', challengeData);
+
+      let insertError;
+      let result;
+      
+      if (existingResult) {
+        // Update existing record
+        console.log('🔄 Updating existing record...');
+        const { data, error } = await supabase
+          .from('challenge_results')
+          .update(challengeData)
+          .eq('id', existingResult.id)
+          .select();
+        insertError = error;
+        result = data;
+      } else {
+        // Insert new record
+        console.log('📥 Inserting new record...');
+        const { data, error } = await supabase
+          .from('challenge_results')
+          .insert(challengeData)
+          .select();
+        insertError = error;
+        result = data;
+      }
+
+      if (insertError) {
+        console.error('❌ Error recording challenge completion:', insertError);
+        console.error('❌ Detailed error info:', {
+          message: insertError.message,
+          details: insertError.details,
+          hint: insertError.hint,
+          code: insertError.code
+        });
+        return { success: false, error: insertError };
+      }
+
+      console.log('✅ Challenge result saved successfully:', result);
+
+      // Update user's total challenge count in profile (only if new completion or better score)
+      if (!existingResult || existingResult.score_percentage < scorePercentage) {
+        console.log('📊 Updating profile stats...');
+        const { data: currentProfile, error: profileFetchError } = await supabase
+          .from('profiles')
+          .select('total_challenges_completed')
+          .eq('user_id', userId)
+          .single();
+
+        if (profileFetchError) {
+          console.error('❌ Error fetching current profile:', profileFetchError);
+        } else {
+          const newCount = existingResult 
+            ? currentProfile?.total_challenges_completed || 0  // Don't increment for updates
+            : (currentProfile?.total_challenges_completed || 0) + 1; // Increment for new completions
+          
+          console.log('📈 Updating challenge count:', {
+            oldCount: currentProfile?.total_challenges_completed || 0,
+            newCount,
+            isUpdate: !!existingResult
+          });
+          
+          const { error: updateError } = await supabase
+            .from('profiles')
+            .update({ 
+              total_challenges_completed: newCount,
+              updated_at: new Date().toISOString()
+            })
+            .eq('user_id', userId);
+
+          if (updateError) {
+            console.error('❌ Error updating profile stats:', updateError);
+            // Don't return false here - challenge completion was recorded successfully
+          } else {
+            console.log('✅ Profile stats updated successfully');
+          }
+        }
+      }
+
+      console.log('🎉 Challenge completion process finished successfully');
+      return { 
+        success: true, 
+        alreadyCompleted: !!existingResult,
+        betterScore: false,
+        scorePercentage,
+        isNewRecord: !existingResult || existingResult.score_percentage < scorePercentage
+      };
+    } catch (error) {
+      console.error('💥 Unexpected error in recordChallengeCompletion:', error);
+      return { success: false, error };
+    }
   }
 
   // Record lesson completion for a user
@@ -545,6 +726,63 @@ export async function fetchChallengeOptions() {
     } catch (error) {
       console.error('💥 Error in debugAuthState:', error);
       return { error };
+    }
+  }
+
+  // Debug function to test challenge table access
+  export async function debugChallengeTableAccess() {
+    try {
+      console.log('🔧 Debug: Testing challenge table access...');
+      
+      // Get current user
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in debug:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+      
+      console.log('✅ Debug: User authenticated:', user.id);
+      
+      // Test basic table access (no filters)
+      const { data: allData, error: allError } = await supabase
+        .from('challenge_results')
+        .select('*')
+        .limit(1);
+      
+      console.log('📋 Debug: Basic table access:', {
+        hasData: !!allData,
+        dataLength: allData?.length,
+        error: allError,
+        errorDetails: allError ? {
+          message: allError.message,
+          details: allError.details,
+          hint: allError.hint,
+          code: allError.code
+        } : null
+      });
+      
+      // Test user-specific query
+      const { data: userData, error: userError } = await supabase
+        .from('challenge_results')
+        .select('id, score_percentage')
+        .eq('user_id', user.id);
+      
+      console.log('👤 Debug: User-specific query:', {
+        hasData: !!userData,
+        dataLength: userData?.length,
+        error: userError,
+        errorDetails: userError ? {
+          message: userError.message,
+          details: userError.details,
+          hint: userError.hint,
+          code: userError.code
+        } : null
+      });
+      
+      return { success: true, userId: user.id, tableAccessible: !allError };
+    } catch (error) {
+      console.error('💥 Debug function error:', error);
+      return { success: false, error };
     }
   }
   
