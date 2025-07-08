@@ -198,7 +198,9 @@ export default function LessonPage() {
         <>
           <div className="bg-white rounded-xl shadow-lg p-8 mb-6">
             <h1 className="text-2xl font-bold mb-4">{lesson.title}</h1>
-            <div className="prose text-lg">{lesson.content}</div>
+            <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
+              {lesson.content.replace(/\/n/g, '\n')}
+            </div>
           </div>
           
           {/* Next button with arrow */}

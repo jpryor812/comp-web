@@ -5,7 +5,7 @@ import { MessageCircle, TrendingUp, TrendingDown, Calendar, User, ChevronUp, Che
 import { InvestmentThesisCard } from '@/components/InvestmentThesisCard';
 import { symbolToDomain } from '@/data/companyDomains';
 import { MessagePopupText } from '@/components/MessagePopupText';
-import { MessageCountBadge } from '@/components/MessageCountBadge';
+import MessageCountBadge from '@/components/MessageCountBadge';
 
 // Fake data for investment theses
 const fakeTheses = [

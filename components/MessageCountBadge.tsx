@@ -1,21 +1,40 @@
+"use client";
 
-export function MessageCountBadge({ count }: { count: number }) {
-    if (count === 0) return null;
-    return (
-      <div
-        style={{
-          position: 'fixed',
-          bottom: 110, // adjust as needed
-          left: 30, // adjust as needed
-          zIndex: 1000,
-          pointerEvents: 'none',
-        }}
-      >
-        <div className="flex items-center gap-2 bg-white rounded-xl shadow px-1 py-1">
-          <span className="w-5 h-5 rounded-full bg-purple-700 text-white flex items-center justify-center font-bold text-xs">
-            {count}
-          </span>
-        </div>
-      </div>
-    );
-  } 
+import { useState, useEffect } from 'react';
+import { getUnreadMessageCount } from '@/utils/supabase';
+
+interface MessageCountBadgeProps {
+  className?: string;
+}
+
+export default function MessageCountBadge({ className = '' }: MessageCountBadgeProps) {
+  const [count, setCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadUnreadCount();
+    
+    // Set up polling to check for new messages every 30 seconds
+    const interval = setInterval(loadUnreadCount, 30000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  const loadUnreadCount = async () => {
+    const result = await getUnreadMessageCount();
+    if (result.success) {
+      setCount(result.count || 0);
+    }
+    setLoading(false);
+  };
+
+  if (loading || count === 0) {
+    return null;
+  }
+
+  return (
+    <span className={`inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-red-600 rounded-full ${className}`}>
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+} 

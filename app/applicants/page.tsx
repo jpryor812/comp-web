@@ -1,7 +1,14 @@
-import React from 'react';
+"use client";
 
+import React, { useState, useEffect } from 'react';
+import { MessageCircle } from 'lucide-react';
+import MessagingChatPopup from '@/components/MessagingChatPopup';
+import { getCurrentUser } from '@/utils/supabase';
+
+// Mock data - in the future this should come from the database
 const applicants = [
   {
+    id: 'mock-student-1',
     name: 'Alex Johnson',
     email: 'alex.johnson@email.com',
     school: 'Stanford University',
@@ -14,6 +21,7 @@ const applicants = [
     messageDate: '2024-06-01',
   },
   {
+    id: 'mock-student-2',
     name: 'Maria Chen',
     email: 'maria.chen@email.com',
     school: 'MIT',
@@ -26,6 +34,7 @@ const applicants = [
     messageDate: '2024-05-31',
   },
   {
+    id: 'mock-student-3',
     name: 'David Kim',
     email: 'david.kim@email.com',
     school: 'UC Berkeley',
@@ -38,6 +47,7 @@ const applicants = [
     messageDate: null,
   },
   {
+    id: 'mock-student-4',
     name: 'Priya Patel',
     email: 'priya.patel@email.com',
     school: 'University of Chicago',
@@ -50,6 +60,7 @@ const applicants = [
     messageDate: null,
   },
   {
+    id: 'mock-student-5',
     name: 'Ethan Lee',
     email: 'ethan.lee@email.com',
     school: 'Harvard University',
@@ -78,6 +89,40 @@ function formatDate(dateStr: string | null) {
 }
 
 export default function ApplicantsPage() {
+  const [messagingPopup, setMessagingPopup] = useState({
+    isOpen: false,
+    recipientId: '',
+    recipientName: ''
+  });
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    loadCurrentUser();
+  }, []);
+
+  const loadCurrentUser = async () => {
+    const { user, profile } = await getCurrentUser();
+    if (user && profile) {
+      setCurrentUser({ user, profile });
+    }
+  };
+
+  const handleMessageCandidate = (applicant: any) => {
+    setMessagingPopup({
+      isOpen: true,
+      recipientId: applicant.id,
+      recipientName: applicant.name
+    });
+  };
+
+  const closeMessaging = () => {
+    setMessagingPopup({
+      isOpen: false,
+      recipientId: '',
+      recipientName: ''
+    });
+  };
+
   return (
     <div className="bg-blue-50 min-h-screen py-10 px-2 sm:px-6">
       <div className="max-w-5xl mx-auto">
@@ -137,10 +182,20 @@ export default function ApplicantsPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="flex gap-3">
+                  <div className="flex gap-3 items-center">
+                    {/* Message Icon - visible to recruiters */}
                     <button
-                      className={`bg-indigo-500 hover:bg-indigo-600 text-white font-semibold px-4 py-2 rounded-lg shadow-sm transition`}
+                      onClick={() => handleMessageCandidate(applicant)}
+                      className="p-3 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-full transition-colors"
+                      title="Send message to candidate"
                     >
+                      <MessageCircle className="w-5 h-5" />
+                    </button>
+                    <button
+                      onClick={() => handleMessageCandidate(applicant)}
+                      className={`bg-indigo-500 hover:bg-indigo-600 text-white font-semibold px-4 py-2 rounded-lg shadow-sm transition flex items-center gap-2`}
+                    >
+                      <MessageCircle className="w-4 h-4" />
                       {applicant.status === 'messaged' ? 'View Conversation' : 'Message Candidate'}
                     </button>
                     <button className="bg-blue-500 hover:bg-blue-600 text-white font-semibold px-4 py-2 rounded-lg shadow-sm transition">View Application</button>
@@ -151,6 +206,16 @@ export default function ApplicantsPage() {
           })}
         </div>
       </div>
+
+      {/* Messaging Popup */}
+      {currentUser && (
+        <MessagingChatPopup
+          isOpen={messagingPopup.isOpen}
+          onClose={closeMessaging}
+          recipientId={messagingPopup.recipientId}
+          currentUserId={currentUser.user.id}
+        />
+      )}
     </div>
   );
 }

@@ -1,9 +1,68 @@
-import React from 'react';
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { MessageCircle, ArrowLeft } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import MessagingChatPopup from '@/components/MessagingChatPopup';
+import { getCurrentUser } from '@/utils/supabase';
 
 export default function ApplicantDetailPage() {
-  return (
+  const router = useRouter();
+  const [messagingPopup, setMessagingPopup] = useState({
+    isOpen: false,
+    recipientId: 'mock-student-1', // This would come from URL params in a real app
+    recipientName: 'Alex Johnson'
+  });
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    loadCurrentUser();
+  }, []);
+
+  const loadCurrentUser = async () => {
+    const { user, profile } = await getCurrentUser();
+    if (user && profile) {
+      setCurrentUser({ user, profile });
+    }
+  };
+
+  const handleMessageCandidate = () => {
+    setMessagingPopup({
+      ...messagingPopup,
+      isOpen: true
+    });
+  };
+
+  const closeMessaging = () => {
+    setMessagingPopup({
+      ...messagingPopup,
+      isOpen: false
+    });
+  };
+      return (
     <div className="bg-blue-50 min-h-screen py-10 px-2 sm:px-6">
       <div className="max-w-5xl mx-auto flex flex-col gap-8">
+        {/* Header with Navigation and Message Button */}
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => router.back()}
+            className="flex items-center gap-2 text-gray-600 hover:text-gray-800 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            Back to Applicants
+          </button>
+          
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-bold text-gray-900">Alex Johnson</h1>
+            <button
+              onClick={handleMessageCandidate}
+              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Message Candidate
+            </button>
+          </div>
+        </div>
         {/* Split Pane: Resume Info & Cover Letter */}
         <div className="flex flex-col md:flex-row gap-8">
           {/* Left: Resume Info (Resume Style) */}
@@ -115,6 +174,16 @@ export default function ApplicantDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Messaging Popup */}
+      {currentUser && (
+        <MessagingChatPopup
+          isOpen={messagingPopup.isOpen}
+          onClose={closeMessaging}
+          recipientId={messagingPopup.recipientId}
+          currentUserId={currentUser.user.id}
+        />
+      )}
     </div>
   );
 }

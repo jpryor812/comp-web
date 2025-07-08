@@ -785,4 +785,208 @@ export async function fetchChallengeOptions() {
       return { success: false, error };
     }
   }
+
+  // ============ MESSAGING FUNCTIONS ============
+
+  // Send a message to another user
+  export async function sendMessage(recipientId, messageText, subject = null) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { data, error } = await supabase
+        .from('messages')
+        .insert({
+          sender_id: user.id,
+          recipient_id: recipientId,
+          message_text: messageText,
+          subject: subject
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error sending message:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, message: data };
+    } catch (error) {
+      console.error('Exception in sendMessage:', error);
+      return { success: false, error: 'Failed to send message' };
+    }
+  }
+
+  // Get messages for a specific conversation between two users
+  export async function getConversationMessages(otherUserId, limit = 50) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { data, error } = await supabase
+        .from('messages')
+        .select(`
+          *,
+          sender:profiles!messages_sender_id_fkey(
+            user_id,
+            first_name,
+            last_name,
+            user_type
+          ),
+          recipient:profiles!messages_recipient_id_fkey(
+            user_id,
+            first_name,
+            last_name,
+            user_type
+          )
+        `)
+        .or(`and(sender_id.eq.${user.id},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${user.id})`)
+        .order('created_at', { ascending: true })
+        .limit(limit);
+
+      if (error) {
+        console.error('Error fetching conversation:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, messages: data || [] };
+    } catch (error) {
+      console.error('Exception in getConversationMessages:', error);
+      return { success: false, error: 'Failed to fetch messages' };
+    }
+  }
+
+  // Get all conversations for the current user
+  export async function getUserConversations() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { data, error } = await supabase
+        .from('message_conversations')
+        .select('*')
+        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching conversations:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, conversations: data || [] };
+    } catch (error) {
+      console.error('Exception in getUserConversations:', error);
+      return { success: false, error: 'Failed to fetch conversations' };
+    }
+  }
+
+  // Mark messages as read
+  export async function markMessagesAsRead(messageIds) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { error } = await supabase
+        .from('messages')
+        .update({ 
+          is_read: true, 
+          read_at: new Date().toISOString() 
+        })
+        .in('id', messageIds)
+        .eq('recipient_id', user.id);
+
+      if (error) {
+        console.error('Error marking messages as read:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Exception in markMessagesAsRead:', error);
+      return { success: false, error: 'Failed to mark messages as read' };
+    }
+  }
+
+  // Get unread message count for current user
+  export async function getUnreadMessageCount() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { data, error } = await supabase
+        .rpc('get_unread_message_count', { user_id: user.id });
+
+      if (error) {
+        console.error('Error getting unread count:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, count: data || 0 };
+    } catch (error) {
+      console.error('Exception in getUnreadMessageCount:', error);
+      return { success: false, error: 'Failed to get unread count' };
+    }
+  }
+
+  // Get user profile by user_id (for messaging)
+  export async function getUserProfileById(userId) {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('user_id, first_name, last_name, user_type, email, username')
+        .eq('user_id', userId)
+        .single();
+
+      if (error) {
+        console.error('Error fetching user profile:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, profile: data };
+    } catch (error) {
+      console.error('Exception in getUserProfileById:', error);
+      return { success: false, error: 'Failed to fetch user profile' };
+    }
+  }
+
+  // Get all student profiles (for recruiters)
+  export async function getStudentProfiles() {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select(`
+          user_id,
+          first_name,
+          last_name,
+          email,
+          username,
+          university,
+          graduation_year_end,
+          current_level,
+          user_type
+        `)
+        .eq('user_type', 'student')
+        .order('last_name', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching student profiles:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, students: data || [] };
+    } catch (error) {
+      console.error('Exception in getStudentProfiles:', error);
+      return { success: false, error: 'Failed to fetch student profiles' };
+    }
+  }
   

@@ -20,6 +20,7 @@ import {
   Check,
   Search,
 } from 'lucide-react';
+import MessageCountBadge from './MessageCountBadge';
 
 interface SidebarProps {
   userType?: 'student' | 'recruiter';
@@ -129,6 +130,9 @@ export default function Sidebar({ userType = 'student' }: SidebarProps) {
               >
                 <Icon className="h-5 w-5 text-gray-500" />
                 {name}
+                {name === 'Messages' && (
+                  <MessageCountBadge className="ml-auto" />
+                )}
               </Link>
             </li>
           ))}
