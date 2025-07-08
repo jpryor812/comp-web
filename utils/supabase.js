@@ -60,7 +60,7 @@ export function hasRouteAccess(userType, route) {
   ];
   
   const recruiterRoutes = [
-    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/company-about-us', '/explore', '/compete'
+    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/company-about-us', '/explore', '/compete', '/profile'
   ];
   
   const publicRoutes = ['/login', '/signup', '/reset-password'];
@@ -152,6 +152,97 @@ export async function fetchChallengeOptions() {
     }
     
     return data[0];
+  }
+
+  // Post a complete job posting
+  export async function postCompleteJob(jobData) {
+    try {
+      // Get current session
+      const { session, error: sessionError } = await getValidSession();
+      if (sessionError || !session) {
+        throw new Error('Authentication required');
+      }
+
+      // Prepare the job posting data
+      const jobPostingData = {
+        jobTitle: jobData.jobTitle,
+        companyName: jobData.companyName,
+        jobType: jobData.jobType,
+        location: jobData.location,
+        workFormat: jobData.workFormat,
+        aboutCompany: jobData.aboutCompany,
+        jobDescription: jobData.jobDescription,
+        tasks: jobData.tasks,
+        minQualifications: jobData.minQualifications,
+        niceToHaves: jobData.niceToHaves,
+        salaryBenefits: jobData.salaryBenefits,
+        additionalInfo: jobData.additionalInfo,
+        resumeRequirement: jobData.resumeRequirement,
+        coverLetterRequirement: jobData.coverLetterRequirement,
+        portfolioRequirement: jobData.portfolioRequirement,
+        otherRequirement: jobData.otherRequirement,
+        otherText: jobData.otherText,
+        selectedEducationModules: jobData.selectedEducationModules,
+        selectedChallenges: jobData.selectedChallenges,
+        selectedCompetitions: jobData.selectedCompetitions,
+        selectedCompetitionRanking: jobData.selectedCompetitionRanking,
+        investmentThesisRequired: jobData.investmentThesisRequired,
+        eligibleUsersCount: jobData.eligibleUsersCount
+      };
+
+      // Make authenticated request to the API
+      const response = await makeAuthenticatedRequest('/api/job-postings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(jobPostingData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to post job');
+      }
+
+      const result = await response.json();
+      return result;
+
+    } catch (error) {
+      console.error('Error posting job:', error);
+      throw error;
+    }
+  }
+
+  // Fetch all job postings for the careers page
+  export async function fetchJobPostings(filters = {}) {
+    try {
+      const queryParams = new URLSearchParams();
+      
+      if (filters.type) queryParams.append('type', filters.type);
+      if (filters.location) queryParams.append('location', filters.location);
+      if (filters.search) queryParams.append('search', filters.search);
+
+      const url = `/api/job-postings${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+      
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch job postings');
+      }
+
+      const result = await response.json();
+      return result.jobs || [];
+
+    } catch (error) {
+      console.error('Error fetching job postings:', error);
+      return [];
+    }
   }
 
   export async function fetchEducationModulesWithDescriptions() {
@@ -987,6 +1078,652 @@ export async function fetchChallengeOptions() {
     } catch (error) {
       console.error('Exception in getStudentProfiles:', error);
       return { success: false, error: 'Failed to fetch student profiles' };
+    }
+  }
+
+  // Debug function to check current user's profile (for troubleshooting)
+  export async function debugCurrentUserProfile() {
+    try {
+      console.log('🔍 === DEBUG: Current User Profile ===');
+      
+      // Get current user
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      console.log('👤 Auth User:', {
+        hasUser: !!user,
+        userId: user?.id,
+        email: user?.email,
+        error: authError?.message
+      });
+      
+      if (!user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+      
+      // Get user profile
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+      
+      console.log('📋 Profile Data:', {
+        hasProfile: !!profile,
+        userType: profile?.user_type,
+        email: profile?.email,
+        firstName: profile?.first_name,
+        lastName: profile?.last_name,
+        error: profileError?.message
+      });
+      
+      return {
+        success: true,
+        user,
+        profile,
+        authError,
+        profileError
+      };
+      
+    } catch (error) {
+      console.error('💥 Error in debugCurrentUserProfile:', error);
+      return { success: false, error };
+    }
+  }
+
+  // ============ USER PROGRESS FUNCTIONS ============
+
+  // Get user's completed education modules/lessons
+  export async function getUserCompletedEducation() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in getUserCompletedEducation:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      console.log('🔍 Fetching completed education for user:', user.id);
+
+      const { data: completedLessons, error } = await supabase
+        .from('education_user_progress')
+        .select(`
+          lesson_id,
+          education_lessons!inner(
+            id,
+            chapter_id,
+            title,
+            education_chapters!inner(
+              id,
+              title,
+              order_index
+            )
+          )
+        `)
+        .eq('user_id', user.id)
+        .eq('completed', true);
+
+      if (error) {
+        console.error('❌ Error fetching completed education:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log('📚 Raw completed lessons data:', completedLessons);
+
+      // Group by chapter and return chapter IDs that have completed lessons
+      const completedChapterIds = new Set();
+      const completedLessonsByChapter = {};
+
+      completedLessons?.forEach(progress => {
+        const lesson = progress.education_lessons;
+        const chapterId = lesson.chapter_id;
+        completedChapterIds.add(chapterId);
+        
+        if (!completedLessonsByChapter[chapterId]) {
+          completedLessonsByChapter[chapterId] = [];
+        }
+        completedLessonsByChapter[chapterId].push(lesson.id);
+      });
+
+      const result = {
+        success: true, 
+        completedChapterIds: Array.from(completedChapterIds),
+        completedLessonsByChapter,
+        completedLessons: completedLessons || []
+      };
+
+      console.log('✅ getUserCompletedEducation result:', result);
+      return result;
+    } catch (error) {
+      console.error('💥 Exception in getUserCompletedEducation:', error);
+      return { success: false, error: 'Failed to fetch completed education' };
+    }
+  }
+
+  // Get user's completed challenges
+  export async function getUserCompletedChallenges() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in getUserCompletedChallenges:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      console.log('🔍 Fetching completed challenges for user:', user.id);
+
+      const { data: completedChallenges, error } = await supabase
+        .from('challenge_results')
+        .select(`
+          challenge_id,
+          score_percentage,
+          completed,
+          challenges!inner(
+            id,
+            title,
+            category,
+            difficulty
+          )
+        `)
+        .eq('user_id', user.id)
+        .eq('completed', true);
+
+      if (error) {
+        console.error('❌ Error fetching completed challenges:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log('🎯 Raw completed challenges data:', completedChallenges);
+
+      const completedChallengeIds = completedChallenges?.map(result => result.challenge_id) || [];
+
+      const result = {
+        success: true, 
+        completedChallengeIds,
+        completedChallenges: completedChallenges || []
+      };
+
+      console.log('✅ getUserCompletedChallenges result:', result);
+      return result;
+    } catch (error) {
+      console.error('💥 Exception in getUserCompletedChallenges:', error);
+      return { success: false, error: 'Failed to fetch completed challenges' };
+    }
+  }
+
+  // ============ JOB APPLICATION FUNCTIONS ============
+
+  // Submit a job application
+  export async function submitJobApplication(jobId, applicationData = {}) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in submitJobApplication:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      console.log('🔍 submitJobApplication called with:', {
+        jobId,
+        jobIdType: typeof jobId,
+        userId: user.id,
+        applicationDataKeys: Object.keys(applicationData)
+      });
+
+      // Check if user already applied to this job
+      console.log('🔍 Checking for existing application...');
+      const { data: existingApplication, error: checkError } = await supabase
+        .from('job_applications')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('job_posting_id', jobId)
+        .single();
+
+      console.log('📋 Existing application check result:', {
+        hasExisting: !!existingApplication,
+        checkError: checkError?.message,
+        checkErrorCode: checkError?.code,
+        checkErrorDetails: checkError?.details
+      });
+
+      if (checkError && checkError.code !== 'PGRST116') {
+        console.error('❌ Error checking existing application:', checkError);
+        return { success: false, error: 'Failed to check existing application' };
+      }
+
+      if (existingApplication) {
+        console.log('⚠️ User already applied to this job');
+        return { success: false, error: 'You have already applied to this job' };
+      }
+
+      console.log('✅ No existing application found, proceeding with submission...');
+
+      // Create the application
+      const applicationRecord = {
+        user_id: user.id,
+        job_posting_id: jobId,
+        status: 'submitted',
+        application_data: applicationData || {},
+        applied_at: new Date().toISOString()
+      };
+
+      console.log('📝 Creating application record:', applicationRecord);
+
+      const { data: application, error: insertError } = await supabase
+        .from('job_applications')
+        .insert(applicationRecord)
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error('❌ Error submitting application:', insertError);
+        return { success: false, error: 'Failed to submit application' };
+      }
+
+      console.log('✅ Application submitted successfully:', application);
+      return { success: true, application };
+    } catch (error) {
+      console.error('💥 Exception in submitJobApplication:', error);
+      return { success: false, error: 'Failed to submit application' };
+    }
+  }
+
+  // Get user's applied jobs
+  export async function getUserAppliedJobs() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { data: applications, error } = await supabase
+        .from('job_applications')
+        .select(`
+          id,
+          applied_at,
+          status,
+          resume_url,
+          cover_letter_url,
+          portfolio_website,
+          investment_thesis_url,
+          other_document_url,
+          video_url,
+          job_postings!inner(
+            id,
+            job_title,
+            company_name,
+            location,
+            job_type,
+            work_format,
+            created_at
+          )
+        `)
+        .eq('user_id', user.id)
+        .order('applied_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching applied jobs:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, applications: applications || [] };
+    } catch (error) {
+      console.error('Exception in getUserAppliedJobs:', error);
+      return { success: false, error: 'Failed to fetch applied jobs' };
+    }
+  }
+
+  // Get applicants for a recruiter's jobs
+  export async function getJobApplicants(recruiterId = null) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      // Use provided recruiterId or current user's ID
+      const targetRecruiterId = recruiterId || user.id;
+
+      // First, get job applications for the recruiter's jobs
+      const { data: applications, error: applicationsError } = await supabase
+        .from('job_applications')
+        .select(`
+          id,
+          applied_at,
+          status,
+          resume_url,
+          cover_letter_url,
+          portfolio_website,
+          investment_thesis_url,
+          other_document_url,
+          video_url,
+          application_data,
+          user_id,
+          job_postings!inner(
+            id,
+            job_title,
+            company_name,
+            recruiter_id
+          )
+        `)
+        .eq('job_postings.recruiter_id', targetRecruiterId)
+        .order('applied_at', { ascending: false });
+
+      if (applicationsError) {
+        console.error('Error fetching job applications:', applicationsError);
+        return { success: false, error: applicationsError.message };
+      }
+
+      if (!applications || applications.length === 0) {
+        return { success: true, applicants: [] };
+      }
+
+      // Get user IDs from applications
+      const userIds = applications.map(app => app.user_id);
+      console.log('🔍 User IDs from applications:', userIds);
+
+      // Get profiles for those users
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select(`
+          user_id,
+          first_name,
+          last_name,
+          email,
+          username,
+          university,
+          graduation_year_end,
+          current_level
+        `)
+        .in('user_id', userIds);
+
+      console.log('👤 Profiles fetched:', {
+        profilesCount: profiles?.length || 0,
+        userIdsCount: userIds.length,
+        profiles: profiles,
+        profilesError: profilesError?.message
+      });
+
+      if (profilesError) {
+        console.error('Error fetching profiles:', profilesError);
+        return { success: false, error: profilesError.message };
+      }
+
+      // Create a map of user_id to profile
+      const profileMap = new Map();
+      profiles?.forEach(profile => {
+        profileMap.set(profile.user_id, profile);
+      });
+
+      console.log('🗺️ Profile map created:', {
+        mapSize: profileMap.size,
+        mapKeys: Array.from(profileMap.keys())
+      });
+
+      // Combine applications with profile data
+      const applicants = applications.map(application => {
+        const profile = profileMap.get(application.user_id);
+        console.log(`🔗 Mapping application ${application.id} (user: ${application.user_id}) to profile:`, profile);
+        
+        return {
+          ...application,
+          profiles: profile || null
+        };
+      });
+
+      return { success: true, applicants: applicants || [] };
+    } catch (error) {
+      console.error('Exception in getJobApplicants:', error);
+      return { success: false, error: 'Failed to fetch applicants' };
+    }
+  }
+  
+  // ============ FILE UPLOAD FUNCTIONS ============
+
+  // Upload a file to Supabase storage
+  export async function uploadJobApplicationFile(file, fileType, jobId) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in uploadJobApplicationFile:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      // Validate file type
+      const allowedTypes = {
+        resume: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        coverLetter: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        investmentThesis: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        other: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        video: ['video/mp4', 'video/mov', 'video/avi', 'video/quicktime']
+      };
+
+      if (!allowedTypes[fileType] || !allowedTypes[fileType].includes(file.type)) {
+        return { 
+          success: false, 
+          error: `Invalid file type. Allowed types for ${fileType}: ${allowedTypes[fileType].join(', ')}` 
+        };
+      }
+
+      // Check file size (10MB for documents, 50MB for videos)
+      const maxSize = fileType === 'video' ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        return { 
+          success: false, 
+          error: `File too large. Maximum size: ${fileType === 'video' ? '50MB' : '10MB'}` 
+        };
+      }
+
+      // Generate unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${jobId}/${fileType}_${Date.now()}.${fileExt}`;
+      const bucket = fileType === 'video' ? 'user-videos' : 'job-applications';
+
+      console.log('📤 Uploading file:', {
+        fileName,
+        bucket,
+        fileType: file.type,
+        fileSize: file.size
+      });
+
+      // Upload file to Supabase storage
+      const { data, error } = await supabase.storage
+        .from(bucket)
+        .upload(fileName, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (error) {
+        console.error('❌ Error uploading file:', error);
+        return { success: false, error: error.message };
+      }
+
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from(bucket)
+        .getPublicUrl(fileName);
+
+      console.log('✅ File uploaded successfully:', {
+        path: data.path,
+        url: urlData.publicUrl
+      });
+
+      return { 
+        success: true, 
+        url: urlData.publicUrl,
+        path: data.path
+      };
+
+    } catch (error) {
+      console.error('💥 Exception in uploadJobApplicationFile:', error);
+      return { success: false, error: 'Failed to upload file' };
+    }
+  }
+
+  // Delete a file from Supabase storage
+  export async function deleteJobApplicationFile(filePath, bucket = 'job-applications') {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { error } = await supabase.storage
+        .from(bucket)
+        .remove([filePath]);
+
+      if (error) {
+        console.error('❌ Error deleting file:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log('✅ File deleted successfully:', filePath);
+      return { success: true };
+
+    } catch (error) {
+      console.error('💥 Exception in deleteJobApplicationFile:', error);
+      return { success: false, error: 'Failed to delete file' };
+    }
+  }
+
+  // Submit a job application with file uploads
+  export async function submitJobApplicationWithFiles(jobId, applicationData, files) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in submitJobApplicationWithFiles:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      console.log('🔍 submitJobApplicationWithFiles called with:', {
+        jobId,
+        jobIdType: typeof jobId,
+        userId: user.id,
+        applicationDataKeys: Object.keys(applicationData),
+        files: Object.keys(files).filter(key => files[key])
+      });
+
+      // Validate jobId parameter
+      if (!jobId || typeof jobId !== 'string' || jobId.trim() === '') {
+        console.error('❌ Invalid jobId parameter:', {
+          jobId,
+          jobIdType: typeof jobId,
+          jobIdString: String(jobId)
+        });
+        return { success: false, error: 'Invalid job ID provided' };
+      }
+
+      // Check if jobId is a valid UUID format
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(jobId.trim())) {
+        console.error('❌ Job ID is not a valid UUID:', {
+          jobId,
+          jobIdTrimmed: jobId.trim(),
+          isUuid: false
+        });
+        return { success: false, error: 'Invalid job ID format. Please try selecting the job again.' };
+      }
+
+      const trimmedJobId = jobId.trim();
+
+      // Check if user already applied to this job
+      console.log('🔍 Checking for existing application...');
+      const { data: existingApplication, error: checkError } = await supabase
+        .from('job_applications')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('job_posting_id', trimmedJobId)
+        .single();
+
+      console.log('📋 Existing application check result:', {
+        hasExisting: !!existingApplication,
+        checkError: checkError?.message,
+        checkErrorCode: checkError?.code
+      });
+
+      if (checkError && checkError.code !== 'PGRST116') {
+        console.error('❌ Error checking existing application:', checkError);
+        return { success: false, error: 'Failed to check existing application' };
+      }
+
+      if (existingApplication) {
+        console.log('⚠️ User already applied to this job');
+        return { success: false, error: 'You have already applied to this job' };
+      }
+
+      console.log('✅ No existing application found, proceeding with file uploads...');
+
+      // Upload files
+      const uploadedFiles = {};
+      const uploadPromises = [];
+
+      Object.entries(files).forEach(([fileType, file]) => {
+        if (file) {
+          uploadPromises.push(
+            uploadJobApplicationFile(file, fileType, trimmedJobId).then(result => ({
+              fileType,
+              result
+            }))
+          );
+        }
+      });
+
+      if (uploadPromises.length > 0) {
+        console.log('📤 Uploading files...');
+        const uploadResults = await Promise.all(uploadPromises);
+        
+        for (const { fileType, result } of uploadResults) {
+          if (result.success) {
+            uploadedFiles[fileType] = result.url;
+            console.log(`✅ ${fileType} uploaded:`, result.url);
+          } else {
+            console.error(`❌ Failed to upload ${fileType}:`, result.error);
+            return { success: false, error: `Failed to upload ${fileType}: ${result.error}` };
+          }
+        }
+      }
+
+      console.log('✅ All files uploaded successfully, creating application record...');
+
+      // Create the application record
+      const applicationRecord = {
+        user_id: user.id,
+        job_posting_id: trimmedJobId,
+        status: 'submitted',
+        application_data: applicationData || {},
+        resume_url: uploadedFiles.resume || null,
+        cover_letter_url: uploadedFiles.coverLetter || null,
+        portfolio_website: applicationData.portfolioWebsite || null,
+        investment_thesis_url: uploadedFiles.investmentThesis || null,
+        other_document_url: uploadedFiles.other || null,
+        video_url: uploadedFiles.video || null,
+        applied_at: new Date().toISOString()
+      };
+
+      console.log('📝 Creating application record:', applicationRecord);
+
+      const { data: application, error: insertError } = await supabase
+        .from('job_applications')
+        .insert(applicationRecord)
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error('❌ Error submitting application:', insertError);
+        
+        // Clean up uploaded files if application creation failed
+        const cleanupPromises = Object.values(uploadedFiles).map(url => {
+          const path = url.split('/').slice(-3).join('/'); // Extract path from URL
+          const bucket = path.includes('user-videos') ? 'user-videos' : 'job-applications';
+          return deleteJobApplicationFile(path, bucket);
+        });
+        await Promise.all(cleanupPromises);
+        
+        return { success: false, error: 'Failed to submit application' };
+      }
+
+      console.log('✅ Application submitted successfully:', application);
+      return { success: true, application };
+
+    } catch (error) {
+      console.error('💥 Exception in submitJobApplicationWithFiles:', error);
+      return { success: false, error: 'Failed to submit application' };
     }
   }
   

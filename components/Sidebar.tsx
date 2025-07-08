@@ -33,6 +33,7 @@ const studentNavLinks = [
   { name: 'Challenges', href: '/challenges', icon: Target },
   { name: 'Invest', href: '/invest', icon: TrendingUp },
   { name: 'Careers', href: '/careers', icon: Briefcase },
+  { name: 'Applied Jobs', href: '/applied-jobs', icon: FileText },
   { name: 'Explore', href: '/explore', icon: Search },
   { name: 'Profile', href: '/profile', icon: User },
   { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },

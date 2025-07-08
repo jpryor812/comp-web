@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { BookOpen, Trophy, Briefcase, Target } from 'lucide-react';
 import { educationModules } from '@/data/educationData';
-import { jobListings } from '@/data/careerData';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -13,7 +12,6 @@ export default function Dashboard() {
   const inProgressModules = educationModules.filter(module => module.inProgress);
   
   // Get featured jobs
-  const featuredJobs = jobListings.filter(job => job.featured);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -130,42 +128,6 @@ export default function Dashboard() {
                       backgroundColor: module.iconBg
                     }}
                   />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Featured Jobs Section */}
-        <section className="mb-12">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-semibold">Featured Opportunities</h2>
-            <button 
-              onClick={() => router.push('/careers')}
-              className="text-[#6C5CE7] hover:text-[#5B4BC4] font-medium"
-            >
-              View All
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredJobs.slice(0, 3).map(job => (
-              <div 
-                key={job.id}
-                className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-                onClick={() => router.push(`/careers/${job.id}`)}
-              >
-                <div className="flex items-center mb-4">
-                  <div className="w-12 h-12 rounded-lg bg-[#F1F5FF] flex items-center justify-center mr-4">
-                    <Briefcase className="h-6 w-6 text-[#6C5CE7]" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">{job.title}</h3>
-                    <p className="text-sm text-gray-500">{job.company}</p>
-                  </div>
-                </div>
-                <div className="flex items-center text-sm text-gray-500">
-                  <span className="mr-4">{job.location}</span>
-                  <span>{job.type}</span>
                 </div>
               </div>
             ))}

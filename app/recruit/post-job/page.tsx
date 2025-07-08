@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { Plus, ChevronDown, Save, MessageSquare } from "lucide-react";
-import { fetchChallengeOptions, fetchEducationModules, fetchCompetitionOptions, saveJobDescription } from "@/utils/supabase"; // adjust path as needed
+import { fetchChallengeOptions, fetchEducationModules, fetchCompetitionOptions, saveJobDescription, postCompleteJob, debugCurrentUserProfile } from "@/utils/supabase"; // adjust path as needed
 import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
 import '@/app/globals.css';
@@ -58,6 +58,9 @@ export default function PostJobPage() {
 
   const [jobTitle, setJobTitle] = useState("");
   const [companyName, setCompanyName] = useState("");
+
+  // Add state for posting job
+  const [isPostingJob, setIsPostingJob] = useState(false);
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
@@ -241,6 +244,74 @@ export default function PostJobPage() {
             window.open(`/recruit/job-preview?${queryParams.toString()}`, '_blank');
   };
 
+  // Handle posting the complete job
+  const handlePostJob = async () => {
+    if (!jobTitle || !companyName) {
+      alert('Please fill in the job title and company name');
+      return;
+    }
+
+    setIsPostingJob(true);
+    try {
+      console.log('🚀 Posting job with data:', {
+        jobTitle,
+        companyName,
+        selectedModules,
+        selectedChallenges,
+        selectedModulesType: typeof selectedModules,
+        selectedChallengesType: typeof selectedChallenges,
+        selectedModulesLength: selectedModules.length,
+        selectedChallengesLength: selectedChallenges.length
+      });
+
+      const jobData = {
+        jobTitle,
+        companyName,
+        jobType,
+        location,
+        workFormat,
+        aboutCompany,
+        jobDescription,
+        tasks,
+        minQualifications,
+        niceToHaves,
+        salaryBenefits,
+        additionalInfo,
+        resumeRequirement,
+        coverLetterRequirement,
+        portfolioRequirement,
+        otherRequirement,
+        otherText,
+        selectedEducationModules: selectedModules,
+        selectedChallenges,
+        selectedCompetitions,
+        selectedCompetitionRanking,
+        investmentThesisRequired: investmentThesisRequirement,
+        eligibleUsersCount: eligibleUsers
+      };
+
+      console.log('📤 Final job data being sent:', {
+        selectedEducationModules: jobData.selectedEducationModules,
+        selectedChallenges: jobData.selectedChallenges
+      });
+
+      const result = await postCompleteJob(jobData);
+      
+      if (result.success) {
+        alert('Job posted successfully!');
+        // Optionally redirect to job preview or dashboard
+        window.location.href = '/recruit';
+      } else {
+        alert('Failed to post job. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error posting job:', error);
+      alert('An error occurred while posting the job. Please try again.');
+    } finally {
+      setIsPostingJob(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-animated-gradient flex flex-col items-center py-10">
       <div className="w-full max-w-3xl space-y-8">
@@ -252,14 +323,26 @@ export default function PostJobPage() {
         <div className="bg-white rounded-2xl p-6 shadow-sm mb-2">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-gray-900">Job Details</h2>
-            <button
-              className={`px-3 py-2 rounded-xl bg-blue-500 text-white font-semibold shadow-sm hover:bg-blue-600 text-xs flex items-center ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
-              onClick={handleSaveJobDescription}
-              disabled={isSaving}
-            >
-              <Save className="h-4 w-4 mr-1" />
-              {isSaving ? 'Saving...' : 'Save Description'}
-            </button>
+            <div className="flex gap-2">
+              <button
+                className="px-3 py-2 rounded-xl bg-gray-500 text-white font-semibold shadow-sm hover:bg-gray-600 text-xs"
+                onClick={async () => {
+                  const result = await debugCurrentUserProfile();
+                  console.log('Manual debug result:', result);
+                  alert(`Debug Info:\nUser Type: ${result.profile?.user_type || 'Not found'}\nEmail: ${result.user?.email || 'Not found'}\nProfile Exists: ${!!result.profile}`);
+                }}
+              >
+                Debug Profile
+              </button>
+              <button
+                className={`px-3 py-2 rounded-xl bg-blue-500 text-white font-semibold shadow-sm hover:bg-blue-600 text-xs flex items-center ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
+                onClick={handleSaveJobDescription}
+                disabled={isSaving}
+              >
+                <Save className="h-4 w-4 mr-1" />
+                {isSaving ? 'Saving...' : 'Save Description'}
+              </button>
+            </div>
           </div>
           
           {/* Company and Job Title inputs */}
@@ -804,7 +887,13 @@ export default function PostJobPage() {
 
         {/* Action Buttons */}
         <div className="flex gap-4 mt-6">
-          <button className="flex-1 py-3 rounded-xl bg-purple-400 hover:bg-purple-500 text-white font-semibold text-lg shadow-sm">Post Job</button>
+          <button 
+            className={`flex-1 py-3 rounded-xl bg-purple-400 hover:bg-purple-500 text-white font-semibold text-lg shadow-sm ${isPostingJob ? 'opacity-70 cursor-not-allowed' : ''}`}
+            onClick={handlePostJob}
+            disabled={isPostingJob}
+          >
+            {isPostingJob ? 'Posting Job...' : 'Post Job'}
+          </button>
           <button
             className="flex-1 py-3 rounded-xl bg-white border border-gray-200 text-gray-700 font-semibold text-lg shadow-sm"
             onClick={handlePreviewJobPost}
@@ -812,21 +901,21 @@ export default function PostJobPage() {
             Preview Job Post
           </button>
         </div>
+        
+        {/* AI Suggestions Chat Component */}
+        <AISuggestionsChat
+          isOpen={isAIChatOpen}
+          onClose={handleCloseAIChat}
+          isProcessing={isProcessing}
+          jobDescription={jobDescription}
+          educationModules={educationModules}
+          challengeOptions={challengeOptions}
+          onSelectModule={handleSelectModule}
+          onSelectChallenge={handleSelectChallenge}
+          onSelectInvestmentThesis={setInvestmentThesisRequirement}
+          onSelectCompetitionRanking={setSelectedCompetitionRanking}
+        />
       </div>
-      
-      {/* AI Suggestions Chat Component */}
-      <AISuggestionsChat
-        isOpen={isAIChatOpen}
-        onClose={handleCloseAIChat}
-        isProcessing={isProcessing}
-        jobDescription={jobDescription}
-        educationModules={educationModules}
-        challengeOptions={challengeOptions}
-        onSelectModule={handleSelectModule}
-        onSelectChallenge={handleSelectChallenge}
-        onSelectInvestmentThesis={setInvestmentThesisRequirement}
-        onSelectCompetitionRanking={setSelectedCompetitionRanking}
-      />
     </div>
   );
-} 
+}
