@@ -21,7 +21,7 @@ WITH CHECK (auth.uid() = user_id);
 
 CREATE POLICY "authenticated_users_select_challenge_results" 
 ON challenge_results 
-FOR SELECT 
+FOR SELECT  
 TO authenticated 
 USING (auth.uid() = user_id);
 

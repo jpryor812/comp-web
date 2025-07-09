@@ -959,9 +959,31 @@ export async function fetchChallengeOptions() {
         return { success: false, error: 'Not authenticated' };
       }
 
+      // Get latest message for each conversation with profile info including company_name
       const { data, error } = await supabase
-        .from('message_conversations')
-        .select('*')
+        .from('messages')
+        .select(`
+          id,
+          sender_id,
+          recipient_id,
+          message_text,
+          created_at,
+          is_read,
+          sender:profiles!messages_sender_id_fkey(
+            user_id,
+            first_name,
+            last_name,
+            user_type,
+            company_name
+          ),
+          recipient:profiles!messages_recipient_id_fkey(
+            user_id,
+            first_name,
+            last_name,
+            user_type,
+            company_name
+          )
+        `)
         .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
         .order('created_at', { ascending: false });
 
@@ -970,7 +992,36 @@ export async function fetchChallengeOptions() {
         return { success: false, error: error.message };
       }
 
-      return { success: true, conversations: data || [] };
+      // Group by conversation pair and keep only the latest message from each conversation
+      const conversationMap = new Map();
+      data?.forEach(message => {
+        const otherUserId = message.sender_id === user.id ? message.recipient_id : message.sender_id;
+        const conversationKey = [user.id, otherUserId].sort().join('-');
+        
+        if (!conversationMap.has(conversationKey)) {
+          // Transform to match the expected interface
+          conversationMap.set(conversationKey, {
+            id: message.id,
+            sender_id: message.sender_id,
+            recipient_id: message.recipient_id,
+            sender_first_name: message.sender?.first_name || '',
+            sender_last_name: message.sender?.last_name || '',
+            sender_user_type: message.sender?.user_type || '',
+            sender_company_name: message.sender?.company_name || '',
+            recipient_first_name: message.recipient?.first_name || '',
+            recipient_last_name: message.recipient?.last_name || '',
+            recipient_user_type: message.recipient?.user_type || '',
+            recipient_company_name: message.recipient?.company_name || '',
+            message_text: message.message_text,
+            created_at: message.created_at,
+            is_read: message.is_read
+          });
+        }
+      });
+
+      const conversations = Array.from(conversationMap.values());
+
+      return { success: true, conversations };
     } catch (error) {
       console.error('Exception in getUserConversations:', error);
       return { success: false, error: 'Failed to fetch conversations' };
@@ -1034,7 +1085,7 @@ export async function fetchChallengeOptions() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('user_id, first_name, last_name, user_type, email, username')
+        .select('user_id, first_name, last_name, user_type, email, username, company_name')
         .eq('user_id', userId)
         .single();
 
@@ -1724,6 +1775,66 @@ export async function fetchChallengeOptions() {
     } catch (error) {
       console.error('💥 Exception in submitJobApplicationWithFiles:', error);
       return { success: false, error: 'Failed to submit application' };
+    }
+  }
+  
+  // ============ RECRUITER VIEW TRACKING FUNCTIONS ============
+
+  // Update recruiter's last viewed applicants timestamp
+  export async function updateRecruiterLastViewedApplicants() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ 
+          recruiter_last_viewed_applicants: new Date().toISOString()
+        })
+        .eq('user_id', user.id)
+        .eq('user_type', 'recruiter');
+
+      if (error) {
+        console.error('Error updating last viewed timestamp:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Exception in updateRecruiterLastViewedApplicants:', error);
+      return { success: false, error: 'Failed to update last viewed timestamp' };
+    }
+  }
+
+  // Get recruiter's last viewed applicants timestamp
+  export async function getRecruiterLastViewedApplicants() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('recruiter_last_viewed_applicants')
+        .eq('user_id', user.id)
+        .eq('user_type', 'recruiter')
+        .single();
+
+      if (error) {
+        console.error('Error fetching last viewed timestamp:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { 
+        success: true, 
+        lastViewed: data?.recruiter_last_viewed_applicants || null 
+      };
+    } catch (error) {
+      console.error('Exception in getRecruiterLastViewedApplicants:', error);
+      return { success: false, error: 'Failed to fetch last viewed timestamp' };
     }
   }
   

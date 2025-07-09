@@ -12,9 +12,11 @@ interface Conversation {
   sender_first_name: string;
   sender_last_name: string;
   sender_user_type: string;
+  sender_company_name?: string;
   recipient_first_name: string;
   recipient_last_name: string;
   recipient_user_type: string;
+  recipient_company_name?: string;
   message_text: string;
   created_at: string;
   is_read: boolean;
@@ -168,6 +170,9 @@ export default function MessagesPage() {
                 const otherUserType = isFromCurrentUser 
                   ? conversation.recipient_user_type
                   : conversation.sender_user_type;
+                const otherUserCompany = isFromCurrentUser 
+                  ? conversation.recipient_company_name
+                  : conversation.sender_company_name;
                 
                 // Show as unread if current user is recipient and message is unread
                 const isUnread = !isFromCurrentUser && !conversation.is_read;
@@ -210,7 +215,10 @@ export default function MessagesPage() {
                       <span className={`text-xs ${
                         otherUserType === 'student' ? 'text-blue-600' : 'text-emerald-600'
                       } capitalize`}>
-                        {otherUserType}
+                        {otherUserType === 'recruiter' 
+                          ? `Recruiter${otherUserCompany ? ` (${otherUserCompany})` : ''}`
+                          : otherUserType
+                        }
                       </span>
                     </div>
                   </div>

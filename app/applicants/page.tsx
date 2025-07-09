@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { MessageCircle, Eye, User } from 'lucide-react';
 import MessagingChatPopup from '@/components/MessagingChatPopup';
 import ApplicationViewerModal from '@/components/ApplicationViewerModal';
-import { getCurrentUser, getJobApplicants } from '@/utils/supabase';
+import { getCurrentUser, getJobApplicants, getRecruiterLastViewedApplicants, updateRecruiterLastViewedApplicants } from '@/utils/supabase';
 
 interface Applicant {
   id: string;
@@ -42,16 +42,32 @@ export default function ApplicantsPage() {
     application: null
   });
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [lastViewedTimestamp, setLastViewedTimestamp] = useState<string | null>(null);
 
   useEffect(() => {
     loadCurrentUser();
+    loadLastViewedTimestamp();
     loadApplicants();
   }, []);
+
+  useEffect(() => {
+    // Update last viewed timestamp when applicants are loaded and user is available
+    if (applicants.length > 0 && currentUser && !loading) {
+      updateRecruiterLastViewedApplicants();
+    }
+  }, [applicants, currentUser, loading]);
 
   const loadCurrentUser = async () => {
     const { user, profile } = await getCurrentUser();
     if (user && profile) {
       setCurrentUser({ user, profile });
+    }
+  };
+
+  const loadLastViewedTimestamp = async () => {
+    const result = await getRecruiterLastViewedApplicants();
+    if (result.success) {
+      setLastViewedTimestamp(result.lastViewed);
     }
   };
 
@@ -155,6 +171,18 @@ export default function ApplicantsPage() {
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
+  const isNewApplicant = (appliedAt: string) => {
+    if (!lastViewedTimestamp) {
+      // If no last viewed timestamp, consider all applicants as potentially new
+      // But only show as new if applied within last 7 days to avoid overwhelming
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      return new Date(appliedAt) > sevenDaysAgo;
+    }
+    
+    return new Date(appliedAt) > new Date(lastViewedTimestamp);
+  };
+
   if (loading) {
     return (
       <div className="bg-blue-50 min-h-screen py-10 px-2 sm:px-6 flex items-center justify-center">
@@ -173,7 +201,11 @@ export default function ApplicantsPage() {
           <div className="text-red-600 text-lg font-semibold mb-2">Error</div>
           <p className="text-gray-600">{error}</p>
           <button 
-            onClick={loadApplicants}
+            onClick={() => {
+              loadApplicants();
+              // Update timestamp when retrying to clear "new" status
+              updateRecruiterLastViewedApplicants();
+            }}
             className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
           >
             Try Again
@@ -189,7 +221,11 @@ export default function ApplicantsPage() {
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-3xl font-bold px-2 pt-2 pb-6 text-gray-900">Job Applicants</h1>
           <button 
-            onClick={loadApplicants}
+            onClick={() => {
+              loadApplicants();
+              // Update timestamp when manually refreshing to clear "new" status
+              updateRecruiterLastViewedApplicants();
+            }}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
           >
             Refresh
@@ -207,12 +243,12 @@ export default function ApplicantsPage() {
         ) : (
           <div className="flex flex-col gap-6">
             {applicants.map((applicant) => {
-              const isNew = applicant.status === 'submitted';
+              const isNew = isNewApplicant(applicant.applied_at);
               return (
                 <div
                   key={applicant.id}
-                  className={`bg-white rounded-2xl shadow-lg border p-6 flex flex-col gap-4 relative ${
-                    isNew ? 'border-4 border-yellow-400' : 'border-blue-100'
+                  className={`rounded-2xl shadow-lg border p-6 flex flex-col gap-4 relative ${
+                    isNew ? 'border-4 border-yellow-400' : 'bg-white border-blue-100'
                   }`}
                 >
                   {/* New Applicant Banner */}

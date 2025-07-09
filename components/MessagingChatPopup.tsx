@@ -38,6 +38,7 @@ interface UserProfile {
   user_type: string;
   email: string;
   username: string;
+  company_name?: string;
 }
 
 interface MessagingChatPopupProps {
@@ -150,19 +151,28 @@ export default function MessagingChatPopup({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 animated-gradient-bg flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl w-full max-w-md h-[600px] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gradient-to-r from-emerald-50 to-teal-50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center">
-              <User className="w-5 h-5 text-emerald-600" />
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+              recipient?.user_type === 'student' ? 'bg-blue-100' : 'bg-emerald-100'
+            }`}>
+              <User className={`w-5 h-5 ${
+                recipient?.user_type === 'student' ? 'text-blue-600' : 'text-emerald-600'
+              }`} />
             </div>
             <div>
               <h3 className="font-semibold text-gray-900">
                 {recipient ? `${recipient.first_name} ${recipient.last_name}` : 'Loading...'}
               </h3>
-              <p className="text-sm text-gray-500">Student</p>
+              <p className="text-sm text-gray-500">
+                {recipient?.user_type === 'recruiter' 
+                  ? `Recruiter${recipient.company_name ? ` (${recipient.company_name})` : ''}`
+                  : 'Student'
+                }
+              </p>
             </div>
           </div>
           <button
