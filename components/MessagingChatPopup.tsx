@@ -46,13 +46,15 @@ interface MessagingChatPopupProps {
   onClose: () => void;
   recipientId: string;
   currentUserId: string;
+  isInline?: boolean;
 }
 
 export default function MessagingChatPopup({ 
   isOpen, 
   onClose, 
   recipientId, 
-  currentUserId 
+  currentUserId,
+  isInline = false
 }: MessagingChatPopupProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
@@ -149,6 +151,112 @@ export default function MessagingChatPopup({
   };
 
   if (!isOpen) return null;
+
+  if (isInline) {
+    return (
+      <div className="h-full flex flex-col bg-white">
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
+          <div className="flex items-center gap-3">
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+              recipient?.user_type === 'student' ? 'bg-blue-100' : 'bg-emerald-100'
+            }`}>
+              <User className={`w-4 h-4 ${
+                recipient?.user_type === 'student' ? 'text-blue-600' : 'text-emerald-600'
+              }`} />
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-900">
+                {recipient ? `${recipient.first_name} ${recipient.last_name}` : 'Loading...'}
+              </h3>
+              <p className="text-xs text-gray-500">
+                {recipient?.user_type === 'recruiter' 
+                  ? `Recruiter${recipient.company_name ? ` (${recipient.company_name})` : ''}`
+                  : 'Student'
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {loading ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-gray-500">Loading messages...</div>
+            </div>
+          ) : error ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-red-500 text-center">
+                <p>{error}</p>
+                <button 
+                  onClick={loadMessages}
+                  className="mt-2 text-sm text-emerald-600 hover:underline"
+                >
+                  Try again
+                </button>
+              </div>
+            </div>
+          ) : messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full text-gray-500">
+              <MessageCircle className="w-12 h-12 text-gray-300 mb-3" />
+              <p className="text-sm">No messages yet</p>
+              <p className="text-xs text-gray-400">Start a conversation!</p>
+            </div>
+          ) : (
+            <>
+              {messages.map((message) => {
+                const isFromCurrentUser = message.sender_id === currentUserId;
+                return (
+                  <div
+                    key={message.id}
+                    className={`flex ${isFromCurrentUser ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg text-sm ${
+                        isFromCurrentUser
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-gray-200 text-gray-900'
+                      }`}
+                    >
+                      <p className="break-words">{message.message_text}</p>
+                      <p className={`text-xs mt-1 ${
+                        isFromCurrentUser ? 'text-emerald-100' : 'text-gray-500'
+                      }`}>
+                        {formatMessageTime(message.created_at)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
+            </>
+          )}
+        </div>
+
+        {/* Message Input */}
+        <div className="border-t border-gray-200 p-4">
+          <form onSubmit={handleSendMessage} className="flex gap-2">
+            <input
+              type="text"
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              placeholder="Type a message..."
+              className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              disabled={sending}
+            />
+            <button
+              type="submit"
+              disabled={sending || !newMessage.trim()}
+              className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 animated-gradient-bg flex items-center justify-center z-50 p-4">

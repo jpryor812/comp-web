@@ -188,13 +188,6 @@ const getRecentCompanies = (theses: typeof fakeTheses) => {
   return uniqueCompanies;
 };
 
-const messageSequence = [
-  'New message from JP Morgan',
-  'New message from Morgan Stanley',
-  'New message from Citibank',
-  'New message from Goldman Sachs',
-];
-
 export default function ExplorePage() {
   const [theses, setTheses] = useState(fakeTheses);
   const [userType, setUserType] = useState<'student' | 'recruiter'>('student'); // This would come from auth
@@ -213,34 +206,6 @@ export default function ExplorePage() {
     const timer = setTimeout(() => setAnimateNumbers(true), 4600);
     return () => clearTimeout(timer);
   }, []);
-
-  // After card animation, trigger sidebar message animation
-  useEffect(() => {
-    if (!animateNumbers) return;
-    // Wait for card animation to finish, then 1s pause
-    const timer = setTimeout(() => {
-      let i = 0;
-      function nextMessage() {
-        if (i < messageSequence.length) {
-          setMessageCount(i + 1);
-          setMessageText(messageSequence[i]);
-          i++;
-          setTimeout(nextMessage, 1100);
-        } else {
-          // End animation after last message
-          setTimeout(() => {
-            setMessageCount(0);
-            setMessageText(null);
-          }, 1200);
-        }
-      }
-      nextMessage();
-    }, 1500 + 1500); // 1.5s for card + 1.5s for number anim
-    return () => {
-      setMessageCount(0);
-      setMessageText(null);
-    };
-  }, [animateNumbers]);
 
   // Helper for difficulty rank
   const getDifficultyRank = (thesis: typeof fakeTheses[0]) => {
@@ -312,8 +277,6 @@ export default function ExplorePage() {
 
   return (
     <div className="min-h-screen flex">
-      <MessagePopupText text={messageText} />
-      <MessageCountBadge count={messageCount} />
       <div className="flex-1">
         <div className="min-h-screen">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-6 py-4">

@@ -56,11 +56,11 @@ export async function getCurrentUser() {
 export function hasRouteAccess(userType, route) {
   const studentRoutes = [
     '/', '/dashboard', '/portfolio', '/invest', '/stocks', '/challenges', '/education', 
-    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview', '/careers'
+    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview', '/careers', '/messages'
   ];
   
   const recruiterRoutes = [
-    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/company-about-us', '/explore', '/compete', '/profile'
+    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/company-about-us', '/explore', '/compete', '/profile', '/messages'
   ];
   
   const publicRoutes = ['/login', '/signup', '/reset-password'];
@@ -556,7 +556,7 @@ export async function fetchChallengeOptions() {
   }
 
   // Sign up a new user with role detection
-  export async function signUp(email, password, username, firstName = '', lastName = '') {
+  export async function signUp(email, password, username, firstName = '', lastName = '', companyName = '') {
     // Determine user type based on email domain
     const userType = getUserTypeFromEmail(email);
     
@@ -583,16 +583,23 @@ export async function fetchChallengeOptions() {
       console.log('User created:', data.user.id);
       
       // Create a profile entry for the new user with role
+      const profileInsertData = { 
+        user_id: data.user.id, 
+        username: username || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`,
+        first_name: firstName,
+        last_name: lastName,
+        user_type: userType,
+        email: email
+      };
+
+      // Add company name for recruiters
+      if (userType === 'recruiter' && companyName) {
+        profileInsertData.company_name = companyName;
+      }
+
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .insert([{ 
-          user_id: data.user.id, 
-          username: username || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`,
-          first_name: firstName,
-          last_name: lastName,
-          user_type: userType,
-          email: email
-        }])
+        .insert([profileInsertData])
         .select();
 
       if (profileError) {

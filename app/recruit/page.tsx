@@ -80,7 +80,7 @@ export default function RecruiterDashboard() {
           <p className="text-gray-600">Welcome back! Here's your recruitment overview.</p>
         </div>
         <Link
-          href="/careers"
+          href="/recruit/post-job"
           className="inline-flex items-center px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
         >
           <Plus className="h-4 w-4 mr-2" />
@@ -154,7 +154,7 @@ export default function RecruiterDashboard() {
         </Link>
 
         <Link
-          href="/careers"
+          href="/recruit/post-job"
           className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow"
         >
           <FileText className="h-8 w-8 text-emerald-600 mb-4" />

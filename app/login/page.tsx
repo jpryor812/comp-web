@@ -12,6 +12,7 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [isLogin, setIsLogin] = useState(true);
@@ -113,6 +114,12 @@ export default function LoginPage() {
 
         // Validate recruiter-specific requirements
         if (selectedRole === 'recruiter') {
+          if (!companyName.trim()) {
+            setMessage('Company name is required for recruiters');
+            setLoading(false);
+            return;
+          }
+          
           // Validate work email for recruiters
           const userType = getUserTypeFromEmail(email);
           if (userType !== 'recruiter') {
@@ -122,7 +129,7 @@ export default function LoginPage() {
           }
         }
         
-        const result = await signUp(email, password, username || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`, firstName, lastName);
+        const result = await signUp(email, password, username || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`, firstName, lastName, companyName);
         if (result.error) {
           setMessage(result.error.message);
         } else if (result.user) {
@@ -133,6 +140,7 @@ export default function LoginPage() {
           setUsername('');
           setFirstName('');
           setLastName('');
+          setCompanyName('');
           setSelectedRole(null);
         }
       }
@@ -307,6 +315,26 @@ export default function LoginPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Company Name - only show for recruiters */}
+                {selectedRole === 'recruiter' && (
+                  <div>
+                    <label htmlFor="companyName" className="sr-only">Company Name</label>
+                    <div className="relative">
+                      <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <input
+                        id="companyName"
+                        name="companyName"
+                        type="text"
+                        required
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        placeholder="Company Name"
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
               </>
             )}
 
@@ -370,6 +398,7 @@ export default function LoginPage() {
                 setUsername('');
                 setFirstName('');
                 setLastName('');
+                setCompanyName('');
               }} 
               className="font-medium text-blue-600 hover:text-blue-500"
             >
