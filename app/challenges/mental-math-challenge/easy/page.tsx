@@ -13,7 +13,7 @@ function getRandomQuestions<T>(arr: T[], n: number): T[] {
 
 const TOTAL_QUESTIONS = 20;
 const MAX_LIVES = 3;
-const QUESTION_TIME_LIMIT = 10; // 10 seconds per question
+const QUESTION_TIME_LIMIT = 8; // 10 seconds per question
 const HEADER_IMAGE = '/mental-math.png'; // Place this in your public/ directory
 
 export default function MentalMathEasyQuiz() {
