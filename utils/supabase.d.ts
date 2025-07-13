@@ -102,6 +102,8 @@ export function getUserProfileById(userId: string): Promise<any>;
 
 export function getStudentProfiles(): Promise<any>;
 
+export function getAllUserProfiles(): Promise<any>;
+
 export function debugCurrentUserProfile(): Promise<any>;
 
 export function getUserCompletedEducation(): Promise<any>;

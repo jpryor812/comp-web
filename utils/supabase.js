@@ -60,7 +60,7 @@ export function hasRouteAccess(userType, route) {
   ];
   
   const recruiterRoutes = [
-    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/company-about-us', '/explore', '/compete', '/profile', '/messages'
+    '/recruit', '/recruit/post-job', '/recruit/job-preview', '/applicants', '/users', '/company-about-us', '/explore', '/compete', '/profile', '/messages'
   ];
   
   const publicRoutes = ['/login', '/signup', '/reset-password'];
@@ -1136,6 +1136,60 @@ export async function fetchChallengeOptions() {
     } catch (error) {
       console.error('Exception in getStudentProfiles:', error);
       return { success: false, error: 'Failed to fetch student profiles' };
+    }
+  }
+
+  // Get all user profiles (for recruiters only)
+  export async function getAllUserProfiles() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      // Check if current user is a recruiter
+      const { data: currentUserProfile } = await supabase
+        .from('profiles')
+        .select('user_type')
+        .eq('user_id', user.id)
+        .single();
+
+      if (currentUserProfile?.user_type !== 'recruiter') {
+        return { success: false, error: 'Access denied. Only recruiters can view all users.' };
+      }
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select(`
+          user_id,
+          first_name,
+          last_name,
+          email,
+          username,
+          user_type,
+          university,
+          degree_major,
+          graduation_year_end,
+          current_level,
+          total_challenges_completed,
+          total_lessons_completed,
+          professional_experience,
+          skills,
+          industries_of_interest,
+          company_name,
+          profile_picture_url
+        `)
+        .order('last_name', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching all user profiles:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, profiles: data || [] };
+    } catch (error) {
+      console.error('Exception in getAllUserProfiles:', error);
+      return { success: false, error: 'Failed to fetch user profiles' };
     }
   }
 

@@ -43,6 +43,7 @@ const recruiterNavLinks = [
   { name: 'Dashboard', href: '/recruit', icon: Home },
   { name: 'Post Jobs', href: '/recruit/post-job', icon: Briefcase },
   { name: 'Applicants', href: '/applicants', icon: Users },
+  { name: 'All Users', href: '/users', icon: Users },
   { name: 'Company Profile', href: '/company-about-us', icon: Building2 },
   { name: 'User Valuations', href: '/explore', icon: TrendingUp },
   { name: 'Competitions', href: '/compete', icon: Trophy },
