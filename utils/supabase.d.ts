@@ -135,4 +135,8 @@ export function submitJobApplicationWithFiles(
 
 export function updateRecruiterLastViewedApplicants(): Promise<any>;
 
-export function getRecruiterLastViewedApplicants(): Promise<any>; 
+export function getRecruiterLastViewedApplicants(): Promise<any>;
+
+export function generateJobMatchScore(jobId: string): Promise<any>;
+
+export function getJobMatchScore(jobId: string): Promise<any>; 

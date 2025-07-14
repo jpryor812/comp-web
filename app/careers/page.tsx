@@ -5,7 +5,7 @@ import { Search, MapPin, Briefcase, Clock, Building, ChevronRight } from 'lucide
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { fetchJobPostings } from '@/utils/supabase';
-
+import MatchScoreButton from '@/components/MatchScoreButton';
 
 
 function JobSummaryCard({ job, selected, onClick, matchScore }: any) {
@@ -41,11 +41,8 @@ function JobSummaryCard({ job, selected, onClick, matchScore }: any) {
           <Building className="h-5 w-5 mr-3 text-gray-400" />
           <span className="font-bold text-lg text-gray-800">{job.title}</span>
         </div>
-        {matchScore && (
-          <div className={`px-3 py-1 rounded-full text-xs font-semibold ${getScoreColor(matchScore.overall_score)}`}>
-            {matchScore.overall_score}% {getScoreLabel(matchScore.overall_score)}
-          </div>
-        )}
+        {/* Match Score Button (left pane) */}
+        <MatchScoreButton jobId={job.id} className="ml-2" />
       </div>
       <div className="text-sm text-gray-600 pl-8 mb-3">{job.company}</div>
       <div className="flex items-center text-xs text-gray-500 pl-8 space-x-4">
@@ -159,103 +156,76 @@ function JobPreviewPane({ job, matchScores, setMatchScores }: any) {
   };
 
   return (
-    <div className="p-8 bg-white rounded-2xl shadow-sm h-full overflow-y-auto max-h-[calc(100vh-10rem)]">
-      <h2 className="text-3xl font-extrabold text-gray-900 mb-2">{job.title}</h2>
-      <div className="flex items-center text-lg text-gray-600 mb-4">
-        <span className="font-semibold">{job.company}</span>
+    <div className="p-6 bg-white rounded-2xl shadow-sm h-full overflow-y-auto max-h-[calc(100vh-10rem)]">
+      <h2 className="text-2xl font-bold text-gray-900 mb-2">{job.title}</h2>
+      <div className="flex items-center text-base text-gray-600 mb-3">
+        <span className="font-medium">{job.company}</span>
         <span className="mx-2">•</span>
         <span>{job.location}</span>
       </div>
-      <div className="flex items-center gap-4 text-sm text-gray-500 mb-6 pb-6 border-b border-gray-100">
-          <div className="flex items-center gap-1.5 bg-gray-100 px-3 py-1 rounded-full">
-            <Briefcase size={14} /> {job.type}
+      <div className="flex items-center gap-3 text-xs text-gray-500 mb-4 pb-4 border-b border-gray-100">
+          <div className="flex items-center gap-1 bg-gray-100 px-2 py-1 rounded-full">
+            <Briefcase size={12} /> {job.type}
           </div>
-          <div className="flex items-center gap-1.5 bg-gray-100 px-3 py-1 rounded-full">
-            <Clock size={14} /> {job.posted}
+          <div className="flex items-center gap-1 bg-gray-100 px-2 py-1 rounded-full">
+            <Clock size={12} /> {job.posted}
           </div>
       </div>
       
-      <div className="space-y-6 text-gray-700">
+      <div className="space-y-4 text-gray-700 text-sm">
         {job.aboutCompany && (
           <div>
-            <h3 className="font-bold text-xl mb-3 text-gray-800">About the Company</h3>
+            <h3 className="font-semibold text-lg mb-2 text-gray-800">About the Company</h3>
             <div dangerouslySetInnerHTML={{ __html: job.aboutCompany }} />
           </div>
         )}
         {job.jobDescription && (
           <div>
-            <h3 className="font-bold text-xl mb-3 text-gray-800">About the Role</h3>
+            <h3 className="font-semibold text-lg mb-2 text-gray-800">About the Role</h3>
             <div dangerouslySetInnerHTML={{ __html: job.jobDescription }} />
           </div>
         )}
         {job.tasks && (
           <div>
-            <h3 className="font-bold text-xl mb-3 text-gray-800">Responsibilities</h3>
+            <h3 className="font-semibold text-lg mb-2 text-gray-800">Responsibilities</h3>
             <div dangerouslySetInnerHTML={{ __html: job.tasks }} />
           </div>
         )}
         {job.minQualifications && (
           <div>
-            <h3 className="font-bold text-xl mb-3 text-gray-800">Minimum Qualifications</h3>
+            <h3 className="font-semibold text-lg mb-2 text-gray-800">Minimum Qualifications</h3>
             <div dangerouslySetInnerHTML={{ __html: job.minQualifications }} />
           </div>
         )}
         {job.niceToHaves && (
           <div>
-            <h3 className="font-bold text-xl mb-3 text-gray-800">Nice to Haves</h3>
+            <h3 className="font-semibold text-lg mb-2 text-gray-800">Nice to Haves</h3>
             <div dangerouslySetInnerHTML={{ __html: job.niceToHaves }} />
           </div>
         )}
         {job.salaryBenefits && (
           <div>
-            <h3 className="font-bold text-xl mb-3 text-gray-800">Salary & Benefits</h3>
+            <h3 className="font-semibold text-lg mb-2 text-gray-800">Salary & Benefits</h3>
             <div dangerouslySetInnerHTML={{ __html: job.salaryBenefits }} />
           </div>
         )}
         {job.additionalInfo && (
           <div>
-            <h3 className="font-bold text-xl mb-3 text-gray-800">Additional Information</h3>
+            <h3 className="font-semibold text-lg mb-2 text-gray-800">Additional Information</h3>
             <div dangerouslySetInnerHTML={{ __html: job.additionalInfo }} />
           </div>
         )}
       </div>
 
-      <div className="mt-8 space-y-4">
-        {/* Match Score Section */}
-        <div className="bg-gray-50 p-4 rounded-xl">
-          <h3 className="font-semibold text-gray-800 mb-2">Your Match Score</h3>
-          <div className="flex items-center justify-between">
-            <div className="text-2xl font-bold text-purple-600">
-              {matchScores[job.id] ? `${matchScores[job.id].overall_score}%` : '--'}
-            </div>
-            <button 
-              onClick={async () => {
-                try {
-                  console.log('🎯 Generating match score for job:', job.id);
-                  alert('Match score generation coming soon!');
-                } catch (error) {
-                  console.error('❌ Error generating match score:', error);
-                  alert('Failed to generate match score. Please try again.');
-                }
-              }}
-              className="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 text-sm font-medium"
-            >
-              {matchScores[job.id] ? 'Regenerate Score' : 'Generate Score'}
-            </button>
-          </div>
-          {matchScores[job.id] && (
-            <div className="mt-2 text-sm text-gray-600">
-              {matchScores[job.id].summary}
-            </div>
-          )}
-        </div>
+      <div className="mt-6 space-y-3">
+        {/* Match Score Section removed; now handled in left pane */}
 
         <button 
           onClick={handleApplyNow}
-          className="w-full bg-purple-600 text-white px-6 py-4 rounded-xl font-semibold hover:bg-purple-700 transition-transform transform hover:scale-105 flex items-center justify-center gap-2 group"
+          className="w-full bg-purple-600 text-white px-4 py-3 rounded-lg font-medium text-sm hover:bg-purple-700 transition-transform transform hover:scale-105 flex items-center justify-center gap-2 group"
         >
           Apply Now
-          <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+          <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
         </button>
       </div>
     </div>
@@ -368,57 +338,27 @@ export default function CareersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-purple-50/20 text-gray-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        {/* Header */}
-        <div className="text-center mb-6">
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-3xl md:text-4xl bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-blue-500">
-            Find Your Next Opportunity
-          </h1>
-          <p className="mt-2 max-w-md mx-auto text-base text-gray-500 sm:text-md md:text-lg md:max-w-3xl">
-            Land your next job or internship!
-          </p>
-          <button 
-            onClick={async () => {
-              console.log('🔄 Manual refresh triggered');
-              setLoading(true);
-              try {
-                const jobPostings = await fetchJobPostings();
-                console.log('📋 Manual refresh result:', jobPostings);
-                setJobs(jobPostings);
-                alert(`Refreshed! Found ${jobPostings.length} job postings.`);
-              } catch (error) {
-                console.error('❌ Manual refresh error:', error);
-                alert('Error refreshing jobs. Check console.');
-              } finally {
-                setLoading(false);
-              }
-            }}
-            className="mt-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm"
-          >
-            🔄 Refresh Jobs (Debug)
-          </button>
-        </div>
+    <div className="min-h-screen bg-animated-gradient text-gray-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
 
         {/* Search and Filter Bar */}
-        <div className="mb-4 p-2 bg-purple-50 backdrop-blur-sm rounded-2xl border-2 border-gray-100 flex items-center justify-between gap-4 sticky top-4 z-20">
+        <div className="mb-3 p-2 bg-purple-50 backdrop-blur-sm rounded-xl border-2 border-gray-100 flex items-center justify-between gap-3 sticky z-20">
           <div className="relative flex-grow max-w-lg">
             <input
               type="text"
               placeholder="Search jobs, companies, or keywords..."
               value={searchTerm}
               onChange={handleSearch}
-              className="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-transparent bg-white/80 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border-2 border-transparent bg-white/80 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all"
             />
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           </div>
           <div className="flex items-center gap-2">
             {['internship', 'full-time', 'remote'].map(filter => (
               <button 
                 key={filter} 
                 onClick={() => handleFilterToggle(filter)}
-                className={`px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg font-medium text-xs transition-colors shadow-sm whitespace-nowrap ${
                   activeFilters.includes(filter)
                     ? 'bg-purple-600 text-white'
                     : 'bg-white text-gray-700 hover:bg-purple-100 hover:text-purple-800'
@@ -427,8 +367,8 @@ export default function CareersPage() {
                 {filter.charAt(0).toUpperCase() + filter.slice(1)}
               </button>
             ))}
-            <button className="px-4 py-2.5 rounded-xl bg-white text-gray-700 font-semibold text-sm hover:bg-purple-100 hover:text-purple-800 transition-colors shadow-sm flex items-center gap-1.5 whitespace-nowrap">
-              Location <span className="text-lg">↓</span>
+            <button className="px-3 py-1.5 rounded-lg bg-white text-gray-700 font-medium text-xs hover:bg-purple-100 hover:text-purple-800 transition-colors shadow-sm flex items-center gap-1 whitespace-nowrap">
+              Location <span className="text-sm">↓</span>
             </button>
           </div>
         </div>

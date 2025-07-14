@@ -20,6 +20,7 @@ interface ProfileData {
   username: string;
   email: string;
   user_type: string;
+  company_name?: string | null; // Optional for students, required for recruiters
   profile_picture_url: string;
   summary_text: string;
   university: string;
@@ -350,9 +351,19 @@ export default function ProfilePage() {
         return;
       }
 
+      // Filter out system fields and prepare clean updates
+      const systemFields = ['id', 'user_id', 'total_earnings', 'streak_days', 'rank_title', 'total_challenges_completed', 'total_lessons_completed', 'total_competitions_participated', 'total_investment_theses_written'];
+      const cleanUpdates = Object.fromEntries(
+        Object.entries(updates).filter(([key, value]) => 
+          !systemFields.includes(key) && value !== undefined
+        )
+      );
+
+      console.log('Clean updates being sent:', cleanUpdates);
+
       const { data, error } = await supabase
         .from('profiles')
-        .update({ ...updates, updated_at: new Date().toISOString() })
+        .update({ ...cleanUpdates, updated_at: new Date().toISOString() })
         .eq('user_id', user.id)
         .select()
         .single();
@@ -360,6 +371,13 @@ export default function ProfilePage() {
       if (error) {
         setError('Error updating profile');
         console.error('Profile update error:', error);
+        console.error('Error details:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
+        console.error('Updates being sent:', updates);
         return;
       }
 

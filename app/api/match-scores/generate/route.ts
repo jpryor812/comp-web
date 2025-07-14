@@ -187,8 +187,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if match score already exists and is recent (unless force regenerate)
+    // Simple time-based caching (no hash function)
     if (!forceRegenerate) {
+      console.log('🔍 Checking for existing match score...');
       const { data: existingScore, error: scoreError } = await serviceSupabase
         .from('match_scores')
         .select('*')
@@ -197,17 +198,19 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (existingScore && !scoreError) {
-        // Check if score is less than 7 days old
         const scoreAge = Date.now() - new Date(existingScore.last_updated).getTime();
         const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
         
+        // Use cached score if it's less than 7 days old
         if (scoreAge < sevenDaysMs) {
-          console.log('✅ Returning existing match score (less than 7 days old)');
+          console.log('✅ Returning existing match score (time-based cache)');
           return NextResponse.json({
             success: true,
             score: existingScore,
             isCached: true
           });
+        } else {
+          console.log('🔄 Score is old, regenerating...');
         }
       }
     }
@@ -223,9 +226,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Calculate profile version hash for cache invalidation
-    const profileVersion = await serviceSupabase.rpc('get_profile_version_hash', { user_profile_id: userId });
-
     // Save match score to database
     const { data: savedScore, error: saveError } = await serviceSupabase
       .from('match_scores')
@@ -235,7 +235,6 @@ export async function POST(request: NextRequest) {
         overall_score: matchScore.overall_score,
         summary: matchScore.summary,
         suggestions: matchScore.suggestions || [],
-        profile_version: profileVersion,
         last_updated: new Date().toISOString()
       })
       .select()
