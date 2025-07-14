@@ -1839,6 +1839,38 @@ export async function fetchChallengeOptions() {
     }
   }
   
+  // ============ JOB SUMMARY FUNCTIONS ============
+
+  // Regenerate AI summary for a job posting
+  export async function regenerateJobSummary(jobId) {
+    try {
+      const { session, error: sessionError } = await getValidSession();
+      if (sessionError || !session) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await makeAuthenticatedRequest('/api/job-postings/regenerate-summary', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ jobId }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to regenerate job summary');
+      }
+
+      const result = await response.json();
+      return result;
+
+    } catch (error) {
+      console.error('Error regenerating job summary:', error);
+      throw error;
+    }
+  }
+
   // ============ RECRUITER VIEW TRACKING FUNCTIONS ============
 
   // Update recruiter's last viewed applicants timestamp

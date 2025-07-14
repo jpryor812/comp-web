@@ -81,7 +81,7 @@ export default function PostJobPage() {
   // Add job logistics state
   const [jobType, setJobType] = useState('full-time');
   const [location, setLocation] = useState('');
-  const [workFormat, setWorkFormat] = useState('on-site');
+  const [workFormats, setWorkFormats] = useState<string[]>(['on-site']);
 
   useEffect(() => {
     console.log("useEffect running");
@@ -219,7 +219,7 @@ export default function PostJobPage() {
       companyName,
       jobType,
       location,
-      workFormat,
+      workFormat: workFormats.join(', '),
       aboutCompany,
       jobDescription,
       tasks,
@@ -269,7 +269,7 @@ export default function PostJobPage() {
         companyName,
         jobType,
         location,
-        workFormat,
+        workFormat: workFormats.join(', '),
         aboutCompany,
         jobDescription,
         tasks,
@@ -379,24 +379,30 @@ export default function PostJobPage() {
             {/* Work Format - 5 columns */}
             <div className="col-span-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Work Format
+                Work Format (Select all that apply)
               </label>
               <div className="flex gap-2">
                 {['on-site', 'hybrid', 'remote'].map(format => (
                   <label 
                     key={format} 
                     className={`flex items-center justify-center px-3 py-2 rounded-lg border cursor-pointer transition-all text-sm ${
-                      workFormat === format 
+                      workFormats.includes(format)
                         ? 'bg-blue-50 border-blue-400 text-blue-700 font-medium' 
                         : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
                     }`}
                   >
                     <input
-                      type="radio"
-                      name="workFormat"
+                      type="checkbox"
+                      name="workFormats"
                       value={format}
-                      checked={workFormat === format}
-                      onChange={() => setWorkFormat(format)}
+                      checked={workFormats.includes(format)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setWorkFormats([...workFormats, format]);
+                        } else {
+                          setWorkFormats(workFormats.filter(f => f !== format));
+                        }
+                      }}
                       className="hidden"
                     />
                     <span className="capitalize text-xs">{format}</span>

@@ -1,5 +1,87 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import OpenAI from 'openai';
+
+// Initialize OpenAI client
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+// Function to generate AI job summary
+async function generateJobSummary(jobData: any) {
+  try {
+    console.log('🤖 Generating AI job summary for:', jobData.job_title);
+    
+    const prompt = `
+    Create a concise, structured summary of this job posting for AI-powered resume matching.
+    
+    JOB POSTING:
+    Title: ${jobData.job_title}
+    Company: ${jobData.company_name}
+    Type: ${jobData.job_type}
+    Location: ${jobData.location}
+    Work Format: ${jobData.work_format}
+    
+    About Company: ${jobData.about_company || 'Not specified'}
+    Job Description: ${jobData.job_description || 'Not specified'}
+    Tasks: ${jobData.tasks || 'Not specified'}
+    Minimum Qualifications: ${jobData.min_qualifications || 'Not specified'}
+    Nice to Haves: ${jobData.nice_to_haves || 'Not specified'}
+    Salary/Benefits: ${jobData.salary_benefits || 'Not specified'}
+    Additional Info: ${jobData.additional_info || 'Not specified'}
+    
+    EDUCATION REQUIREMENTS:
+    ${jobData.selected_education_modules ? `Required Education Modules: ${JSON.stringify(jobData.selected_education_modules)}` : 'No specific education modules required'}
+    
+    CHALLENGE REQUIREMENTS:
+    ${jobData.selected_challenges ? `Required Challenges: ${JSON.stringify(jobData.selected_challenges)}` : 'No specific challenges required'}
+    
+    COMPETITION REQUIREMENTS:
+    ${jobData.selected_competitions ? `Required Competitions: ${JSON.stringify(jobData.selected_competitions)}` : 'No specific competitions required'}
+    ${jobData.selected_competition_ranking ? `Competition Ranking: ${jobData.selected_competition_ranking}` : ''}
+    
+    OTHER REQUIREMENTS:
+    Investment Thesis Required: ${jobData.investment_thesis_required ? 'Yes' : 'No'}
+    Resume Required: ${jobData.resume_requirement || 'Not specified'}
+    Cover Letter Required: ${jobData.cover_letter_requirement || 'Not specified'}
+    Portfolio Required: ${jobData.portfolio_requirement || 'Not specified'}
+    
+    Create a structured summary that includes:
+    1. Core role and responsibilities
+    2. Required skills and qualifications
+    3. Preferred qualifications
+    4. Education and experience requirements
+    5. Technical requirements (if any)
+    6. Industry focus
+    
+    Remove any DEI statements, company boilerplate, legal disclaimers, or non-essential information.
+    Focus only on what's needed to match candidates to this role.
+    
+    Return your response as a concise, well-structured summary (max 300 words).
+    `;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-3.5-turbo",
+      messages: [
+        { 
+          role: "system", 
+          content: "You are an expert at analyzing job postings and creating concise summaries for AI-powered candidate matching. Focus on extracting the essential requirements and removing irrelevant information." 
+        },
+        { role: "user", content: prompt }
+      ],
+      max_tokens: 500,
+      temperature: 0.3
+    });
+
+    const summary = response.choices[0].message.content?.trim();
+    console.log('✅ AI job summary generated successfully');
+    
+    return summary;
+  } catch (error) {
+    console.error('❌ Error generating job summary:', error);
+    return null;
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -118,9 +200,31 @@ export async function POST(request: NextRequest) {
       company: insertedJob.company_name 
     });
 
+    // Generate AI summary for the job posting
+    console.log('🤖 Starting AI summary generation...');
+    const aiSummary = await generateJobSummary(insertedJob);
+    
+    if (aiSummary) {
+      // Update the job posting with the AI summary
+      const { error: updateError } = await serviceSupabase
+        .from('job_postings')
+        .update({ job_ai_summary: aiSummary })
+        .eq('id', insertedJob.id);
+
+      if (updateError) {
+        console.error('❌ Error updating job with AI summary:', updateError);
+        // Don't fail the request, just log the error
+      } else {
+        console.log('✅ AI summary added to job posting');
+      }
+    } else {
+      console.warn('⚠️ Failed to generate AI summary, but job posting was created successfully');
+    }
+
     return NextResponse.json({
       success: true,
-      job: insertedJob
+      job: insertedJob,
+      aiSummaryGenerated: !!aiSummary
     });
 
   } catch (error) {
