@@ -323,26 +323,6 @@ export default function PostJobPage() {
         <div className="bg-white rounded-2xl p-6 shadow-sm mb-2">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-gray-900">Job Details</h2>
-            <div className="flex gap-2">
-              <button
-                className="px-3 py-2 rounded-xl bg-gray-500 text-white font-semibold shadow-sm hover:bg-gray-600 text-xs"
-                onClick={async () => {
-                  const result = await debugCurrentUserProfile();
-                  console.log('Manual debug result:', result);
-                  alert(`Debug Info:\nUser Type: ${result.profile?.user_type || 'Not found'}\nEmail: ${result.user?.email || 'Not found'}\nProfile Exists: ${!!result.profile}`);
-                }}
-              >
-                Debug Profile
-              </button>
-              <button
-                className={`px-3 py-2 rounded-xl bg-blue-500 text-white font-semibold shadow-sm hover:bg-blue-600 text-xs flex items-center ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
-                onClick={handleSaveJobDescription}
-                disabled={isSaving}
-              >
-                <Save className="h-4 w-4 mr-1" />
-                {isSaving ? 'Saving...' : 'Save Description'}
-              </button>
-            </div>
           </div>
           
           {/* Company and Job Title inputs */}

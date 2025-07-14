@@ -128,10 +128,10 @@ export default function LessonPage() {
       if (lessonData?.chapter_id) {
         const lessons = await fetchEducationLessons();
         const chapterLessons = lessons
-          .filter(l => l.chapter_id === lessonData.chapter_id)
-          .sort((a, b) => a.order_index - b.order_index);
+          .filter((l: any) => l.chapter_id === lessonData.chapter_id)
+          .sort((a: any, b: any) => a.order_index - b.order_index);
         setAllLessons(chapterLessons);
-        const idx = chapterLessons.findIndex(l => l.id === params.id);
+        const idx = chapterLessons.findIndex((l: any) => l.id === params.id);
         setCurrentLessonIndex(idx);
       }
 
