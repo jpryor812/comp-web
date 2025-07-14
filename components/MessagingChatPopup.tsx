@@ -102,8 +102,8 @@ export default function MessagingChatPopup({
       
       // Mark unread messages as read
       const unreadMessages = result.messages
-        .filter(msg => msg.recipient_id === currentUserId && !msg.is_read)
-        .map(msg => msg.id);
+        .filter((msg: any) => msg.recipient_id === currentUserId && !msg.is_read)
+        .map((msg: any) => msg.id);
       
       if (unreadMessages.length > 0) {
         await markMessagesAsRead(unreadMessages);
