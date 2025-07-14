@@ -112,7 +112,7 @@ export default function EducationPage() {
 
         // Group lessons by chapter_id and add completion status
         const grouped: { [chapterId: string]: any[] } = {};
-        lessonsData.forEach(lesson => {
+        lessonsData.forEach((lesson: any) => {
           if (!grouped[lesson.chapter_id]) grouped[lesson.chapter_id] = [];
           grouped[lesson.chapter_id].push({
             ...lesson,
