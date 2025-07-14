@@ -8,7 +8,23 @@ import { fetchJobPostings } from '@/utils/supabase';
 
 
 
-function JobSummaryCard({ job, selected, onClick }: any) {
+function JobSummaryCard({ job, selected, onClick, matchScore }: any) {
+  const getScoreColor = (score: number) => {
+    if (score >= 95) return 'text-green-600 bg-green-100';
+    if (score >= 85) return 'text-blue-600 bg-blue-100';
+    if (score >= 75) return 'text-yellow-600 bg-yellow-100';
+    if (score >= 65) return 'text-orange-600 bg-orange-100';
+    return 'text-gray-600 bg-gray-100';
+  };
+
+  const getScoreLabel = (score: number) => {
+    if (score >= 95) return 'Excellent';
+    if (score >= 85) return 'Very Good';
+    if (score >= 75) return 'Good';
+    if (score >= 65) return 'Fair';
+    return 'Poor';
+  };
+
   return (
     <div
       className={cn(
@@ -20,9 +36,16 @@ function JobSummaryCard({ job, selected, onClick }: any) {
       )}
       onClick={onClick}
     >
-      <div className="flex items-center mb-2">
-        <Building className="h-5 w-5 mr-3 text-gray-400" />
-        <span className="font-bold text-lg text-gray-800">{job.title}</span>
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center">
+          <Building className="h-5 w-5 mr-3 text-gray-400" />
+          <span className="font-bold text-lg text-gray-800">{job.title}</span>
+        </div>
+        {matchScore && (
+          <div className={`px-3 py-1 rounded-full text-xs font-semibold ${getScoreColor(matchScore.overall_score)}`}>
+            {matchScore.overall_score}% {getScoreLabel(matchScore.overall_score)}
+          </div>
+        )}
       </div>
       <div className="text-sm text-gray-600 pl-8 mb-3">{job.company}</div>
       <div className="flex items-center text-xs text-gray-500 pl-8 space-x-4">
@@ -44,7 +67,7 @@ function JobSummaryCard({ job, selected, onClick }: any) {
   );
 }
 
-function JobPreviewPane({ job }: any) {
+function JobPreviewPane({ job, matchScores, setMatchScores }: any) {
   const router = useRouter();
   
   if (!job) {
@@ -197,13 +220,44 @@ function JobPreviewPane({ job }: any) {
         )}
       </div>
 
-      <button 
-        onClick={handleApplyNow}
-        className="mt-8 w-full bg-purple-600 text-white px-6 py-4 rounded-xl font-semibold hover:bg-purple-700 transition-transform transform hover:scale-105 flex items-center justify-center gap-2 group"
-      >
-        Apply Now
-        <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-      </button>
+      <div className="mt-8 space-y-4">
+        {/* Match Score Section */}
+        <div className="bg-gray-50 p-4 rounded-xl">
+          <h3 className="font-semibold text-gray-800 mb-2">Your Match Score</h3>
+          <div className="flex items-center justify-between">
+            <div className="text-2xl font-bold text-purple-600">
+              {matchScores[job.id] ? `${matchScores[job.id].overall_score}%` : '--'}
+            </div>
+            <button 
+              onClick={async () => {
+                try {
+                  console.log('🎯 Generating match score for job:', job.id);
+                  alert('Match score generation coming soon!');
+                } catch (error) {
+                  console.error('❌ Error generating match score:', error);
+                  alert('Failed to generate match score. Please try again.');
+                }
+              }}
+              className="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 text-sm font-medium"
+            >
+              {matchScores[job.id] ? 'Regenerate Score' : 'Generate Score'}
+            </button>
+          </div>
+          {matchScores[job.id] && (
+            <div className="mt-2 text-sm text-gray-600">
+              {matchScores[job.id].summary}
+            </div>
+          )}
+        </div>
+
+        <button 
+          onClick={handleApplyNow}
+          className="w-full bg-purple-600 text-white px-6 py-4 rounded-xl font-semibold hover:bg-purple-700 transition-transform transform hover:scale-105 flex items-center justify-center gap-2 group"
+        >
+          Apply Now
+          <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -211,6 +265,7 @@ function JobPreviewPane({ job }: any) {
 export default function CareersPage() {
   const [selectedJobIdx, setSelectedJobIdx] = useState(0);
   const [jobs, setJobs] = useState<any[]>([]);
+  const [matchScores, setMatchScores] = useState<{[key: string]: any}>({});
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
@@ -248,6 +303,10 @@ export default function CareersPage() {
         }
         
         setJobs(jobPostings);
+
+        // Note: Match scores will be fetched on-demand when needed
+        // This avoids TypeScript import issues for now
+        
       } catch (error) {
         console.error('❌ Error loading job postings:', error);
       } finally {
@@ -403,6 +462,7 @@ export default function CareersPage() {
                     job={job}
                     selected={selectedJobIdx === idx}
                     onClick={() => setSelectedJobIdx(idx)}
+                    matchScore={matchScores[job.id]}
                   />
                 ))
               )}
@@ -429,7 +489,11 @@ export default function CareersPage() {
               
               {/* Safety check: Ensure selectedJobIdx is valid and job exists */}
               {filteredJobs.length > 0 && selectedJobIdx < filteredJobs.length && filteredJobs[selectedJobIdx] ? (
-                <JobPreviewPane job={filteredJobs[selectedJobIdx]} />
+                <JobPreviewPane 
+                  job={filteredJobs[selectedJobIdx]} 
+                  matchScores={matchScores}
+                  setMatchScores={setMatchScores}
+                />
               ) : (
                 <div className="p-8 bg-white rounded-2xl shadow-sm h-full flex items-center justify-center">
                   <div className="text-center text-gray-500">

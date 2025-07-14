@@ -1839,6 +1839,184 @@ export async function fetchChallengeOptions() {
     }
   }
   
+  // ============ MATCH SCORE FUNCTIONS ============
+
+  // Generate match score for a user and job
+  export async function generateMatchScore(userId, jobId, forceRegenerate = false) {
+    try {
+      const { session, error: sessionError } = await getValidSession();
+      if (sessionError || !session) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await makeAuthenticatedRequest('/api/match-scores/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userId, jobId, forceRegenerate }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to generate match score');
+      }
+
+      const result = await response.json();
+      return result;
+
+    } catch (error) {
+      console.error('Error generating match score:', error);
+      throw error;
+    }
+  }
+
+  // Get match scores for a user
+  export async function getUserMatchScores(userId = null) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const targetUserId = userId || user.id;
+
+      const { data: scores, error } = await supabase
+        .from('match_scores')
+        .select(`
+          *,
+          job_postings!inner(
+            id,
+            job_title,
+            company_name,
+            location,
+            job_type,
+            work_format
+          )
+        `)
+        .eq('user_id', targetUserId)
+        .order('overall_score', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching match scores:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, scores: scores || [] };
+    } catch (error) {
+      console.error('Exception in getUserMatchScores:', error);
+      return { success: false, error: 'Failed to fetch match scores' };
+    }
+  }
+
+  // Get match score for a specific job
+  export async function getJobMatchScore(jobId) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { data: score, error } = await supabase
+        .from('match_scores')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('job_posting_id', jobId)
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error fetching match score:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, score: score || null };
+    } catch (error) {
+      console.error('Exception in getJobMatchScore:', error);
+      return { success: false, error: 'Failed to fetch match score' };
+    }
+  }
+
+  // Generate match score for a specific job
+  export async function generateJobMatchScore(jobId) {
+    try {
+      const { session, error: sessionError } = await getValidSession();
+      if (sessionError || !session) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await makeAuthenticatedRequest('/api/match-scores/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          userId: session.user.id, 
+          jobId,
+          forceRegenerate: false 
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to generate match score');
+      }
+
+      const result = await response.json();
+      return result;
+
+    } catch (error) {
+      console.error('Error generating match score:', error);
+      throw error;
+    }
+  }
+
+  // Get match scores for a job (for recruiters)
+  export async function getJobMatchScores(jobId) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      // Verify user is a recruiter and owns this job
+      const { data: job, error: jobError } = await supabase
+        .from('job_postings')
+        .select('recruiter_id')
+        .eq('id', jobId)
+        .single();
+
+      if (jobError || job.recruiter_id !== user.id) {
+        return { success: false, error: 'Access denied' };
+      }
+
+      const { data: scores, error } = await supabase
+        .from('match_scores')
+        .select(`
+          *,
+          profiles!inner(
+            user_id,
+            first_name,
+            last_name,
+            university,
+            degree_major,
+            graduation_year_end
+          )
+        `)
+        .eq('job_posting_id', jobId)
+        .order('overall_score', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching job match scores:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, scores: scores || [] };
+    } catch (error) {
+      console.error('Exception in getJobMatchScores:', error);
+      return { success: false, error: 'Failed to fetch job match scores' };
+    }
+  }
+
   // ============ JOB SUMMARY FUNCTIONS ============
 
   // Regenerate AI summary for a job posting
@@ -1868,6 +2046,139 @@ export async function fetchChallengeOptions() {
     } catch (error) {
       console.error('Error regenerating job summary:', error);
       throw error;
+    }
+  }
+
+  // ============ PREREQUISITES FUNCTIONS ============
+
+  // Set prerequisites for a job posting (recruiters only)
+  export async function setJobPrerequisites(jobId, prerequisites) {
+    try {
+      const { session, error: sessionError } = await getValidSession();
+      if (sessionError || !session) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await makeAuthenticatedRequest('/api/job-postings/prerequisites', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ jobId, prerequisites }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to set job prerequisites');
+      }
+
+      const result = await response.json();
+      return result;
+
+    } catch (error) {
+      console.error('Error setting job prerequisites:', error);
+      throw error;
+    }
+  }
+
+  // Get prerequisites for a job posting
+  export async function getJobPrerequisites(jobId) {
+    try {
+      const { session, error: sessionError } = await getValidSession();
+      if (sessionError || !session) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await makeAuthenticatedRequest(`/api/job-postings/prerequisites?jobId=${jobId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to get job prerequisites');
+      }
+
+      const result = await response.json();
+      return result;
+
+    } catch (error) {
+      console.error('Error getting job prerequisites:', error);
+      throw error;
+    }
+  }
+
+  // Check if user meets job prerequisites
+  export async function checkUserPrerequisites(jobId) {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      // Get job prerequisites
+      const { data: jobPosting, error: jobError } = await supabase
+        .from('job_postings')
+        .select('required_challenges, required_education_modules')
+        .eq('id', jobId)
+        .single();
+
+      if (jobError || !jobPosting) {
+        return { success: false, error: 'Job posting not found' };
+      }
+
+      const requiredChallenges = jobPosting.required_challenges || [];
+      const requiredEducation = jobPosting.required_education_modules || [];
+
+      // Check if user has completed required challenges
+      let completedChallenges = [];
+      if (requiredChallenges.length > 0) {
+        const { data: challengeResults, error: challengeError } = await supabase
+          .from('challenge_results')
+          .select('challenge_id')
+          .eq('user_id', user.id)
+          .eq('completed', true)
+          .in('challenge_id', requiredChallenges);
+
+        if (!challengeError) {
+          completedChallenges = challengeResults?.map(result => result.challenge_id) || [];
+        }
+      }
+
+      // Check if user has completed required education modules
+      let completedEducation = [];
+      if (requiredEducation.length > 0) {
+        const { data: educationProgress, error: educationError } = await supabase
+          .from('education_user_progress')
+          .select('education_lessons!inner(chapter_id)')
+          .eq('user_id', user.id)
+          .eq('completed', true)
+          .in('education_lessons.chapter_id', requiredEducation);
+
+        if (!educationError) {
+          completedEducation = educationProgress?.map(progress => progress.education_lessons.chapter_id) || [];
+        }
+      }
+
+      const missingChallenges = requiredChallenges.filter(id => !completedChallenges.includes(id));
+      const missingEducation = requiredEducation.filter(id => !completedEducation.includes(id));
+
+      return {
+        success: true,
+        meetsPrerequisites: missingChallenges.length === 0 && missingEducation.length === 0,
+        completedChallenges,
+        completedEducation,
+        missingChallenges,
+        missingEducation,
+        requiredChallenges,
+        requiredEducation
+      };
+
+    } catch (error) {
+      console.error('Exception in checkUserPrerequisites:', error);
+      return { success: false, error: 'Failed to check prerequisites' };
     }
   }
 
