@@ -32,13 +32,13 @@ export async function POST(req: NextRequest) {
     console.log('[AI API] Fetched challenges:', challenges.length);
 
     // Format the data for OpenAI
-    const educationModulesFormatted = educationModules.map(module => ({
+    const educationModulesFormatted = educationModules.map((module: any) => ({
       id: module.id,
       title: `Chapter #${module.order_index}: ${module.title}`,
       description: module.ai_description || 'No description available'
     }));
 
-    const challengesFormatted = challenges.map(challenge => ({
+    const challengesFormatted = challenges.map((challenge: any) => ({
       id: challenge.id,
       title: `${challenge.challenges[0]?.name || 'Unknown'} (${challenge.difficulty})`,
       description: challenge.ai_description || challenge.challenges[0]?.description || 'No description available'
@@ -52,10 +52,10 @@ export async function POST(req: NextRequest) {
     ${jobDescription}
     
     AVAILABLE EDUCATION MODULES:
-    ${educationModulesFormatted.map(m => `ID: ${m.id} - ${m.title}\nDescription: ${m.description}`).join('\n\n')}
+    ${educationModulesFormatted.map((m: any) => `ID: ${m.id} - ${m.title}\nDescription: ${m.description}`).join('\n\n')}
     
     AVAILABLE CHALLENGES:
-    ${challengesFormatted.map(c => `ID: ${c.id} - ${c.title}\nDescription: ${c.description}`).join('\n\n')}
+    ${challengesFormatted.map((c: any) => `ID: ${c.id} - ${c.title}\nDescription: ${c.description}`).join('\n\n')}
     
     Based on the job description, identify which education modules and challenges would be most relevant for this job.
     

@@ -86,7 +86,7 @@ export default function ApplicantsPage() {
       
       if (result.success) {
         // Debug each applicant's profile data
-        result.applicants?.forEach((applicant, index) => {
+        result.applicants?.forEach((applicant: any, index: number) => {
           console.log(`👤 Applicant ${index + 1}:`, {
             id: applicant.id,
             user_id: applicant.user_id,
