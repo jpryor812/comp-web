@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils';
 import { fetchJobPostings } from '@/utils/supabase';
 import MatchScoreButton, { MatchScoreSummary } from '@/components/MatchScoreButton';
 
-
 function JobSummaryCard({ job, selected, onClick, matchScore }: any) {
   const getScoreColor = (score: number) => {
     if (score >= 95) return 'text-green-600 bg-green-100';

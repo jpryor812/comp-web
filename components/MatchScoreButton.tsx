@@ -6,7 +6,25 @@ interface MatchScoreButtonProps {
   initialScore?: number | null;
   initialSummary?: string | null;
   className?: string;
-  variant?: 'compact' | 'full'; // Add variant prop
+  variant?: 'compact' | 'full' | 'circle-only'; // Add circle-only variant
+  onScoreUpdate?: (score: number | null, summary: string | null) => void; // Add callback prop
+}
+
+interface MatchScoreSummaryProps {
+  summary: string | null;
+  className?: string;
+}
+
+// Export MatchScoreSummary as a separate component
+export function MatchScoreSummary({ summary, className = '' }: MatchScoreSummaryProps) {
+  if (!summary) return null;
+  
+  return (
+    <div className={`bg-gray-50 p-4 rounded-lg ${className}`}>
+      <h4 className="font-semibold text-gray-800 mb-2">Why you should apply:</h4>
+      <p className="text-sm text-gray-600 leading-relaxed">{summary}</p>
+    </div>
+  );
 }
 
 export default function MatchScoreButton({ 
@@ -14,7 +32,8 @@ export default function MatchScoreButton({
   initialScore = null, 
   initialSummary = null, 
   className = '',
-  variant = 'compact'
+  variant = 'compact',
+  onScoreUpdate
 }: MatchScoreButtonProps) {
   const [loading, setLoading] = useState(false);
   const [score, setScore] = useState<number | null>(initialScore);
@@ -36,6 +55,10 @@ export default function MatchScoreButton({
           setScore(result.score.overall_score);
           setSummary(result.score.summary);
           setRevealed(true);
+          // Call the callback if provided
+          if (onScoreUpdate) {
+            onScoreUpdate(result.score.overall_score, result.score.summary);
+          }
         }
       } catch (err) {
         // Silently fail - user can still generate new score
@@ -46,7 +69,7 @@ export default function MatchScoreButton({
     };
 
     fetchExistingScore();
-  }, [jobId, initialScore, loading]);
+  }, [jobId, initialScore, loading, onScoreUpdate]);
 
   const handleClick = async () => {
     setLoading(true);
@@ -56,6 +79,10 @@ export default function MatchScoreButton({
       setScore(result.score.overall_score);
       setSummary(result.score.summary);
       setRevealed(true);
+      // Call the callback if provided
+      if (onScoreUpdate) {
+        onScoreUpdate(result.score.overall_score, result.score.summary);
+      }
     } catch (err: any) {
       setError(err?.message || 'Failed to generate match score.');
     } finally {
@@ -69,6 +96,28 @@ export default function MatchScoreButton({
     if (score >= 80) return 'text-blue-600 border-blue-600 bg-blue-50';
     return 'text-purple-600 border-purple-600 bg-purple-50';
   };
+
+  // Circle-only variant (just the circular score)
+  if (variant === 'circle-only') {
+    return (
+      <div className={`${className}`}>
+        {revealed && score !== null ? (
+          <div className={`w-16 h-16 rounded-full border-2 flex items-center justify-center ${getScoreColor(score)}`}>
+            <span className="text-lg font-bold">{score}%</span>
+          </div>
+        ) : (
+          <button
+            onClick={handleClick}
+            disabled={loading || fetchingExisting}
+            className={`w-16 h-16 rounded-full border-2 flex items-center justify-center transition-colors bg-purple-100 text-purple-700 hover:bg-purple-200 ${(loading || fetchingExisting) ? 'opacity-60 cursor-not-allowed' : ''}`}
+          >
+            {loading ? '...' : fetchingExisting ? '...' : 'Get'}
+          </button>
+        )}
+        {error && <div className="text-red-500 text-xs mt-1 max-w-[80px] text-center">{error}</div>}
+      </div>
+    );
+  }
 
   // Compact variant (for left sidebar)
   if (variant === 'compact') {
@@ -118,10 +167,7 @@ export default function MatchScoreButton({
           
           {/* Why You Should Apply Section */}
           {summary && (
-            <div className="bg-gray-50 p-4 rounded-lg">
-              <h4 className="font-semibold text-gray-800 mb-2">Why you should apply:</h4>
-              <p className="text-sm text-gray-600 leading-relaxed">{summary}</p>
-            </div>
+            <MatchScoreSummary summary={summary} />
           )}
         </div>
       ) : (
