@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { BookOpen, Trophy, Briefcase, Target } from 'lucide-react';
 import { educationModules } from '@/data/educationData';
+import MarketNewsSection from '@/components/MarketNewsSection';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -89,6 +90,9 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+
+        {/* Market News Section */}
+        <MarketNewsSection />
 
         {/* Continue Learning Section */}
         <section className="mb-12">
