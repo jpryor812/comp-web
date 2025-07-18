@@ -12,11 +12,30 @@ console.log('[AI API] ENV KEY:', process.env.OPENAI_API_KEY?.slice(0, 8));
 export async function POST(req: NextRequest) {
   try {
     console.log('[AI API] Received POST request');
-    const { jobDescription } = await req.json();
-    console.log('[AI API] jobDescription:', jobDescription);
+    
+    // Check OpenAI API key first
+    if (!process.env.OPENAI_API_KEY) {
+      console.error('[AI API] ❌ OpenAI API key not found in environment');
+      return NextResponse.json(
+        { error: 'OpenAI API key not configured' },
+        { status: 500 }
+      );
+    } else {
+      console.log('[AI API] ✅ OpenAI API key found:', process.env.OPENAI_API_KEY.slice(0, 8) + '...');
+    }
+    
+    const body = await req.json();
+    const { jobDescription } = body;
+    
+    console.log('[AI API] Request body:', { 
+      hasJobDescription: !!jobDescription,
+      jobDescriptionLength: jobDescription?.length || 0,
+      jobDescriptionType: typeof jobDescription,
+      bodyKeys: Object.keys(body)
+    });
     
     if (!jobDescription || typeof jobDescription !== 'string' || jobDescription.trim() === '') {
-      console.log('[AI API] Missing or invalid jobDescription');
+      console.log('[AI API] ❌ Missing or invalid jobDescription');
       return NextResponse.json(
         { error: 'Job description is required' },
         { status: 400 }
@@ -40,8 +59,8 @@ export async function POST(req: NextRequest) {
 
     const challengesFormatted = challenges.map((challenge: any) => ({
       id: challenge.id,
-      title: `${challenge.challenges[0]?.name || 'Unknown'} (${challenge.difficulty})`,
-      description: challenge.ai_description || challenge.challenges[0]?.description || 'No description available'
+      title: `${challenge.title || 'Unknown'} (${challenge.difficulty})`,
+      description: challenge.description || 'No description available'
     }));
 
     // Create the prompt for OpenAI

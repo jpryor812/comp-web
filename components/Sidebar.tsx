@@ -19,6 +19,7 @@ import {
   Users,
   Check,
   Search,
+  Calendar,
 } from 'lucide-react';
 import MessageCountBadge from './MessageCountBadge';
 
@@ -33,6 +34,7 @@ const studentNavLinks = [
   { name: 'Challenges', href: '/challenges', icon: Target },
   { name: 'Invest', href: '/invest', icon: TrendingUp },
   { name: 'Careers', href: '/careers', icon: Briefcase },
+  { name: 'Events', href: '/events', icon: Calendar },
   { name: 'Applied Jobs', href: '/applied-jobs', icon: FileText },
   { name: 'Explore', href: '/explore', icon: Search },
   { name: 'Profile', href: '/profile', icon: User },
@@ -44,6 +46,7 @@ const recruiterNavLinks = [
   { name: 'Post Jobs', href: '/recruit/post-job', icon: Briefcase },
   { name: 'Applicants', href: '/applicants', icon: Users },
   { name: 'All Users', href: '/users', icon: Users },
+  { name: 'Events', href: '/events', icon: Calendar },
   { name: 'Company Profile', href: '/company-about-us', icon: Building2 },
   { name: 'User Valuations', href: '/explore', icon: TrendingUp },
   { name: 'Competitions', href: '/compete', icon: Trophy },

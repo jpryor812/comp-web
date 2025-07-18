@@ -38,7 +38,6 @@ interface UserProfile {
 // Match score interface
 interface MatchScore {
   jobTitle: string;
-  companyName: string;
   score: number;
   reasons: string[];
 }
@@ -96,7 +95,6 @@ export default function UsersPage() {
       
       scores.push({
         jobTitle: job.title,
-        companyName: job.company,
         score,
         reasons
       });
@@ -380,7 +378,6 @@ export default function UsersPage() {
                     </div>
                     <div className="text-xs text-gray-600">
                       <div className="font-medium">{topMatch.jobTitle}</div>
-                      <div>{topMatch.companyName}</div>
                     </div>
                   </div>
                 )}

@@ -150,7 +150,45 @@ export async function POST(request: NextRequest) {
 
     const jobData = await request.json();
 
-    // Prepare the data for insertion
+    // Check if we're updating an existing draft job
+    const isUpdatingExisting = jobData.updateExistingJobId && !jobData.isDraft;
+    
+    if (isUpdatingExisting) {
+      console.log('🔄 Updating existing draft job:', jobData.updateExistingJobId);
+      
+      // Verify the existing job is a draft and belongs to this user
+      const { data: existingJob, error: existingJobError } = await serviceSupabase
+        .from('job_postings')
+        .select('id, is_draft, recruiter_id')
+        .eq('id', jobData.updateExistingJobId)
+        .single();
+        
+      if (existingJobError || !existingJob) {
+        console.error('❌ Existing job not found:', existingJobError);
+        return NextResponse.json(
+          { error: 'Existing job not found' },
+          { status: 404 }
+        );
+      }
+      
+      if (!existingJob.is_draft) {
+        console.error('❌ Trying to update a non-draft job');
+        return NextResponse.json(
+          { error: 'Cannot update a published job' },
+          { status: 400 }
+        );
+      }
+      
+      if (existingJob.recruiter_id !== user.id) {
+        console.error('❌ Job does not belong to current user');
+        return NextResponse.json(
+          { error: 'Access denied' },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Prepare the data for insertion/update
     const jobPostingData = {
       job_title: jobData.jobTitle,
       company_name: jobData.companyName,
@@ -176,29 +214,63 @@ export async function POST(request: NextRequest) {
       investment_thesis_required: jobData.investmentThesisRequired,
       recruiter_id: user.id,
       eligible_users_count: jobData.eligibleUsersCount || 0,
-      status: 'active'
+      status: jobData.isDraft ? 'draft' : 'active',
+      is_draft: jobData.isDraft || false
     };
 
-    // Insert the job posting
-    const { data: insertedJob, error: insertError } = await serviceSupabase
-      .from('job_postings')
-      .insert(jobPostingData)
-      .select()
-      .single();
+    // Insert or update the job posting
+    let insertedJob;
+    let insertError;
+    
+    if (isUpdatingExisting) {
+      console.log('🔄 Updating existing job posting...');
+      const { data, error } = await serviceSupabase
+        .from('job_postings')
+        .update({
+          ...jobPostingData,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', jobData.updateExistingJobId)
+        .select()
+        .single();
+        
+      insertedJob = data;
+      insertError = error;
+      
+      if (!insertError) {
+        console.log('✅ Job posting updated successfully:', { 
+          jobId: insertedJob.id, 
+          title: insertedJob.job_title,
+          company: insertedJob.company_name 
+        });
+      }
+    } else {
+      console.log('📝 Creating new job posting...');
+      const { data, error } = await serviceSupabase
+        .from('job_postings')
+        .insert(jobPostingData)
+        .select()
+        .single();
+        
+      insertedJob = data;
+      insertError = error;
+      
+      if (!insertError) {
+        console.log('✅ Job posting created successfully:', { 
+          jobId: insertedJob.id, 
+          title: insertedJob.job_title,
+          company: insertedJob.company_name 
+        });
+      }
+    }
 
     if (insertError) {
-      console.error('❌ Error inserting job posting:', insertError);
+      console.error('❌ Error saving job posting:', insertError);
       return NextResponse.json(
-        { error: 'Failed to create job posting' },
+        { error: 'Failed to save job posting' },
         { status: 500 }
       );
     }
-
-    console.log('✅ Job posting created successfully:', { 
-      jobId: insertedJob.id, 
-      title: insertedJob.job_title,
-      company: insertedJob.company_name 
-    });
 
     // Generate AI summary for the job posting
     console.log('🤖 Starting AI summary generation...');
@@ -224,7 +296,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       job: insertedJob,
-      aiSummaryGenerated: !!aiSummary
+      jobId: insertedJob.id,
+      aiSummaryGenerated: !!aiSummary,
+      isUpdate: isUpdatingExisting
     });
 
   } catch (error) {
@@ -285,6 +359,7 @@ export async function GET(request: NextRequest) {
         eligible_users_count
       `)
       .eq('status', 'active')
+      .eq('is_draft', false)
       .order('created_at', { ascending: false });
 
     // Apply filters

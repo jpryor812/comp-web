@@ -5,7 +5,7 @@ import { Search, MapPin, Briefcase, Clock, Building, ChevronRight } from 'lucide
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { fetchJobPostings } from '@/utils/supabase';
-import MatchScoreButton from '@/components/MatchScoreButton';
+import MatchScoreButton, { MatchScoreSummary } from '@/components/MatchScoreButton';
 
 
 function JobSummaryCard({ job, selected, onClick, matchScore }: any) {
@@ -42,7 +42,7 @@ function JobSummaryCard({ job, selected, onClick, matchScore }: any) {
           <span className="font-bold text-lg text-gray-800">{job.title}</span>
         </div>
         {/* Match Score Button (left pane) */}
-        <MatchScoreButton jobId={job.id} className="ml-2" />
+        <MatchScoreButton jobId={job.id} variant="compact" className="items-end" />
       </div>
       <div className="text-sm text-gray-600 pl-8 mb-3">{job.company}</div>
       <div className="flex items-center text-xs text-gray-500 pl-8 space-x-4">
@@ -66,6 +66,13 @@ function JobSummaryCard({ job, selected, onClick, matchScore }: any) {
 
 function JobPreviewPane({ job, matchScores, setMatchScores }: any) {
   const router = useRouter();
+  const [matchScore, setMatchScore] = useState<number | null>(null);
+  const [matchSummary, setMatchSummary] = useState<string | null>(null);
+
+  const handleScoreUpdate = (score: number | null, summary: string | null) => {
+    setMatchScore(score);
+    setMatchSummary(summary);
+  };
   
   if (!job) {
     return (
@@ -157,20 +164,42 @@ function JobPreviewPane({ job, matchScores, setMatchScores }: any) {
 
   return (
     <div className="p-6 bg-white rounded-2xl shadow-sm h-full overflow-y-auto max-h-[calc(100vh-10rem)]">
-      <h2 className="text-2xl font-bold text-gray-900 mb-2">{job.title}</h2>
-      <div className="flex items-center text-base text-gray-600 mb-3">
-        <span className="font-medium">{job.company}</span>
-        <span className="mx-2">•</span>
-        <span>{job.location}</span>
-      </div>
-      <div className="flex items-center gap-3 text-xs text-gray-500 mb-4 pb-4 border-b border-gray-100">
-          <div className="flex items-center gap-1 bg-gray-100 px-2 py-1 rounded-full">
-            <Briefcase size={12} /> {job.type}
+      {/* Header Section with Match Score */}
+      <div className="flex gap-6 mb-3">
+        {/* Left Column: Job Info */}
+        <div className="flex-1">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">{job.title}</h2>
+          <div className="flex items-center text-base text-gray-600 mb-3">
+            <span className="font-medium">{job.company}</span>
+            <span className="mx-2">•</span>
+            <span>{job.location}</span>
           </div>
-          <div className="flex items-center gap-1 bg-gray-100 px-2 py-1 rounded-full">
-            <Clock size={12} /> {job.posted}
+          <div className="flex items-center gap-3 text-xs text-gray-500">
+            <div className="flex items-center gap-1 bg-gray-100 px-2 py-1 rounded-full">
+              <Briefcase size={12} /> {job.type}
+            </div>
+            <div className="flex items-center gap-1 bg-gray-100 px-2 py-1 rounded-full">
+              <Clock size={12} /> {job.posted}
+            </div>
           </div>
+        </div>
+        
+        {/* Right Column: Match Score Circle */}
+        <div className="flex-shrink-0 self-start">
+          <MatchScoreButton 
+            jobId={job.id} 
+            variant="circle-only"
+            onScoreUpdate={handleScoreUpdate}
+            className=""
+          />
+        </div>
       </div>
+      
+      {/* Match Score Summary */}
+      <MatchScoreSummary 
+        summary={matchSummary} 
+        className="mb-4 pb-4 border-b border-gray-100" 
+      />
       
       <div className="space-y-4 text-gray-700 text-sm">
         {job.aboutCompany && (
@@ -376,7 +405,7 @@ export default function CareersPage() {
         {/* Double Pane Layout */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
           {/* Left Pane: Job List */}
-          <div className="md:col-span-5 lg:col-span-5">
+          <div className="md:col-span-4 lg:col-span-4">
             <div>
               <h2 className="text-2xl font-bold mb-4 pl-2">Jobs ({filteredJobs.length})</h2>
               {filteredJobs.length === 0 ? (
@@ -410,7 +439,7 @@ export default function CareersPage() {
           </div>
 
           {/* Right Pane: Job Preview */}
-          <div className="md:col-span-7 lg:col-span-7">
+          <div className="md:col-span-8 lg:col-span-8">
             {/* This empty div acts as a spacer to align the top of the JobPreviewPane with the first job card */}
             <div className="h-12" />
             <div className="sticky top-26">

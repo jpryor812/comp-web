@@ -182,13 +182,20 @@ export default function PostJobPage() {
   // Handle AI suggestions - now opens the chat window
   const handleAiSuggestions = () => {
     console.log('AI suggestions button clicked');
+    console.log('DEBUG - jobDescription state:', {
+      exists: !!jobDescription,
+      length: jobDescription?.length || 0,
+      content: jobDescription ? jobDescription.substring(0, 200) + '...' : 'EMPTY',
+      type: typeof jobDescription
+    });
+    
     if (!jobDescription || jobDescription.trim() === '') {
       alert('Please enter a job description first');
       return;
     }
     
-    console.log('Setting isProcessing to true and isAIChatOpen to true');
-    setIsProcessing(false); // Try setting this to false to see if it helps
+    console.log('Opening AI chat with valid job description');
+    setIsProcessing(false);
     setIsAIChatOpen(true);
   };
   

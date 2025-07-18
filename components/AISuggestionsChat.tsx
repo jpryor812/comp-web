@@ -48,9 +48,11 @@ export default function AISuggestionsChat({
 
   const fetchAISuggestions = async () => {
     console.log('Starting fetchAISuggestions');
+    console.log('JobDescription length:', jobDescription?.length || 0);
+    console.log('JobDescription content:', jobDescription ? jobDescription.substring(0, 200) + '...' : 'EMPTY OR NULL');
+    
     setLoading(true);
     try {
-      console.log('Sending request to API with job description:', jobDescription.substring(0, 100) + '...');
       const response = await fetch('/api/ai-job-description-suggestions', {
         method: 'POST',
         headers: {

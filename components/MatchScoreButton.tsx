@@ -6,9 +6,16 @@ interface MatchScoreButtonProps {
   initialScore?: number | null;
   initialSummary?: string | null;
   className?: string;
+  variant?: 'compact' | 'full'; // Add variant prop
 }
 
-export default function MatchScoreButton({ jobId, initialScore = null, initialSummary = null, className = '' }: MatchScoreButtonProps) {
+export default function MatchScoreButton({ 
+  jobId, 
+  initialScore = null, 
+  initialSummary = null, 
+  className = '',
+  variant = 'compact'
+}: MatchScoreButtonProps) {
   const [loading, setLoading] = useState(false);
   const [score, setScore] = useState<number | null>(initialScore);
   const [summary, setSummary] = useState<string | null>(initialSummary);
@@ -56,34 +63,79 @@ export default function MatchScoreButton({ jobId, initialScore = null, initialSu
     }
   };
 
-  return (
-    <div className={`flex flex-col items-end gap-1 ${className}`}>
-      {/* Show score inline if it exists, otherwise show button */}
-      {revealed && score !== null ? (
-        <div className="flex items-center gap-2 animate-fade-in">
-          <div className="text-right">
-            <div className="text-lg font-bold text-purple-600">{score}%</div>
-            {summary && <div className="text-xs text-gray-500 max-w-[120px] truncate">{summary}</div>}
+  // Get color class based on score
+  const getScoreColor = (score: number) => {
+    if (score >= 90) return 'text-green-600 border-green-600 bg-green-50';
+    if (score >= 80) return 'text-blue-600 border-blue-600 bg-blue-50';
+    return 'text-purple-600 border-purple-600 bg-purple-50';
+  };
+
+  // Compact variant (for left sidebar)
+  if (variant === 'compact') {
+    return (
+      <div className={`flex flex-col items-end gap-1 ${className}`}>
+        {/* Show score inline if it exists, otherwise show button */}
+        {revealed && score !== null ? (
+          <div className="flex items-center gap-2 animate-fade-in">
+            <div className="text-right">
+              <div className="text-lg font-bold text-purple-600">{score}%</div>
+              {summary && <div className="text-xs text-gray-500 max-w-[120px] truncate">{summary}</div>}
+            </div>
+            <button
+              onClick={handleClick}
+              disabled={loading}
+              className={`px-2 py-1 rounded text-xs font-medium transition-colors bg-purple-100 text-purple-700 hover:bg-purple-200 ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
+              title="Regenerate match score"
+            >
+              {loading ? '...' : '↻'}
+            </button>
           </div>
+        ) : (
           <button
             onClick={handleClick}
-            disabled={loading}
-            className={`px-2 py-1 rounded text-xs font-medium transition-colors bg-purple-100 text-purple-700 hover:bg-purple-200 ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
-            title="Regenerate match score"
+            disabled={loading || fetchingExisting}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors text-xs bg-purple-100 text-purple-700 hover:bg-purple-200 ${(loading || fetchingExisting) ? 'opacity-60 cursor-not-allowed' : ''}`}
           >
-            {loading ? '...' : '↻'}
+            {loading ? 'Calculating...' : fetchingExisting ? 'Loading...' : 'Match Score'}
           </button>
+        )}
+        {error && <div className="text-red-500 text-xs mt-1 max-w-[140px]">{error}</div>}
+      </div>
+    );
+  }
+
+  // Full variant (for right pane)
+  return (
+    <div className={`${className}`}>
+      {revealed && score !== null ? (
+        <div className="space-y-3">
+          {/* Circular Score Display */}
+          <div className="flex items-end gap-3">
+            <div className={`w-16 h-16 rounded-full border-2 flex items-center justify-center ${getScoreColor(score)}`}>
+              <span className="text-lg font-bold">{score}%</span>
+            </div>
+          </div>
+          
+          {/* Why You Should Apply Section */}
+          {summary && (
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h4 className="font-semibold text-gray-800 mb-2">Why you should apply:</h4>
+              <p className="text-sm text-gray-600 leading-relaxed">{summary}</p>
+            </div>
+          )}
         </div>
       ) : (
-        <button
-          onClick={handleClick}
-          disabled={loading || fetchingExisting}
-          className={`px-3 py-1.5 rounded-lg font-medium transition-colors text-xs bg-purple-100 text-purple-700 hover:bg-purple-200 ${(loading || fetchingExisting) ? 'opacity-60 cursor-not-allowed' : ''}`}
-        >
-          {loading ? 'Calculating...' : fetchingExisting ? 'Loading...' : 'Match Score'}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleClick}
+            disabled={loading || fetchingExisting}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors text-sm bg-purple-100 text-purple-700 hover:bg-purple-200 ${(loading || fetchingExisting) ? 'opacity-60 cursor-not-allowed' : ''}`}
+          >
+            {loading ? 'Calculating Match Score...' : fetchingExisting ? 'Loading Score...' : 'Get Match Score'}
+          </button>
+        </div>
       )}
-      {error && <div className="text-red-500 text-xs mt-1 max-w-[140px]">{error}</div>}
+      {error && <div className="text-red-500 text-sm mt-2">{error}</div>}
     </div>
   );
 }
