@@ -142,8 +142,8 @@ Edit the time logic in:
 You can switch to different Perplexity models in `app/api/market-summaries/generate/route.ts`:
 
 ```typescript
-model: 'llama-3.1-sonar-large-128k-online', // Current model
-// Or try: 'llama-3.1-sonar-small-128k-online' for faster/cheaper responses
+model: 'sonar', // Current model (basic Sonar with real-time search)
+// Other options: 'sonar-pro', 'sonar-reasoning', etc.
 ```
 
 ### Change AI Prompts

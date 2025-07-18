@@ -6,6 +6,8 @@ import { supabase, getCurrentUser, hasRouteAccess } from '@/utils/supabase';
 import { User } from "@supabase/supabase-js";
 import StudentLayout from './StudentLayout';
 import RecruiterLayout from './RecruiterLayout';
+import ResearchChatButton from './ResearchChatButton';
+import ResearchChatWindow from './ResearchChatWindow';
 
 interface Profile {
   id: string;
@@ -21,6 +23,7 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -99,9 +102,27 @@ export default function RoleBasedLayout({ children }: { children: React.ReactNod
   }
 
   if (profile.user_type === 'student') {
-    return <StudentLayout profile={profile}>{children}</StudentLayout>;
+    return (
+      <>
+        <StudentLayout profile={profile}>{children}</StudentLayout>
+        <ResearchChatButton onClick={() => setIsChatOpen(true)} />
+        <ResearchChatWindow 
+          isOpen={isChatOpen} 
+          onClose={() => setIsChatOpen(false)} 
+        />
+      </>
+    );
   } else if (profile.user_type === 'recruiter') {
-    return <RecruiterLayout profile={profile}>{children}</RecruiterLayout>;
+    return (
+      <>
+        <RecruiterLayout profile={profile}>{children}</RecruiterLayout>
+        <ResearchChatButton onClick={() => setIsChatOpen(true)} />
+        <ResearchChatWindow 
+          isOpen={isChatOpen} 
+          onClose={() => setIsChatOpen(false)} 
+        />
+      </>
+    );
   }
 
   return null;

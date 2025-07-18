@@ -32,7 +32,7 @@ Format this as a professional, engaging end-of-day wrap-up for finance students.
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'llama-3.1-sonar-large-128k-online',
+      model: 'sonar',
       messages: [
         {
           role: 'system',
@@ -49,7 +49,9 @@ Format this as a professional, engaging end-of-day wrap-up for finance students.
   });
 
   if (!response.ok) {
-    throw new Error(`Perplexity API error: ${response.status}`);
+    const errorBody = await response.text();
+    console.error('Perplexity API error:', errorBody);
+    throw new Error(`Perplexity API error: ${response.status} - ${errorBody}`);
   }
 
   const data = await response.json();
