@@ -38,7 +38,6 @@ const studentNavLinks = [
   { name: 'Applied Jobs', href: '/applied-jobs', icon: FileText },
   { name: 'Explore', href: '/explore', icon: Search },
   { name: 'Profile', href: '/profile', icon: User },
-  { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
 ];
 
 const recruiterNavLinks = [

@@ -36,7 +36,7 @@ export default function Header({ userType = 'student', profile }: HeaderProps) {
     username: profile?.username || 'Student',
     displayName: profile ? `${profile.first_name} ${profile.last_name}` : 'Student',
     profilePic: '/profile_picture.jpg',
-    userTitle: 'Finance Student',
+    userTitle: 'Student',
     userLevel: 8,
     badgeCounts: {
       bronze: { count: 3, total: 12 },

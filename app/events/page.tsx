@@ -138,6 +138,26 @@ export default function EventsPage() {
       <Building2 className="w-5 h-5 text-blue-600" />;
   };
 
+  // Get the nearest upcoming event
+  const getNextEvent = () => {
+    const upcomingEvents = events.filter(event => event.status === 'upcoming');
+    if (upcomingEvents.length === 0) return null;
+    
+    // Sort by date and return the earliest one
+    const sortedEvents = upcomingEvents.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    return sortedEvents[0];
+  };
+
+  const nextEvent = getNextEvent();
+  
+  // Format date for display
+  const formatNextEventDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const month = date.toLocaleDateString('en-US', { month: 'short' });
+    const day = date.getDate();
+    return `${month} ${day}`;
+  };
+
   return (
     <div className="min-h-screen">
       {/* Header */}
@@ -170,11 +190,11 @@ export default function EventsPage() {
             </div>
             <div className="flex flex-col items-center p-4 bg-white/20 rounded-xl">
               <div className="flex items-center text-2xl font-bold text-orange-600">
-                <Video className="w-6 h-6 mr-2" />
-                100%
+                <Calendar className="w-6 h-6 mr-2" />
+                {nextEvent ? formatNextEventDate(nextEvent.date) : 'TBD'}
               </div>
-              <div className="text-sm text-gray-600 mt-1">Virtual Events</div>
-              <div className="text-xs text-blue-400 mt-1">Easy Access</div>
+              <div className="text-sm text-gray-600 mt-1">Next Event</div>
+              <div className="text-xs text-blue-400 mt-1">{nextEvent ? nextEvent.organization : 'Stay Tuned'}</div>
             </div>
           </div>
         </div>
