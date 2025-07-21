@@ -243,7 +243,7 @@ export default function LessonPage() {
         <div className="flex flex-col items-center w-full relative">
           {/* Back to Lesson button */}
           <button
-            className="absolute -top-4 -left-40 bg-purple-200 text-white px-3 py-2 rounded-lg font-semibold shadow hover:bg-purple-400"
+            className="absolute -left-50 bg-purple-200 text-sm text-white px-3 py-2 rounded-lg font-semibold shadow hover:bg-purple-400"
             onClick={() => {
               setShowQuiz(false);
               setCurrentQuestionIdx(0);

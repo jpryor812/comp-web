@@ -94,7 +94,7 @@ export default function EventsPage() {
     },
     {
       id: 4,
-      title: "A Summer at Pittsburgh Trading Company",
+      title: "A Summer Internship at the Pittsburgh Trading Company",
       description: "A walkthrough of the type of work that you can do at Pittsburgh Trading Company in a packed summer of projects, events, mentorship, while working towards a full-time role.",
       type: 'company',
       organization: "Pittsburgh Trading Company",

@@ -149,8 +149,8 @@ export default function ResearchChatWindow({ isOpen, onClose }: ResearchChatWind
               <Bot className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h3 className="font-semibold text-gray-900 text-base">Research Assistant</h3>
-              <p className="text-xs text-gray-600">Powered by Perplexity Sonar</p>
+              <h3 className="font-semibold text-gray-900 text-base">Comp AI Research Assistant</h3>
+              <p className="text-xs text-gray-400">Powered by Perplexity Sonar</p>
             </div>
           </div>
           <div className="flex items-center gap-1">

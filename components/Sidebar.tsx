@@ -30,13 +30,13 @@ interface SidebarProps {
 const studentNavLinks = [
   { name: 'Dashboard', href: '/', icon: Home },
   { name: 'Learn', href: '/education', icon: BookOpen },
-  { name: 'Compete', href: '/compete', icon: Trophy },
   { name: 'Challenges', href: '/challenges', icon: Target },
   { name: 'Invest', href: '/invest', icon: TrendingUp },
-  { name: 'Careers', href: '/careers', icon: Briefcase },
-  { name: 'Events', href: '/events', icon: Calendar },
-  { name: 'Applied Jobs', href: '/applied-jobs', icon: FileText },
   { name: 'Explore', href: '/explore', icon: Search },
+  { name: 'Compete', href: '/compete', icon: Trophy },
+  { name: 'Events', href: '/events', icon: Calendar },
+  { name: 'Careers', href: '/careers', icon: Briefcase },
+  { name: 'Applied Jobs', href: '/applied-jobs', icon: FileText },
   { name: 'Profile', href: '/profile', icon: User },
 ];
 

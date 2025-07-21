@@ -159,7 +159,7 @@ export async function POST(request: NextRequest) {
       // Verify the existing job is a draft and belongs to this user
       const { data: existingJob, error: existingJobError } = await serviceSupabase
         .from('job_postings')
-        .select('id, is_draft, recruiter_id')
+        .select('id, status, recruiter_id')
         .eq('id', jobData.updateExistingJobId)
         .single();
         
@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
         );
       }
       
-      if (!existingJob.is_draft) {
+      if (existingJob.status !== 'draft') {
         console.error('❌ Trying to update a non-draft job');
         return NextResponse.json(
           { error: 'Cannot update a published job' },
@@ -214,8 +214,7 @@ export async function POST(request: NextRequest) {
       investment_thesis_required: jobData.investmentThesisRequired,
       recruiter_id: user.id,
       eligible_users_count: jobData.eligibleUsersCount || 0,
-      status: jobData.isDraft ? 'draft' : 'active',
-      is_draft: jobData.isDraft || false
+      status: jobData.isDraft ? 'draft' : 'active'
     };
 
     // Insert or update the job posting
@@ -359,7 +358,6 @@ export async function GET(request: NextRequest) {
         eligible_users_count
       `)
       .eq('status', 'active')
-      .eq('is_draft', false)
       .order('created_at', { ascending: false });
 
     // Apply filters

@@ -16,7 +16,7 @@ interface DCFSubmission {
 }
 
 export default function DCFBuilderPage() {
-  const [tab, setTab] = useState<'video' | 'sheet' | 'upload' | 'summary' | 'debug'>('debug');
+  const [tab, setTab] = useState<'video' | 'sheet' | 'upload' | 'summary' | 'debug'>('upload');
   const [user, setUser] = useState<any>(null);
   const [submissions, setSubmissions] = useState<DCFSubmission[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -280,12 +280,6 @@ export default function DCFBuilderPage() {
       
       {/* Tab Navigation */}
       <div className="flex border-b mb-6">
-        <button
-          className={`px-4 py-2 font-semibold ${tab === 'debug' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}
-          onClick={() => setTab('debug')}
-        >
-          🐛 Debug
-        </button>
         <button
           className={`ml-4 px-4 py-2 font-semibold ${tab === 'video' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500'}`}
           onClick={() => setTab('video')}

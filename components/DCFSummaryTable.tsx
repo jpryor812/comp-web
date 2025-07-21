@@ -918,20 +918,8 @@ const DCFSummaryTable = forwardRef<DCFSummaryTableRef, DCFSummaryTableProps>(({
         ) : (
           <div className="p-6 text-center text-gray-500">
             <p className="mb-2">📊 No sensitivity analysis data found in your Excel file</p>
-            <p className="text-sm">Expected structure:</p>
-            <div className="mt-4 text-xs bg-gray-50 p-4 rounded border text-left max-w-md mx-auto">
-              <div className="font-mono">
-                <div className="mb-2 text-blue-600">Revenues at Terminal Value</div>
-                <div className="mb-1">        Very Bearish  Bearish   Base   Bullish  Very Bullish</div>
-                <div className="mb-1">         $63,913    $71,902  $79,891  $87,880    $95,869</div>
-                <div className="text-orange-600">Operating Margin at Terminal Value</div>
-                <div>Very Bearish  23%   $130K   $149K   $168K   $187K     $206K</div>
-                <div>Bearish      26%   $154K   $176K   $197K   $218K     $239K</div>
-                <div>Base         29%   $178K   $202K   $226K   $249K     $273K</div>
-              </div>
-            </div>
-          </div>
-                )}
+          </div> 
+        )}
       </div>
     </div>
   );

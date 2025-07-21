@@ -128,7 +128,6 @@ export default function MatchScoreButton({
           <div className="flex items-center gap-2 animate-fade-in">
             <div className="text-right">
               <div className="text-lg font-bold text-purple-600">{score}%</div>
-              {summary && <div className="text-xs text-gray-500 max-w-[120px] truncate">{summary}</div>}
             </div>
             <button
               onClick={handleClick}

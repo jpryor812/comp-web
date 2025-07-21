@@ -36,7 +36,7 @@ export default function Header({ userType = 'student', profile }: HeaderProps) {
     username: profile?.username || 'Student',
     displayName: profile ? `${profile.first_name} ${profile.last_name}` : 'Student',
     profilePic: '/profile_picture.jpg',
-    userTitle: 'Student',
+    userTitle: '',
     userLevel: 8,
     badgeCounts: {
       bronze: { count: 3, total: 12 },
@@ -166,7 +166,7 @@ export default function Header({ userType = 'student', profile }: HeaderProps) {
             {userType === 'student' ? studentData.displayName : recruiterData.displayName}
           </span>
           <p className="text-xs text-gray-500 italic">
-            "{userType === 'student' ? studentData.userTitle : recruiterData.userTitle}"
+            {userType === 'student' ? studentData.userTitle : recruiterData.userTitle}
           </p>
           {userType === 'recruiter' && (
             <p className="text-xs text-emerald-600 font-medium">{recruiterData.company}</p>
