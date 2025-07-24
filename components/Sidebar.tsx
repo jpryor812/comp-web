@@ -20,6 +20,7 @@ import {
   Check,
   Search,
   Calendar,
+  Calculator,
 } from 'lucide-react';
 import MessageCountBadge from './MessageCountBadge';
 
@@ -32,6 +33,7 @@ const studentNavLinks = [
   { name: 'Learn', href: '/education', icon: BookOpen },
   { name: 'Challenges', href: '/challenges', icon: Target },
   { name: 'Invest', href: '/invest', icon: TrendingUp },
+  { name: 'Wealth Calculator', href: '/wealth-calculator', icon: Calculator },
   { name: 'Explore', href: '/explore', icon: Search },
   { name: 'Compete', href: '/compete', icon: Trophy },
   { name: 'Events', href: '/events', icon: Calendar },

@@ -56,7 +56,7 @@ export async function getCurrentUser() {
 export function hasRouteAccess(userType, route) {
   const studentRoutes = [
     '/', '/dashboard', '/portfolio', '/invest', '/stocks', '/challenges', '/education', 
-    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview', '/careers', '/messages'
+    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview', '/careers', '/messages', '/wealth-calculator'
   ];
   
   const recruiterRoutes = [
