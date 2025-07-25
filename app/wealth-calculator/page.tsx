@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Calculator, TrendingUp, DollarSign, Clock, Percent, Coffee, ShoppingBag, Utensils } from 'lucide-react';
+import { LineChart as RechartsLine, Line, XAxis, YAxis, CartesianGrid, Tooltip, Area, ComposedChart, ResponsiveContainer, ReferenceLine, ReferenceDot, LabelList } from 'recharts';
 
 interface InvestmentEncouragementProps {
   currentContribution: number;
@@ -17,221 +18,216 @@ interface LineChartProps {
     contributions: number;
     growth: number;
   }>;
-  maxValue: number;
+  currentAge: string;
+  years: number;
 }
 
-function LineChart({ chartData, maxValue }: LineChartProps) {
+// Define life milestones with fun Gen Z language
+const milestones = [
+  { age: 22, emoji: "🎓", title: "College Grad", description: "Finessing post-grad life", color: "hsl(25 95% 53%)" },
+  { age: 30, emoji: "🏠", title: "First Home", description: "House deposit secured", color: "hsl(217 91% 60%)" },
+  { age: 50, emoji: "👨‍👩‍👧‍👦", title: "Kids' College", description: "Paying it forward", color: "hsl(158 64% 52%)" },
+  { age: 65, emoji: "🏖️", title: "Retirement", description: "Living your best life", color: "hsl(25 95% 53%)" },
+  { age: 80, emoji: "💰", title: "Grandkids Fund", description: "Generational wealth unlocked", color: "hsl(280 100% 70%)" }
+];
+
+function LineChart({ chartData, currentAge, years }: LineChartProps) {
   const formatCurrency = (amount: number) => {
     if (amount >= 1000000) return `$${(amount / 1000000).toFixed(1)}M`;
     if (amount >= 1000) return `$${(amount / 1000).toFixed(0)}k`;
     return `$${amount.toFixed(0)}`;
   };
 
-  const startingAge = 15; // Assume user starts investing at 15
-  const currentYear = new Date().getFullYear();
-  
-  // Define life milestones with fun Gen Z language
-  const milestones = [
-    { age: 22, emoji: "🎓", title: "College Grad", description: "Finessing post-grad life", color: "#f59e0b" },
-    { age: 30, emoji: "🏠", title: "First Home", description: "House deposit secured", color: "#06b6d4" },
-    { age: 50, emoji: "👨‍👩‍👧‍👦", title: "Kids' College", description: "Paying it forward", color: "#10b981" },
-    { age: 65, emoji: "🏖️", title: "Retirement", description: "Living your best life", color: "#f97316" },
-    { age: 80, emoji: "💰", title: "Grandkids Fund", description: "Generational wealth unlocked", color: "#8b5cf6" }
-  ];
+  // Custom tooltip component
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      const currentYear = new Date().getFullYear();
+      const userCurrentAge = parseInt(currentAge) || 15;
+      const age = userCurrentAge + (data.year - currentYear);
+      return (
+        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-lg">
+          <p className="font-semibold text-gray-900">{`Year ${label} (Age ${age})`}</p>
+          <p className="text-sm text-blue-600">
+            Total Principal: ${data.contributions.toLocaleString()}
+          </p>
+          <p className="text-sm text-green-600">
+            Investment Returns: ${data.growth.toLocaleString()}
+          </p>
+          <p className="font-semibold text-gray-900">
+            Total Value: ${data.value.toLocaleString()}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
 
-  // Calculate milestone data points
-  const getMilestoneData = () => {
+  // Calculate milestone data points with chart positioning
+  const getMilestonePositions = () => {
+    const currentYear = new Date().getFullYear();
+    const userCurrentAge = parseInt(currentAge) || 15;
+    
     return milestones.map(milestone => {
-      const yearsFromStart = milestone.age - startingAge;
-      const dataPoint = chartData.find(d => d.year >= yearsFromStart);
-      if (dataPoint && yearsFromStart >= 0) {
+      const yearsUntilMilestone = milestone.age - userCurrentAge;
+      if (yearsUntilMilestone < 0 || yearsUntilMilestone > years) return null;
+      
+      const milestoneYear = currentYear + yearsUntilMilestone;
+      const dataPoint = chartData.find(d => d.year === milestoneYear);
+      if (dataPoint) {
         return {
           ...milestone,
-          year: yearsFromStart,
+          year: dataPoint.year,
           value: dataPoint.value,
-          x: 60 + ((yearsFromStart / Math.max(...chartData.map(d => d.year))) * 680),
-          y: 450 - 60 - ((dataPoint.value / maxValue) * 330)
+          dataPoint
         };
       }
       return null;
     }).filter((item): item is NonNullable<typeof item> => item !== null);
   };
 
-  const milestoneData = getMilestoneData();
-  
-  // Create points for the lines
-  const createPath = (data: number[], isArea = false) => {
-    const width = 800;
-    const height = 450;
-    const padding = 60;
+  const milestonePositions = getMilestonePositions();
+
+  // Custom dot component for milestones
+  const MilestoneDot = (props: any) => {
+    const { cx, cy, payload } = props;
+    const milestone = milestonePositions.find(m => m.year === payload.year);
     
-    const points = data.map((value, index) => {
-      const x = padding + (index / (data.length - 1)) * (width - 2 * padding);
-      const y = height - padding - ((value / maxValue) * (height - 2 * padding));
-      return `${x},${y}`;
-    });
-    
-    if (isArea) {
-      const areaPoints = [
-        `${padding},${height - padding}`,
-        ...points,
-        `${width - padding},${height - padding}`
-      ];
-      return `M ${areaPoints.join(' L ')} Z`;
+    if (!milestone) {
+      // Return transparent dot for non-milestone points
+      return <circle cx={cx} cy={cy} r="0" fill="transparent" />;
     }
     
-    return `M ${points.join(' L ')}`;
+    // Adjust callout position to avoid overlaps
+    const milestoneIndex = milestonePositions.findIndex(m => m.year === payload.year);
+    let calloutY = cy - 60;
+    let calloutX = cx;
+    
+    // Stagger heights to avoid overlaps
+    if (milestoneIndex % 2 === 0) calloutY -= 20;
+    if (milestoneIndex >= 2) calloutY -= 15;
+    
+    return (
+      <g>
+        {/* Milestone dot */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r="6"
+          fill={milestone.color}
+          stroke="white"
+          strokeWidth="3"
+        />
+        
+        {/* Connecting line to callout */}
+        <line
+          x1={cx}
+          y1={cy}
+          x2={calloutX}
+          y2={calloutY + 20}
+          stroke={milestone.color}
+          strokeWidth="2"
+          strokeDasharray="4,4"
+          opacity={0.8}
+        />
+        
+        {/* Callout bubble */}
+        <rect
+          x={calloutX - 75}
+          y={calloutY}
+          width="150"
+          height="40"
+          rx="20"
+          fill={milestone.color}
+          stroke="white"
+          strokeWidth="2"
+        />
+        
+        {/* Callout text */}
+        <text
+          x={calloutX}
+          y={calloutY + 15}
+          className="text-sm font-bold fill-white"
+          textAnchor="middle"
+        >
+          {milestone.emoji} {milestone.title}
+        </text>
+        <text
+          x={calloutX}
+          y={calloutY + 30}
+          className="text-sm fill-white font-semibold"
+          textAnchor="middle"
+        >
+          {formatCurrency(milestone.value)}
+        </text>
+      </g>
+    );
   };
 
-  const principalData = chartData.map(d => d.contributions);
-  const totalData = chartData.map(d => d.value);
-
   return (
-    <div className="w-full h-[32rem] relative">
-      <svg viewBox="0 0 800 500" className="w-full h-full">
-        {/* Gradient definitions */}
-        <defs>
-          <linearGradient id="principalGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="rgba(59, 130, 246, 0.4)" />
-            <stop offset="100%" stopColor="rgba(59, 130, 246, 0.1)" />
-          </linearGradient>
-          <linearGradient id="returnGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="rgba(34, 197, 94, 0.4)" />
-            <stop offset="100%" stopColor="rgba(34, 197, 94, 0.1)" />
-          </linearGradient>
-          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-            <feMerge> 
-              <feMergeNode in="coloredBlur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
-          </filter>
-        </defs>
-        
-        {/* Grid background */}
-        <rect width="800" height="500" fill="rgba(248, 250, 252, 0.5)" />
-        
-        {/* Y-axis labels */}
-        {[0, 0.25, 0.5, 0.75, 1].map((ratio, index) => {
-          const value = maxValue * ratio;
-          const y = 390 - (ratio * 330) + 60;
-          return (
-            <text
-              key={index}
-              x="45"
-              y={y + 5}
-              className="text-sm fill-gray-600 font-medium"
-              textAnchor="end"
-            >
-              {formatCurrency(value)}
-            </text>
-          );
-        })}
-        
-        {/* X-axis labels */}
-        <text x="60" y="470" className="text-sm fill-gray-600 font-medium" textAnchor="middle">
-          {currentYear} (Age {startingAge})
-        </text>
-        <text x="400" y="470" className="text-sm fill-gray-600 font-medium" textAnchor="middle">
-          {currentYear + Math.floor(chartData[chartData.length - 1].year / 2)}
-        </text>
-        <text x="740" y="470" className="text-sm fill-gray-600 font-medium" textAnchor="middle">
-          2090 (Age 80)
-        </text>
-        
-        {/* Investment return area */}
-        <path
-          d={createPath(totalData, true)}
-          fill="url(#returnGradient)"
-          stroke="none"
-        />
-        
-        {/* Principal area */}
-        <path
-          d={createPath(principalData, true)}
-          fill="url(#principalGradient)"
-          stroke="none"
-        />
-        
-        {/* Investment return line */}
-        <path
-          d={createPath(totalData)}
-          fill="none"
-          stroke="#22c55e"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          filter="url(#glow)"
-        />
-        
-        {/* Principal line */}
-        <path
-          d={createPath(principalData)}
-          fill="none"
-          stroke="#3b82f6"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          filter="url(#glow)"
-        />
+    <div className="h-[30rem] w-full relative">
+      <div className="h-[34rem] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={chartData} margin={{ top: 120, right: 30, left: 20, bottom: 60 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+            <XAxis 
+              dataKey="year" 
+              tick={{ fontSize: 12, fill: '#6b7280' }}
+              axisLine={{ stroke: '#374151', strokeWidth: 2 }}
+              tickLine={false}
+              interval="preserveStartEnd"
+              tickFormatter={(value, index) => {
+                // Show every 10 years: 2030, 2040, 2050, etc.
+                if (value % 10 === 0 && value >= 2030) {
+                  return value.toString();
+                }
+                return '';
+              }}
+            />
+            <YAxis 
+              tick={{ fontSize: 12, fill: '#6b7280' }}
+              tickFormatter={(value) => formatCurrency(value)}
+              axisLine={{ stroke: '#374151', strokeWidth: 2 }}
+              tickLine={{ stroke: '#6b7280' }}
+            />
+            <Tooltip content={<CustomTooltip />} />
+            
+            {/* Principal Area */}
+            <Area
+              type="monotone"
+              dataKey="contributions"
+              stackId="1"
+              stroke="#3b82f6"
+              fill="#3b82f6"
+              fillOpacity={0.4}
+            />
+            
+            {/* Investment Returns Area */}
+            <Area
+              type="monotone"
+              dataKey="growth"
+              stackId="1"
+              stroke="#22c55e"
+              fill="#22c55e"
+              fillOpacity={0.4}
+            />
+            
+            {/* Total Value Line */}
+            <Line
+              type="monotone"
+              dataKey="value"
+              stroke="#22c55e"
+              strokeWidth={4}
+              dot={<MilestoneDot />}
+              activeDot={{ r: 6, fill: '#22c55e', stroke: 'white', strokeWidth: 2 }}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
 
-        {/* Milestone markers */}
-        {milestoneData.map((milestone, index) => (
-          <g key={milestone.age}>
-            {/* Connecting line to popup */}
-            <line
-              x1={milestone.x}
-              y1={milestone.y - 8}
-              x2={milestone.x}
-              y2={milestone.y - 75}
-              stroke={milestone.color}
-              strokeWidth="3"
-              strokeDasharray="5,5"
-            />
-            
-            {/* Milestone dot */}
-            <circle
-              cx={milestone.x}
-              cy={milestone.y}
-              r="8"
-              fill={milestone.color}
-              stroke="#ffffff"
-              strokeWidth="3"
-            />
-            
-            {/* Permanent popup bubble */}
-            <rect
-              x={milestone.x - 85}
-              y={milestone.y - 125}
-              width="170"
-              height="50"
-              rx="15"
-              fill={milestone.color}
-              stroke="#ffffff"
-              strokeWidth="3"
-              className="drop-shadow-xl"
-            />
-            
-            {/* Popup text */}
-            <text
-              x={milestone.x}
-              y={milestone.y - 105}
-              className="text-sm font-bold fill-white"
-              textAnchor="middle"
-            >
-              {milestone.emoji} {milestone.title}
-            </text>
-            <text
-              x={milestone.x}
-              y={milestone.y - 85}
-              className="text-sm fill-white font-semibold"
-              textAnchor="middle"
-            >
-              {formatCurrency(milestone.value)}
-            </text>
-          </g>
-        ))}
-      </svg>
+
+
+
     </div>
   );
 }
@@ -396,36 +392,40 @@ function InvestmentEncouragement({ currentContribution, contributionFrequency, a
 }
 
 export default function WealthCalculatorPage() {
-  const [initialAmount, setInitialAmount] = useState<string>('10000');
+  const [initialAmount, setInitialAmount] = useState<string>('100');
   const [contributionAmount, setContributionAmount] = useState<string>('500');
-  const [contributionFrequency, setContributionFrequency] = useState<'monthly' | 'annual'>('monthly');
-  const [annualReturn, setAnnualReturn] = useState<string>('7');
-  const [years, setYears] = useState<string>('65');
+  const [annualReturn, setAnnualReturn] = useState<string>('9');
+  const [currentAge, setCurrentAge] = useState<string>('15');
   const [finalValue, setFinalValue] = useState<number>(0);
   const [totalContributions, setTotalContributions] = useState<number>(0);
   const [totalGrowth, setTotalGrowth] = useState<number>(0);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [collegeJobAge, setCollegeJobAge] = useState<number | null>(null);
+  const [collegeJobAmount, setCollegeJobAmount] = useState<number>(0);
+
+  const years = 65; // Fixed at 65 years
+  const contributionFrequency = 'annual'; // Always annual
 
   useEffect(() => {
     setIsLoaded(true);
     calculateWealth();
-  }, [initialAmount, contributionAmount, contributionFrequency, annualReturn, years]);
+  }, [initialAmount, contributionAmount, annualReturn, currentAge, collegeJobAge, collegeJobAmount]);
 
   const calculateWealth = () => {
     const initial = parseFloat(initialAmount) || 0;
     const contribution = parseFloat(contributionAmount) || 0;
     const rate = (parseFloat(annualReturn) || 0) / 100;
-    const timeYears = parseFloat(years) || 0;
+    const timeYears = years;
 
-    if (timeYears === 0 || rate < 0) {
+    if (rate < 0) {
       setFinalValue(initial);
       setTotalContributions(initial);
       setTotalGrowth(0);
       return;
     }
 
-    // Calculate compound interest with regular contributions
-    const periodsPerYear = contributionFrequency === 'monthly' ? 12 : 1;
+    // Calculate compound interest with annual contributions
+    const periodsPerYear = 1; // Always annual
     const totalPeriods = timeYears * periodsPerYear;
     const periodRate = rate / periodsPerYear;
     
@@ -458,9 +458,11 @@ export default function WealthCalculatorPage() {
     const initial = parseFloat(initialAmount) || 0;
     const contribution = parseFloat(contributionAmount) || 0;
     const rate = (parseFloat(annualReturn) || 0) / 100;
-    const timeYears = parseFloat(years) || 0;
-    const periodsPerYear = contributionFrequency === 'monthly' ? 12 : 1;
+    const timeYears = years;
+    const periodsPerYear = 1; // Always annual
     const periodRate = rate / periodsPerYear;
+    const currentYear = new Date().getFullYear();
+    const userCurrentAge = parseInt(currentAge) || 15;
 
     const data = [];
     let currentValue = initial;
@@ -469,22 +471,31 @@ export default function WealthCalculatorPage() {
     for (let year = 0; year <= timeYears; year++) {
       if (year === 0) {
         data.push({
-          year,
-          value: currentValue,
-          contributions: totalContributed,
+          year: currentYear,
+          value: initial,
+          contributions: initial,
           growth: 0
         });
         continue;
       }
 
-      // Add contributions for the year and compound
-      for (let period = 0; period < periodsPerYear; period++) {
-        currentValue = (currentValue + contribution) * (1 + periodRate);
-        totalContributed += contribution;
+      // Determine contribution amount for this year
+      let yearlyContribution = contribution;
+      
+      // If college job scenario is active and user has reached that age
+      if (collegeJobAge && collegeJobAmount > 0) {
+        const ageThisYear = userCurrentAge + year;
+        if (ageThisYear >= collegeJobAge) {
+          yearlyContribution = collegeJobAmount;
+        }
       }
 
+      // Add contributions for the year and compound
+      currentValue = (currentValue + yearlyContribution) * (1 + periodRate);
+      totalContributed += yearlyContribution;
+
       data.push({
-        year,
+        year: currentYear + year,
         value: currentValue,
         contributions: totalContributed,
         growth: currentValue - totalContributed
@@ -495,178 +506,158 @@ export default function WealthCalculatorPage() {
   };
 
   const chartData = generateChartData();
-  const maxValue = Math.max(...chartData.map(d => d.value));
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <div className={`bg-gradient-to-r from-[#6C5CE7] via-[#8B75F2] to-[#A855F7] text-white py-16 px-4 sm:px-6 lg:px-8 transition-all duration-1000 transform relative overflow-hidden ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
-        {/* Floating sparkle effects */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-20 left-20 text-2xl animate-bounce">💎</div>
-          <div className="absolute top-32 right-32 text-xl animate-pulse">⭐</div>
-          <div className="absolute bottom-20 left-32 text-lg animate-bounce" style={{ animationDelay: '0.5s' }}>💸</div>
-          <div className="absolute bottom-32 right-20 text-xl animate-pulse" style={{ animationDelay: '1s' }}>🚀</div>
-        </div>
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <Calculator className="h-12 w-12" />
-            <h1 className="text-4xl font-bold">Wealth Builder 💸</h1>
-          </div>
-          <p className="text-xl opacity-90">
-            Watch your money grow and hit life milestones 🚀 ✨
-          </p>
-          
-          {/* Quick Stats */}
-          <div className="grid grid-cols-3 gap-4 mt-8 max-w-2xl mx-auto">
-            <div className="bg-white/10 rounded-xl p-4">
-              <div className="text-2xl font-bold">{formatCurrency(finalValue)}</div>
-              <div className="text-sm opacity-75">Final Value</div>
-            </div>
-            <div className="bg-white/10 rounded-xl p-4">
-              <div className="text-2xl font-bold">{formatCurrency(totalContributions)}</div>
-              <div className="text-sm opacity-75">Total Invested</div>
-            </div>
-            <div className="bg-white/10 rounded-xl p-4">
-              <div className="text-2xl font-bold">{formatCurrency(totalGrowth)}</div>
-              <div className="text-sm opacity-75">Growth</div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Calculator Input Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Main Content Section */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className={`transition-all duration-1000 delay-300 transform ${isLoaded ? 'translate-y-0 opacity-100' : '-translate-y-20 opacity-0'}`}>
-          <div className="bg-gray-50 rounded-2xl p-8 shadow-sm border border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900 mb-6 text-center">Investment details</h2>
+          
+          {/* Investment Details and Chart Side by Side */}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            
+            {/* Investment Details - Left Side */}
+            <div className="lg:col-span-1">
+              <div className="bg-gray-50 rounded-2xl p-6 shadow-sm border border-gray-200">
+                <h2 className="text-xl font-semibold text-gray-900 mb-4 text-center">Investment details</h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6">
-              {/* Initial Investment */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Initial investment
-                </label>
-                <input
-                  type="text"
-                  value={`$${initialAmount}`}
-                  onChange={(e) => setInitialAmount(e.target.value.replace('$', '').replace(',', ''))}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-                  placeholder="$10,000"
-                />
-              </div>
+                <div className="space-y-4">
+                  {/* Initial Investment */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Initial investment
+                    </label>
+                    <input
+                      type="text"
+                      value={`$${initialAmount}`}
+                      onChange={(e) => setInitialAmount(e.target.value.replace('$', '').replace(',', ''))}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                      placeholder="$0"
+                    />
+                  </div>
 
-              {/* Years */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Years of growth
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    value={years}
-                    onChange={(e) => setYears(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-                    placeholder="65"
-                    max="65"
-                  />
-                  <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">Years</span>
+                  {/* Current Age */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Current age
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        value={currentAge}
+                        onChange={(e) => setCurrentAge(e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        placeholder="15"
+                        min="1"
+                        max="100"
+                      />
+                      <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">Years</span>
+                    </div>
+                  </div>
+
+                  {/* Rate of Return */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Annual return
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={`${annualReturn}%`}
+                        onChange={(e) => setAnnualReturn(e.target.value.replace('%', ''))}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        placeholder="7%"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Annual Contribution */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Annual contribution
+                    </label>
+                    <input
+                      type="text"
+                      value={`$${contributionAmount}`}
+                      onChange={(e) => setContributionAmount(e.target.value.replace('$', '').replace(',', ''))}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                      placeholder="$500"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {/* Rate of Return */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Annual return
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={`${annualReturn}%`}
-                    onChange={(e) => setAnnualReturn(e.target.value.replace('%', ''))}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-                    placeholder="7%"
-                  />
-                </div>
-              </div>
-
-              {/* Compound Frequency */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Compound frequency
-                </label>
-                <select 
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white appearance-none"
-                  defaultValue="annually"
-                >
-                  <option value="annually">Annually</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                </select>
-              </div>
-
-              {/* Recurring Investment Amount */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Monthly contribution
-                </label>
-                <input
-                  type="text"
-                  value={`$${contributionAmount}`}
-                  onChange={(e) => setContributionAmount(e.target.value.replace('$', '').replace(',', ''))}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-                  placeholder="$500"
-                />
-              </div>
-
-              {/* Recurring Investment Frequency */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Frequency
-                </label>
-                <div className="flex gap-1">
-                  <button
-                    onClick={() => setContributionFrequency('monthly')}
-                    className={`flex-1 py-3 px-2 rounded-lg font-medium transition-colors border text-sm ${
-                      contributionFrequency === 'monthly'
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                    }`}
-                  >
-                    Monthly
-                  </button>
-                  <button
-                    onClick={() => setContributionFrequency('annual')}
-                    className={`flex-1 py-3 px-2 rounded-lg font-medium transition-colors border text-sm ${
-                      contributionFrequency === 'annual'
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                    }`}
-                  >
-                    Annual
-                  </button>
+                {/* Scenario Buttons */}
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4 text-center">💰 Fun Scenarios</h3>
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => setAnnualReturn('12')}
+                      className="w-full p-4 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg font-medium hover:from-purple-600 hover:to-purple-700 transition-all transform hover:scale-105"
+                    >
+                      🚀 Top 10% Investor
+                    </button>
+                    
+                    <button
+                      onClick={() => setContributionAmount('2000')}
+                      className="w-full p-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all transform hover:scale-105"
+                    >
+                      ☀️ Summer Job Secured
+                    </button>
+                    
+                    <button
+                      onClick={() => {
+                        setCollegeJobAge(22);
+                        setCollegeJobAmount(5000);
+                      }}
+                      className="w-full p-4 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg font-medium hover:from-green-600 hover:to-green-700 transition-all transform hover:scale-105"
+                    >
+                      🎓 Great Job After College
+                    </button>
+                    
+                    <button
+                      onClick={() => setContributionAmount('1100')}
+                      className="w-full p-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg font-medium hover:from-orange-600 hover:to-orange-700 transition-all transform hover:scale-105"
+                    >
+                      📈 Invest $50 More/Month
+                    </button>
+                  </div>
+                  
+                  <div className="text-center mt-4">
+                    <button
+                      onClick={() => {
+                        setInitialAmount('100');
+                        setContributionAmount('500');
+                        setAnnualReturn('9');
+                        setCollegeJobAge(null);
+                        setCollegeJobAmount(0);
+                      }}
+                      className="px-6 py-3 bg-gray-500 text-white rounded-lg font-medium hover:bg-gray-600 transition-colors"
+                    >
+                      🔄 Reset to Defaults
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Results and Chart Section */}
-        <div className={`mt-8 transition-all duration-1000 delay-500 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
+            {/* Chart Section - Right Side */}
+            <div className="lg:col-span-3">
+              <div className={`transition-all duration-1000 delay-500 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
           <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-200">
             {/* Total Balance */}
-            <div className="text-center mb-8">
-              <h3 className="text-lg font-medium text-gray-900 mb-2">Total Balance by 2090</h3>
+            <div className="text-center mb-2">
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Total Balance by {new Date().getFullYear() + years}</h3>
               <div className="text-4xl font-bold text-green-600">{formatCurrency(finalValue)}</div>
             </div>
 
             {/* Chart */}
             <div className="relative">
-              <LineChart chartData={chartData} maxValue={maxValue} />
+              <LineChart chartData={chartData} currentAge={currentAge} years={years} />
             </div>
 
             {/* Legend */}
-            <div className="flex justify-center items-center gap-6 mt-6 text-sm">
+            <div className="flex justify-center items-center gap-6 mt-2 text-sm">
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 bg-blue-500 rounded"></div>
                 <span className="text-gray-600">Total principal</span>
@@ -676,6 +667,8 @@ export default function WealthCalculatorPage() {
                 <span className="text-gray-600">Investment return</span>
               </div>
             </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -683,9 +676,9 @@ export default function WealthCalculatorPage() {
         <div className={`mt-8 transition-all duration-1000 delay-600 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
           <InvestmentEncouragement 
             currentContribution={parseFloat(contributionAmount) || 0}
-            contributionFrequency={contributionFrequency}
-            annualReturn={parseFloat(annualReturn) || 7}
-            years={parseFloat(years) || 65}
+            contributionFrequency="annual"
+            annualReturn={parseFloat(annualReturn) || 9}
+            years={years}
           />
         </div>
 
@@ -722,6 +715,7 @@ export default function WealthCalculatorPage() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 } 

@@ -21,6 +21,7 @@ import {
   Search,
   Calendar,
   Calculator,
+  CreditCard,
 } from 'lucide-react';
 import MessageCountBadge from './MessageCountBadge';
 
@@ -34,6 +35,7 @@ const studentNavLinks = [
   { name: 'Challenges', href: '/challenges', icon: Target },
   { name: 'Invest', href: '/invest', icon: TrendingUp },
   { name: 'Wealth Calculator', href: '/wealth-calculator', icon: Calculator },
+  { name: 'Credit Builder', href: '/credit-card', icon: CreditCard },
   { name: 'Explore', href: '/explore', icon: Search },
   { name: 'Compete', href: '/compete', icon: Trophy },
   { name: 'Events', href: '/events', icon: Calendar },
@@ -50,6 +52,7 @@ const recruiterNavLinks = [
   { name: 'Events', href: '/events', icon: Calendar },
   { name: 'Company Profile', href: '/company-about-us', icon: Building2 },
   { name: 'User Valuations', href: '/explore', icon: TrendingUp },
+  { name: 'Credit Builder', href: '/credit-card', icon: CreditCard },
   { name: 'Competitions', href: '/compete', icon: Trophy },
 
 
