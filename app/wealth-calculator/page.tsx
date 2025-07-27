@@ -98,14 +98,24 @@ function LineChart({ chartData, currentAge, years }: LineChartProps) {
       return <circle cx={cx} cy={cy} r="0" fill="transparent" />;
     }
     
-    // Adjust callout position to avoid overlaps
+    // Adjust callout position to avoid overlaps and chart boundaries
     const milestoneIndex = milestonePositions.findIndex(m => m.year === payload.year);
     let calloutY = cy - 60;
     let calloutX = cx;
     
-    // Stagger heights to avoid overlaps
-    if (milestoneIndex % 2 === 0) calloutY -= 20;
-    if (milestoneIndex >= 2) calloutY -= 15;
+    // Check if this is the Grandkids Fund milestone (age 80)
+    const isGrandkidsFund = milestone.title === "Grandkids Fund";
+    
+    if (isGrandkidsFund) {
+      // Position Grandkids Fund bubble to the left of the dot
+      calloutX = cx - 120;
+      calloutY = cy - 20; // Align more horizontally with the dot
+    } else {
+      // Normal positioning above the dot for all other milestones
+      // Stagger heights to avoid overlaps
+      if (milestoneIndex % 2 === 0) calloutY -= 20;
+      if (milestoneIndex >= 2) calloutY -= 15;
+    }
     
     return (
       <g>
@@ -123,8 +133,8 @@ function LineChart({ chartData, currentAge, years }: LineChartProps) {
         <line
           x1={cx}
           y1={cy}
-          x2={calloutX}
-          y2={calloutY + 20}
+          x2={isGrandkidsFund ? calloutX + 75 : calloutX}
+          y2={isGrandkidsFund ? calloutY + 20 : calloutY + 20}
           stroke={milestone.color}
           strokeWidth="2"
           strokeDasharray="4,4"
@@ -165,10 +175,10 @@ function LineChart({ chartData, currentAge, years }: LineChartProps) {
   };
 
   return (
-    <div className="h-[30rem] w-full relative">
-      <div className="h-[34rem] w-full">
+    <div className="h-[28rem] w-full relative">
+      <div className="h-[32rem] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={chartData} margin={{ top: 120, right: 30, left: 20, bottom: 60 }}>
+          <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
             <XAxis 
               dataKey="year" 
