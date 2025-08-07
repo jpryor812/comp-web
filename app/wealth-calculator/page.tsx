@@ -44,7 +44,15 @@ function LineChart({ chartData, currentAge, years }: LineChartProps) {
       const data = payload[0].payload;
       const currentYear = new Date().getFullYear();
       const userCurrentAge = parseInt(currentAge) || 15;
-      const age = userCurrentAge + (data.year - currentYear);
+      
+      // For "Start Too Late" scenario, calculate age from 2035 (age 25)
+      let age;
+      if (userCurrentAge === 25) {
+        age = 25 + (data.year - 2035);
+      } else {
+        age = userCurrentAge + (data.year - currentYear);
+      }
+      
       return (
         <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-lg">
           <p className="font-semibold text-gray-900">{`Year ${label} (Age ${age})`}</p>
@@ -69,10 +77,20 @@ function LineChart({ chartData, currentAge, years }: LineChartProps) {
     const userCurrentAge = parseInt(currentAge) || 15;
     
     return milestones.map(milestone => {
-      const yearsUntilMilestone = milestone.age - userCurrentAge;
+      let yearsUntilMilestone;
+      let milestoneYear;
+      
+      // For "Start Too Late" scenario, calculate from 2035 (age 25)
+      if (userCurrentAge === 25) {
+        yearsUntilMilestone = milestone.age - 25;
+        milestoneYear = 2035 + yearsUntilMilestone;
+      } else {
+        yearsUntilMilestone = milestone.age - userCurrentAge;
+        milestoneYear = currentYear + yearsUntilMilestone;
+      }
+      
       if (yearsUntilMilestone < 0 || yearsUntilMilestone > years) return null;
       
-      const milestoneYear = currentYear + yearsUntilMilestone;
       const dataPoint = chartData.find(d => d.year === milestoneYear);
       if (dataPoint) {
         return {
@@ -412,47 +430,114 @@ export default function WealthCalculatorPage() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [collegeJobAge, setCollegeJobAge] = useState<number | null>(null);
   const [collegeJobAmount, setCollegeJobAmount] = useState<number>(0);
+  const [activeScenario, setActiveScenario] = useState<string | null>(null);
 
-  const years = 65; // Fixed at 65 years
+  // Calculate years based on current age (target retirement at 80)
+  // For "Start Too Late" scenario, we want age 25 to 80 (55 years)
+  const years = activeScenario === 'start-too-late' ? 55 : 80 - (parseInt(currentAge) || 15);
   const contributionFrequency = 'annual'; // Always annual
+
+  // Scenario functions that reset all values
+  const setScenario = (scenario: string) => {
+    console.log('Setting scenario:', scenario);
+    setActiveScenario(scenario);
+    
+    switch (scenario) {
+      case 'summer-job':
+        console.log('Setting summer job scenario');
+        setInitialAmount('100');
+        setContributionAmount('2000');
+        setAnnualReturn('9');
+        setCurrentAge('15');
+        setCollegeJobAge(18);
+        setCollegeJobAmount(2000);
+        break;
+      case 'top-10-percent':
+        console.log('Setting top 10% scenario');
+        setInitialAmount('100');
+        setContributionAmount('500');
+        setAnnualReturn('12');
+        setCurrentAge('15');
+        setCollegeJobAge(null);
+        setCollegeJobAmount(0);
+        break;
+      case 'college-job':
+        console.log('Setting college job scenario');
+        setInitialAmount('100');
+        setContributionAmount('3000');
+        setAnnualReturn('9');
+        setCurrentAge('15');
+        setCollegeJobAge(22);
+        setCollegeJobAmount(3000);
+        break;
+      case 'part-time':
+        console.log('Setting part-time scenario');
+        setInitialAmount('100');
+        setContributionAmount('1100');
+        setAnnualReturn('9');
+        setCurrentAge('15');
+        setCollegeJobAge(16);
+        setCollegeJobAmount(1000);
+        break;
+      case 'scholarship':
+        console.log('Setting scholarship scenario');
+        setInitialAmount('100');
+        setContributionAmount('800');
+        setAnnualReturn('9');
+        setCurrentAge('15');
+        setCollegeJobAge(null);
+        setCollegeJobAmount(0);
+        break;
+      case 'start-too-late':
+        console.log('Setting start too late scenario');
+        setInitialAmount('100');
+        setContributionAmount('500');
+        setAnnualReturn('9');
+        setCurrentAge('25');
+        setCollegeJobAge(null);
+        setCollegeJobAmount(0);
+        break;
+      default:
+        console.log('Setting default scenario');
+        // Reset to defaults
+        setInitialAmount('100');
+        setContributionAmount('500');
+        setAnnualReturn('9');
+        setCurrentAge('15');
+        setCollegeJobAge(null);
+        setCollegeJobAmount(0);
+        setActiveScenario(null);
+    }
+  };
 
   useEffect(() => {
     setIsLoaded(true);
+    console.log('useEffect triggered with values:', {
+      initialAmount,
+      contributionAmount,
+      annualReturn,
+      currentAge,
+      collegeJobAge,
+      collegeJobAmount,
+      activeScenario
+    });
     calculateWealth();
-  }, [initialAmount, contributionAmount, annualReturn, currentAge, collegeJobAge, collegeJobAmount]);
+  }, [initialAmount, contributionAmount, annualReturn, currentAge, collegeJobAge, collegeJobAmount, activeScenario]);
 
   const calculateWealth = () => {
-    const initial = parseFloat(initialAmount) || 0;
-    const contribution = parseFloat(contributionAmount) || 0;
-    const rate = (parseFloat(annualReturn) || 0) / 100;
-    const timeYears = years;
-
-    if (rate < 0) {
-      setFinalValue(initial);
-      setTotalContributions(initial);
+    // Use the same calculation method as generateChartData for consistency
+    const chartData = generateChartData();
+    const finalDataPoint = chartData[chartData.length - 1];
+    
+    if (finalDataPoint) {
+      setFinalValue(finalDataPoint.value);
+      setTotalContributions(finalDataPoint.contributions);
+      setTotalGrowth(finalDataPoint.value - finalDataPoint.contributions);
+    } else {
+      setFinalValue(0);
+      setTotalContributions(0);
       setTotalGrowth(0);
-      return;
     }
-
-    // Calculate compound interest with annual contributions
-    const periodsPerYear = 1; // Always annual
-    const totalPeriods = timeYears * periodsPerYear;
-    const periodRate = rate / periodsPerYear;
-    
-    // Future value of initial amount
-    const futureValueInitial = initial * Math.pow(1 + periodRate, totalPeriods);
-    
-    // Future value of regular contributions (annuity)
-    const futureValueContributions = contribution * 
-      ((Math.pow(1 + periodRate, totalPeriods) - 1) / periodRate);
-    
-    const finalAmount = futureValueInitial + futureValueContributions;
-    const totalContributionsAmount = initial + (contribution * totalPeriods);
-    const totalGrowthAmount = finalAmount - totalContributionsAmount;
-
-    setFinalValue(finalAmount);
-    setTotalContributions(totalContributionsAmount);
-    setTotalGrowth(totalGrowthAmount);
   };
 
   const formatCurrency = (amount: number) => {
@@ -474,6 +559,10 @@ export default function WealthCalculatorPage() {
     const currentYear = new Date().getFullYear();
     const userCurrentAge = parseInt(currentAge) || 15;
 
+    // Special handling for "Start Too Late" scenario (age 25)
+    // Start timeline in 2035 instead of 2025 to simulate waiting 10 years
+    const startYear = userCurrentAge === 25 ? 2035 : currentYear;
+
     const data = [];
     let currentValue = initial;
     let totalContributed = initial;
@@ -481,7 +570,7 @@ export default function WealthCalculatorPage() {
     for (let year = 0; year <= timeYears; year++) {
       if (year === 0) {
         data.push({
-          year: currentYear,
+          year: startYear,
           value: initial,
           contributions: initial,
           growth: 0
@@ -505,7 +594,7 @@ export default function WealthCalculatorPage() {
       totalContributed += yearlyContribution;
 
       data.push({
-        year: currentYear + year,
+        year: startYear + year,
         value: currentValue,
         contributions: totalContributed,
         growth: currentValue - totalContributed
@@ -530,7 +619,7 @@ export default function WealthCalculatorPage() {
             {/* Investment Details - Left Side */}
             <div className="lg:col-span-1">
               <div className="bg-gray-50 rounded-2xl p-6 shadow-sm border border-gray-200">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4 text-center">Investment details</h2>
+                <h2 className="text-xl font-semibold text-gray-900 mb-3 text-center">Investment details</h2>
 
                 <div className="space-y-4">
                   {/* Initial Investment */}
@@ -542,7 +631,7 @@ export default function WealthCalculatorPage() {
                       type="text"
                       value={`$${initialAmount}`}
                       onChange={(e) => setInitialAmount(e.target.value.replace('$', '').replace(',', ''))}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                       placeholder="$0"
                     />
                   </div>
@@ -557,7 +646,7 @@ export default function WealthCalculatorPage() {
                         type="number"
                         value={currentAge}
                         onChange={(e) => setCurrentAge(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                         placeholder="15"
                         min="1"
                         max="100"
@@ -576,7 +665,7 @@ export default function WealthCalculatorPage() {
                         type="text"
                         value={`${annualReturn}%`}
                         onChange={(e) => setAnnualReturn(e.target.value.replace('%', ''))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                         placeholder="7%"
                       />
                     </div>
@@ -591,7 +680,7 @@ export default function WealthCalculatorPage() {
                       type="text"
                       value={`$${contributionAmount}`}
                       onChange={(e) => setContributionAmount(e.target.value.replace('$', '').replace(',', ''))}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                       placeholder="$500"
                     />
                   </div>
@@ -602,46 +691,64 @@ export default function WealthCalculatorPage() {
                   <h3 className="text-lg font-semibold text-gray-900 mb-4 text-center">💰 Fun Scenarios</h3>
                   <div className="space-y-3">
                     <button
-                      onClick={() => setAnnualReturn('12')}
-                      className="w-full p-4 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg font-medium hover:from-purple-600 hover:to-purple-700 transition-all transform hover:scale-105"
+                      onClick={() => setScenario('top-10-percent')}
+                      className={`w-full p-4 rounded-lg font-medium transition-all transform hover:scale-105 ${
+                        activeScenario === 'top-10-percent'
+                          ? 'bg-gradient-to-r from-purple-600 to-purple-700 text-white shadow-lg'
+                          : 'bg-gradient-to-r from-purple-500 to-purple-600 text-white hover:from-purple-600 hover:to-purple-700'
+                      }`}
                     >
                       🚀 Top 10% Investor
                     </button>
                     
                     <button
-                      onClick={() => setContributionAmount('2000')}
-                      className="w-full p-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all transform hover:scale-105"
+                      onClick={() => setScenario('summer-job')}
+                      className={`w-full p-4 rounded-lg font-medium transition-all transform hover:scale-105 ${
+                        activeScenario === 'summer-job'
+                          ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg'
+                          : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700'
+                      }`}
                     >
                       ☀️ Summer Job Secured
                     </button>
                     
                     <button
-                      onClick={() => {
-                        setCollegeJobAge(22);
-                        setCollegeJobAmount(5000);
-                      }}
-                      className="w-full p-4 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg font-medium hover:from-green-600 hover:to-green-700 transition-all transform hover:scale-105"
+                      onClick={() => setScenario('college-job')}
+                      className={`w-full p-4 rounded-lg font-medium transition-all transform hover:scale-105 ${
+                        activeScenario === 'college-job'
+                          ? 'bg-gradient-to-r from-green-600 to-green-700 text-white shadow-lg'
+                          : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700'
+                      }`}
                     >
                       🎓 Great Job After College
                     </button>
                     
                     <button
-                      onClick={() => setContributionAmount('1100')}
-                      className="w-full p-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg font-medium hover:from-orange-600 hover:to-orange-700 transition-all transform hover:scale-105"
+                      onClick={() => setScenario('part-time')}
+                      className={`w-full p-4 rounded-lg font-medium transition-all transform hover:scale-105 ${
+                        activeScenario === 'part-time'
+                          ? 'bg-gradient-to-r from-orange-600 to-orange-700 text-white shadow-lg'
+                          : 'bg-gradient-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700'
+                      }`}
                     >
                       📈 Invest $50 More/Month
+                    </button>
+                    
+                    <button
+                      onClick={() => setScenario('start-too-late')}
+                      className={`w-full p-4 rounded-lg font-medium transition-all transform hover:scale-105 ${
+                        activeScenario === 'start-too-late'
+                          ? 'bg-gradient-to-r from-red-600 to-red-700 text-white shadow-lg'
+                          : 'bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700'
+                      }`}
+                    >
+                      ⏰ Start Too Late (Age 25)
                     </button>
                   </div>
                   
                   <div className="text-center mt-4">
                     <button
-                      onClick={() => {
-                        setInitialAmount('100');
-                        setContributionAmount('500');
-                        setAnnualReturn('9');
-                        setCollegeJobAge(null);
-                        setCollegeJobAmount(0);
-                      }}
+                      onClick={() => setScenario('default')}
                       className="px-6 py-3 bg-gray-500 text-white rounded-lg font-medium hover:bg-gray-600 transition-colors"
                     >
                       🔄 Reset to Defaults
