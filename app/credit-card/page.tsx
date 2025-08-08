@@ -516,35 +516,189 @@ export default function CreditCardPage() {
   const targetScoreNum = parseInt(targetScore) || 750;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen ">
       {/* Hero Section */}
-      <div className={`bg-gradient-to-r from-[#667eea] via-[#764ba2] to-[#f093fb] text-white py-16 px-4 sm:px-6 lg:px-8 transition-all duration-1000 transform relative overflow-hidden ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-20 left-20 text-2xl animate-bounce">💳</div>
-          <div className="absolute top-32 right-32 text-xl animate-pulse">⭐</div>
-          <div className="absolute bottom-20 left-32 text-lg animate-bounce" style={{ animationDelay: '0.5s' }}>📈</div>
-          <div className="absolute bottom-32 right-20 text-xl animate-pulse" style={{ animationDelay: '1s' }}>💰</div>
-        </div>
         
         <div className="max-w-7xl mx-auto text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <CreditCard className="h-12 w-12" />
-            <h1 className="text-4xl font-bold">Credit Score Builder 📊</h1>
+          <div className="flex items-center justify-center mt-4 gap-3 mb-4">
+            <CreditCard className="h-12 w-12 text-purple-600 " />
+            <h1 className="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-blue-500 to-purple-600">
+              Credit Score Builder 
+            </h1>
           </div>
           <p className="text-xl opacity-90 mb-8">
             Build your credit score and unlock better financial opportunities 🚀
           </p>
-          
-          <div className="max-w-2xl mx-auto">
-            <CreditScoreGauge score={scoreToDisplay} />
+        </div>
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+          {/* What is a Credit Score and Why Should You Care? */}
+          <div className={`transition-all duration-1000 delay-300 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
+            <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-200">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="bg-blue-100 p-3 rounded-lg">
+                  <CreditCard className="h-8 w-8 text-blue-600" />
+                </div>
+                <h2 className="text-3xl font-bold text-gray-900">What is a Credit Score and Why Should You Care?</h2>
+              </div>
+              
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-4">📊 What is a Credit Score?</h3>
+                  <p className="text-gray-700 mb-4">
+                    A credit score is a three-digit number (typically 300-850) that represents your creditworthiness - essentially, 
+                    how likely you are to pay back borrowed money. Think of it as your financial report card that lenders use to 
+                    decide whether to approve you for loans, credit cards, and other financial products.
+                  </p>
+                  <p className="text-gray-700 mb-4">
+                    Your credit score is calculated based on five main factors: payment history (35%), credit utilization (30%), 
+                    length of credit history (15%), credit mix (10%), and new credit inquiries (10%). The higher your score, 
+                    the better financial opportunities you'll have access to.
+                  </p>
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Info className="h-5 w-5 text-blue-600" />
+                      <span className="font-semibold text-blue-900">Quick Fact</span>
+                    </div>
+                    <p className="text-sm text-blue-800">
+                      Most people start with no credit score at all. Building credit from scratch takes time and consistent good habits.
+                    </p>
+                  </div>
+                </div>
+                
+                <div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-4">💡 Why Should You Care?</h3>
+                  <p className="text-gray-700 mb-4">
+                    Your credit score affects almost every major financial decision in your life. A good credit score (670+) can save you 
+                    tens of thousands of dollars over your lifetime through lower interest rates on loans, better insurance premiums, 
+                    and access to premium financial products.
+                  </p>
+                  <p className="text-gray-700 mb-4">
+                    Beyond just money, your credit score can impact where you can live (apartment approvals), what you can drive 
+                    (car loan rates), and even your job prospects (many employers check credit for finance-related positions). 
+                    Building good credit early gives you a significant advantage in life.
+                  </p>
+                  <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CheckCircle className="h-5 w-5 text-green-600" />
+                      <span className="font-semibold text-green-900">The Bottom Line</span>
+                    </div>
+                    <p className="text-sm text-green-800">
+                      Starting to build credit at age 15-16 gives you a 6-7 year head start over your peers. 
+                      By the time you graduate college, you'll have established credit history and access to the best rates.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Why Build Your Credit Score Early */}
+        <div className={`transition-all duration-1000 delay-1100 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse border border-gray-200 rounded-lg overflow-hidden">
+                <thead>
+                  <tr className="bg-gray-50">
+                    <th className="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-900">Category</th>
+                    <th className="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-900">550 Credit Score</th>
+                    <th className="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-900">750 Credit Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="hover:bg-gray-50">
+                    <td className="border border-gray-200 px-4 py-3 font-medium text-gray-900">Auto Loan (5-year loan)</td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      ~15% interest → $23,800 total cost on a $17,000 used car
+                    </td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      ~4% interest → $18,750 total cost on the same $17,000 car
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="border border-gray-200 px-4 py-3 font-medium text-gray-900">Mortgage (30-year, $300K loan)</td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      ~8% interest → ~$660,000 total paid
+                    </td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      ~6.5% interest → ~$550,000 total paid
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="border border-gray-200 px-4 py-3 font-medium text-gray-900">Credit Card APR</td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      ~28% APR on average
+                    </td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      ~14–20% APR (many 0% offers)
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="border border-gray-200 px-4 py-3 font-medium text-gray-900">Credit Card Rewards</td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      Likely none (or annual fees + no rewards)
+                    </td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      Up to 2–5% cashback, sign-up bonuses, points/miles
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="border border-gray-200 px-4 py-3 font-medium text-gray-900">Car Insurance (monthly)</td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      $180–$220/month (high-risk profile)
+                    </td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      $100–$130/month (low-risk profile)
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="border border-gray-200 px-4 py-3 font-medium text-gray-900">Apartment Rental</td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      May require co-signer or 1–2 months' rent as deposit
+                    </td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      Easily approved with minimal deposit
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="border border-gray-200 px-4 py-3 font-medium text-gray-900">Phone Financing</td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      May require $200–$400 upfront + high interest
+                    </td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      Often $0 down and 0% interest over time
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="border border-gray-200 px-4 py-3 font-medium text-gray-900">Job Screening</td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      Red flag in finance-related roles
+                    </td>
+                    <td className="border border-gray-200 px-4 py-3 text-gray-700">
+                      Viewed as responsible & trustworthy
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg border border-purple-200">
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-5 w-5 text-purple-600" />
+                <span className="font-semibold text-purple-900">The Bottom Line</span>
+              </div>
+              <p className="text-sm text-purple-800">
+                A good credit score can save you <span className="font-bold">$100,000+</span> over your lifetime through lower interest rates, 
+                better insurance rates, and access to premium financial products. Start building credit early to maximize these savings!
+              </p>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         {/* Credit Score Factors Weighted Display */}
-        <div className={`transition-all duration-1000 delay-1100 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
+        <div className={`transition-all duration-1000 delay-1200 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
             <div className="flex items-center gap-3 mb-6">
               <div className="bg-blue-100 p-2 rounded-lg">
@@ -557,7 +711,7 @@ export default function CreditCardPage() {
               {/* Payment History - 35% */}
               <div className="relative">
                 <div 
-                  className="bg-gradient-to-r from-green-400 to-emerald-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  className="bg-gradient-to-r from-green-300 to-emerald-300 h-20 rounded-lg p-4 text-white flex items-center justify-between"
                   style={{ width: '87.5%' }}
                 >
                   <div className="flex items-center gap-3">
@@ -577,7 +731,7 @@ export default function CreditCardPage() {
               {/* Credit Utilization - 30% */}
               <div className="relative">
                 <div 
-                  className="bg-gradient-to-r from-blue-400 to-indigo-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  className="bg-gradient-to-r from-blue-300 to-indigo-300 h-20 rounded-lg p-4 text-white flex items-center justify-between"
                   style={{ width: '75%' }}
                 >
                   <div className="flex items-center gap-3">
@@ -597,7 +751,7 @@ export default function CreditCardPage() {
               {/* Credit History Length - 15% */}
               <div className="relative">
                 <div 
-                  className="bg-gradient-to-r from-purple-400 to-violet-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  className="bg-gradient-to-r from-purple-300 to-violet-300 h-20 rounded-lg p-4 text-white flex items-center justify-between"
                   style={{ width: '52.5%' }}
                 >
                   <div className="flex items-center gap-3">
@@ -617,7 +771,7 @@ export default function CreditCardPage() {
               {/* Credit Mix - 10% */}
               <div className="relative">
                 <div 
-                  className="bg-gradient-to-r from-orange-400 to-red-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  className="bg-gradient-to-r from-orange-300 to-red-300 h-20 rounded-lg p-4 text-white flex items-center justify-between"
                   style={{ width: '35%' }}
                 >
                   <div className="flex items-center gap-3">
@@ -637,7 +791,7 @@ export default function CreditCardPage() {
               {/* New Credit Inquiries - 10% */}
               <div className="relative">
                 <div 
-                  className="bg-gradient-to-r from-teal-400 to-cyan-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  className="bg-gradient-to-r from-teal-300 to-cyan-300 h-20 rounded-lg p-4 text-white flex items-center justify-between"
                   style={{ width: '35%' }}
                 >
                   <div className="flex items-center gap-3">
@@ -668,26 +822,113 @@ export default function CreditCardPage() {
           </div>
         </div>
 
-        {/* Credit Factors Grid */}
-        <div className={`transition-all duration-1000 delay-500 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
-          <div className="mb-6 mt-6">
-            <div className={`grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 transition-all duration-1000 delay-700 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
-          <CreditImprovementTimeline 
-            currentScore={scoreToDisplay}
-            targetScore={targetScoreNum}
-          />
-          <CreditBenefitsSection score={scoreToDisplay} />
-        </div>
+
+        {/* Road to 700 */}
+        <div className={`transition-all duration-1000 delay-1000 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="bg-green-100 p-2 rounded-lg">
+                <TrendingUp className="h-6 w-6 text-green-600" />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900">🛣️ Road to 700: Your Credit Journey</h2>
+            </div>
+
+            <div className="relative">
+              {/* Road Path */}
+              <div className="absolute left-8 top-0 bottom-0 w-1 bg-gradient-to-b from-green-400 via-blue-400 to-purple-400 rounded-full"></div>
+              
+              {/* Milestone 1: Age 15 */}
+              <div className="relative mb-12 ml-16">
+                <div className="absolute -left-8 top-4 w-4 h-4 bg-green-500 rounded-full border-4 border-white shadow-lg"></div>
+                <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-xl border border-green-200 shadow-sm">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="bg-green-500 text-white p-2 rounded-lg text-sm font-bold">15</div>
+                    <div className="text-lg font-semibold text-gray-900">Start Your Journey</div>
+                    <div className="ml-auto bg-green-100 px-3 py-1 rounded-full text-sm font-medium text-green-700">600</div>
+                  </div>
+                  <p className="text-gray-700 mb-3">
+                    Get a part-time job, sign up for Comp Credit, and start building your credit foundation.
+                  </p>
+                  <div className="flex items-center gap-2 text-sm text-green-600">
+                    <CheckCircle className="h-4 w-4" />
+                    <span>First credit card with low limit</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Milestone 2: Age 16-17 */}
+              <div className="relative mb-12 ml-16">
+                <div className="absolute -left-8 top-4 w-4 h-4 bg-blue-500 rounded-full border-4 border-white shadow-lg"></div>
+                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200 shadow-sm">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="bg-blue-500 text-white p-2 rounded-lg text-sm font-bold">16-17</div>
+                    <div className="text-lg font-semibold text-gray-900">Build Good Habits</div>
+                    <div className="ml-auto bg-blue-100 px-3 py-1 rounded-full text-sm font-medium text-blue-700">650</div>
+                  </div>
+                  <p className="text-gray-700 mb-3">
+                    Work hard, pay off your balance each month, use your cash back for investing.
+                  </p>
+                  <div className="flex items-center gap-2 text-sm text-blue-600">
+                    <CheckCircle className="h-4 w-4" />
+                    <span>Consistent on-time payments</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Milestone 3: Age 18 */}
+              <div className="relative mb-12 ml-16">
+                <div className="absolute -left-8 top-4 w-4 h-4 bg-purple-500 rounded-full border-4 border-white shadow-lg"></div>
+                <div className="bg-gradient-to-r from-purple-50 to-violet-50 p-6 rounded-xl border border-purple-200 shadow-sm">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="bg-purple-500 text-white p-2 rounded-lg text-sm font-bold">18</div>
+                    <div className="text-lg font-semibold text-gray-900">Expand Your Credit</div>
+                    <div className="ml-auto bg-purple-100 px-3 py-1 rounded-full text-sm font-medium text-purple-700">670</div>
+                  </div>
+                  <p className="text-gray-700 mb-3">
+                    Apply for a higher limit credit card and keep practicing good spending habits to continue building your score.
+                  </p>
+                  <div className="flex items-center gap-2 text-sm text-purple-600">
+                    <CheckCircle className="h-4 w-4" />
+                    <span>Higher credit limits & better terms</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Milestone 4: Age 22 */}
+              <div className="relative ml-16">
+                <div className="absolute -left-8 top-4 w-4 h-4 bg-orange-500 rounded-full border-4 border-white shadow-lg"></div>
+                <div className="bg-gradient-to-r from-orange-50 to-red-50 p-6 rounded-xl border border-orange-200 shadow-sm">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="bg-orange-500 text-white p-2 rounded-lg text-sm font-bold">22</div>
+                    <div className="text-lg font-semibold text-gray-900">Graduate with Strong Credit</div>
+                    <div className="ml-auto bg-orange-100 px-3 py-1 rounded-full text-sm font-medium text-orange-700">700</div>
+                  </div>
+                  <p className="text-gray-700 mb-3">
+                    Graduate college with a strong credit score to work towards getting low rates for your next car, house, apartment, and insurance premiums.
+                  </p>
+                  <div className="flex items-center gap-2 text-sm text-orange-600">
+                    <CheckCircle className="h-4 w-4" />
+                    <span>Access to best rates & terms</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 p-4 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200">
+              <div className="flex items-center gap-2 mb-2">
+                <Star className="h-5 w-5 text-green-600" />
+                <span className="font-semibold text-green-900">Your Advantage</span>
+              </div>
+              <p className="text-sm text-green-800">
+                Starting early gives you a 7-year head start on building credit. By the time you graduate college, 
+                you'll have established credit history and be ready for major financial decisions with the best rates available.
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Timeline and Benefits Grid */}
-
-
-
-
         {/* Comp Credit Builder Program */}
-        <div className={`transition-all duration-1000 delay-1000 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
+        <div className={`transition-all duration-1000 delay-1100 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
           <CompCreditBuilderProgram />
         </div>
 
