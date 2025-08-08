@@ -319,97 +319,111 @@ function CreditBenefitsSection({ score }: { score: number }) {
   );
 }
 
-function CreditCardRequirements() {
-  const cardTypes = [
-    {
-      name: "Secured Credit Cards",
-      minScore: 300,
-      deposit: "$200-$5,000",
-      features: ["Build credit history", "Low approval requirements", "Deposit becomes credit limit"],
-      examples: ["Discover it® Secured", "Capital One Secured Mastercard®"]
-    },
-    {
-      name: "Basic Credit Cards", 
-      minScore: 580,
-      deposit: "$0",
-      features: ["Basic rewards", "Higher interest rates", "Lower credit limits"],
-      examples: ["Capital One QuicksilverOne®", "Credit One Bank® Platinum Visa®"]
-    },
-    {
-      name: "Rewards Credit Cards",
-      minScore: 670,
-      deposit: "$0", 
-      features: ["Cash back or points", "Sign-up bonuses", "Better terms"],
-      examples: ["Chase Freedom Flex®", "Discover it® Cash Back"]
-    },
-    {
-      name: "Premium Credit Cards",
-      minScore: 740,
-      deposit: "$0",
-      features: ["High rewards rates", "Premium benefits", "Travel perks"],
-      examples: ["Chase Sapphire Preferred®", "American Express® Gold Card"]
-    },
-    {
-      name: "Elite Credit Cards",
-      minScore: 800,
-      deposit: "$0",
-      features: ["Luxury benefits", "Concierge service", "Airport lounges"],
-      examples: ["Chase Sapphire Reserve®", "American Express® Platinum Card"]
-    }
-  ];
 
+
+function CompCreditBuilderProgram() {
   return (
-    <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+    <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-white shadow-lg">
       <div className="flex items-center gap-3 mb-6">
-        <div className="bg-purple-100 p-2 rounded-lg">
-          <CreditCard className="h-6 w-6 text-purple-600" />
+        <div className="bg-white/20 p-3 rounded-lg">
+          <CreditCard className="h-8 w-8 text-white" />
         </div>
-        <h2 className="text-xl font-bold text-gray-900">
-          💳 Credit Card Requirements by Score
-        </h2>
+        <div>
+          <h2 className="text-2xl font-bold">🏦 Comp Credit Builder Program</h2>
+          <p className="text-blue-100">Exclusive credit building opportunity for students</p>
+        </div>
       </div>
 
-      <div className="space-y-4">
-        {cardTypes.map((cardType, index) => (
-          <div key={index} className="border border-gray-200 rounded-lg p-4">
-            <div className="flex justify-between items-start mb-3">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <div>
+          <h3 className="text-lg font-semibold mb-4">🎯 Program Benefits</h3>
+          <div className="space-y-3">
+            <div className="flex items-start gap-3">
+              <CheckCircle className="h-5 w-5 text-green-300 mt-0.5 flex-shrink-0" />
               <div>
-                <h3 className="font-semibold text-gray-900">{cardType.name}</h3>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-sm text-gray-600">Min Score:</span>
-                  <span className="text-sm font-semibold text-blue-600">{cardType.minScore}+</span>
-                  <span className="text-sm text-gray-600">• Deposit:</span>
-                  <span className="text-sm font-semibold text-green-600">{cardType.deposit}</span>
-                </div>
+                <div className="font-medium">Low Credit Limit Card</div>
+                <div className="text-sm text-blue-100">Start with a manageable $500-$1,000 limit</div>
               </div>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex items-start gap-3">
+              <CheckCircle className="h-5 w-5 text-green-300 mt-0.5 flex-shrink-0" />
               <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Features:</h4>
-                <ul className="space-y-1">
-                  {cardType.features.map((feature, featureIndex) => (
-                    <li key={featureIndex} className="flex items-start gap-2">
-                      <CheckCircle className="h-3 w-3 text-green-500 mt-1 flex-shrink-0" />
-                      <span className="text-xs text-gray-600">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="font-medium">No Credit History Required</div>
+                <div className="text-sm text-blue-100">Perfect for students building credit from scratch</div>
               </div>
-
+            </div>
+            <div className="flex items-start gap-3">
+              <CheckCircle className="h-5 w-5 text-green-300 mt-0.5 flex-shrink-0" />
               <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Popular Cards:</h4>
-                <ul className="space-y-1">
-                  {cardType.examples.map((example, exampleIndex) => (
-                    <li key={exampleIndex} className="text-xs text-blue-600 font-medium">
-                      {example}
-                    </li>
-                  ))}
-                </ul>
+                <div className="font-medium">Employment-Based Approval</div>
+                <div className="text-sm text-blue-100">Secure a part-time or summer job to qualify</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <CheckCircle className="h-5 w-5 text-green-300 mt-0.5 flex-shrink-0" />
+              <div>
+                <div className="font-medium">Credit Education Included</div>
+                <div className="text-sm text-blue-100">Free resources to help you build credit responsibly</div>
               </div>
             </div>
           </div>
-        ))}
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold mb-4">📋 Eligibility Requirements</h3>
+          <div className="space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="bg-white/20 rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">1</div>
+              <div>
+                <div className="font-medium">Current Student Status</div>
+                <div className="text-sm text-blue-100">Enrolled in an accredited college or university</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="bg-white/20 rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">2</div>
+              <div>
+                <div className="font-medium">Part-Time or Summer Job</div>
+                <div className="text-sm text-blue-100">Minimum 10 hours per week employment</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="bg-white/20 rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">3</div>
+              <div>
+                <div className="font-medium">Income Verification</div>
+                <div className="text-sm text-blue-100">Proof of employment and income</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="bg-white/20 rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">4</div>
+              <div>
+                <div className="font-medium">Responsible Credit Use</div>
+                <div className="text-sm text-blue-100">Commitment to building good credit habits</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button className="bg-white text-blue-600 px-6 py-4 rounded-xl font-semibold hover:bg-gray-50 transition-colors duration-200 flex items-center justify-center gap-2">
+          <Shield className="h-5 w-5" />
+          Verify Employment Status & Apply for Card
+        </button>
+        <button className="bg-white/10 text-white border border-white/30 px-6 py-4 rounded-xl font-semibold hover:bg-white/20 transition-colors duration-200 flex items-center justify-center gap-2">
+          <TrendingUp className="h-5 w-5" />
+          Browse Comp Job Board
+        </button>
+      </div>
+
+      <div className="mt-6 p-4 bg-white/10 rounded-lg">
+        <div className="flex items-center gap-2 mb-2">
+          <Info className="h-4 w-4 text-blue-200" />
+          <span className="text-sm font-medium text-blue-100">Program Details</span>
+        </div>
+        <p className="text-sm text-blue-100">
+          This program is designed specifically for students who want to build credit while working. 
+          The low credit limit helps you learn responsible credit use without the risk of high debt.
+        </p>
       </div>
     </div>
   );
@@ -528,150 +542,156 @@ export default function CreditCardPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Score Input Section */}
-        <div className={`transition-all duration-1000 delay-300 transform ${isLoaded ? 'translate-y-0 opacity-100' : '-translate-y-20 opacity-0'}`}>
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200 mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-6 text-center">
-              📊 Your Credit Score Details
-            </h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Current Credit Score
-                </label>
-                <input
-                  type="number"
-                  value={currentScore}
-                  onChange={(e) => setCurrentScore(e.target.value)}
-                  min="300"
-                  max="850"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="650"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Target Credit Score
-                </label>
-                <input
-                  type="number"
-                  value={targetScore}
-                  onChange={(e) => setTargetScore(e.target.value)}
-                  min="300"
-                  max="850"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="750"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Projected Score
-                </label>
-                <div className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg">
-                  <span className="text-lg font-bold text-green-600">{projectedScore}</span>
-                  <span className="text-sm text-gray-600 ml-2">
-                    ({projectedScore > scoreToDisplay ? '+' : ''}{projectedScore - scoreToDisplay} points)
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Credit Factors Grid */}
-        <div className={`transition-all duration-1000 delay-500 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
-              🎯 Credit Score Factors
-            </h2>
-            <p className="text-gray-600">
-              Adjust these factors to see how they impact your credit score
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {factors.map((factor, index) => (
-              <CreditFactorCard
-                key={factor.name}
-                factor={factor}
-                onUpdate={updateFactor}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Timeline and Benefits Grid */}
-        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 transition-all duration-1000 delay-700 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
-          <CreditImprovementTimeline 
-            currentScore={scoreToDisplay}
-            targetScore={targetScoreNum}
-          />
-          <CreditBenefitsSection score={scoreToDisplay} />
-        </div>
-
-        {/* Credit Card Requirements */}
-        <div className={`transition-all duration-1000 delay-900 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
-          <CreditCardRequirements />
-        </div>
-
-        {/* Educational Tips */}
+        {/* Credit Score Factors Weighted Display */}
         <div className={`transition-all duration-1000 delay-1100 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
             <div className="flex items-center gap-3 mb-6">
               <div className="bg-blue-100 p-2 rounded-lg">
                 <Zap className="h-6 w-6 text-blue-600" />
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">⚡ Quick Credit Building Tips</h2>
+              <h2 className="text-2xl font-bold text-gray-900">⚡ Credit Score Factors by Weight</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900 mb-2">🔄 Autopay Everything</h3>
-                <p className="text-sm text-gray-600">
-                  Set up automatic payments for all bills. Payment history is 35% of your score!
-                </p>
+            <div className="space-y-4">
+              {/* Payment History - 35% */}
+              <div className="relative">
+                <div 
+                  className="bg-gradient-to-r from-green-400 to-emerald-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  style={{ width: '87.5%' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl">🔄</div>
+                    <div>
+                      <h3 className="font-semibold text-lg">Payment History</h3>
+                      <p className="text-sm opacity-90">Set up automatic payments for all bills</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold">35%</div>
+                    <div className="text-xs opacity-90">Most Important</div>
+                  </div>
+                </div>
               </div>
-              
-              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900 mb-2">📉 Lower Utilization</h3>
-                <p className="text-sm text-gray-600">
-                  Keep credit card balances below 10% of your limit. Pay multiple times per month.
-                </p>
+
+              {/* Credit Utilization - 30% */}
+              <div className="relative">
+                <div 
+                  className="bg-gradient-to-r from-blue-400 to-indigo-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  style={{ width: '75%' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl">📉</div>
+                    <div>
+                      <h3 className="font-semibold text-lg">Credit Utilization</h3>
+                      <p className="text-sm opacity-90">Keep balances below 10% of your limit</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold">30%</div>
+                    <div className="text-xs opacity-90">Very Important</div>
+                  </div>
+                </div>
               </div>
-              
-              <div className="bg-gradient-to-br from-purple-50 to-violet-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900 mb-2">🕐 Be Patient</h3>
-                <p className="text-sm text-gray-600">
-                  Credit building takes time. Good habits practiced consistently yield the best results.
-                </p>
+
+              {/* Credit History Length - 15% */}
+              <div className="relative">
+                <div 
+                  className="bg-gradient-to-r from-purple-400 to-violet-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  style={{ width: '52.5%' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl">🕐</div>
+                    <div>
+                      <h3 className="font-semibold text-lg">Credit History Length</h3>
+                      <p className="text-sm opacity-90">Keep old accounts open, be patient</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold">15%</div>
+                    <div className="text-xs opacity-90">Important</div>
+                  </div>
+                </div>
               </div>
-              
-              <div className="bg-gradient-to-br from-orange-50 to-red-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900 mb-2">📊 Monitor Regularly</h3>
-                <p className="text-sm text-gray-600">
-                  Check your credit report monthly for errors. Use free services like Credit Karma.
-                </p>
+
+              {/* Credit Mix - 10% */}
+              <div className="relative">
+                <div 
+                  className="bg-gradient-to-r from-orange-400 to-red-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  style={{ width: '35%' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl">🎯</div>
+                    <div>
+                      <h3 className="font-semibold text-lg">Credit Mix</h3>
+                      <p className="text-sm opacity-90">Have a mix of credit cards and loans</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold">10%</div>
+                    <div className="text-xs opacity-90">Moderate</div>
+                  </div>
+                </div>
               </div>
-              
-              <div className="bg-gradient-to-br from-teal-50 to-cyan-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900 mb-2">🎯 Strategic Applications</h3>
-                <p className="text-sm text-gray-600">
-                  Only apply for credit when you need it. Too many inquiries can hurt your score.
-                </p>
+
+              {/* New Credit Inquiries - 10% */}
+              <div className="relative">
+                <div 
+                  className="bg-gradient-to-r from-teal-400 to-cyan-400 h-20 rounded-lg p-4 text-white flex items-center justify-between"
+                  style={{ width: '35%' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl">📊</div>
+                    <div>
+                      <h3 className="font-semibold text-lg">New Credit Inquiries</h3>
+                      <p className="text-sm opacity-90">Limit applications, space them out</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold">10%</div>
+                    <div className="text-xs opacity-90">Moderate</div>
+                  </div>
+                </div>
               </div>
-              
-              <div className="bg-gradient-to-br from-pink-50 to-rose-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900 mb-2">🏠 Think Long-term</h3>
-                <p className="text-sm text-gray-600">
-                  A good credit score saves tens of thousands on mortgages and major purchases.
-                </p>
+            </div>
+
+            <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <Info className="h-4 w-4 text-gray-600" />
+                <span className="font-medium text-gray-900">Understanding Credit Score Weights</span>
               </div>
+              <p className="text-sm text-gray-600">
+                These percentages represent how much each factor impacts your FICO credit score. 
+                Focus on the highest-weighted factors first for maximum impact on your credit score.
+              </p>
             </div>
           </div>
         </div>
+
+        {/* Credit Factors Grid */}
+        <div className={`transition-all duration-1000 delay-500 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
+          <div className="mb-6 mt-6">
+            <div className={`grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 transition-all duration-1000 delay-700 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}>
+          <CreditImprovementTimeline 
+            currentScore={scoreToDisplay}
+            targetScore={targetScoreNum}
+          />
+          <CreditBenefitsSection score={scoreToDisplay} />
+        </div>
+          </div>
+        </div>
+
+        {/* Timeline and Benefits Grid */}
+
+
+
+
+        {/* Comp Credit Builder Program */}
+        <div className={`transition-all duration-1000 delay-1000 transform ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'} mb-8`}>
+          <CompCreditBuilderProgram />
+        </div>
+
+
       </div>
     </div>
   );
