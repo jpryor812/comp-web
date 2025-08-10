@@ -34,8 +34,23 @@ const generateContinuousStockChartPath = (chapters: EducationChapter[], chartWid
     lesson: { id: string; order_index: number; title: string };
   }> = [];
   const stepX = chartWidth / Math.max(totalLessons - 1, 1);
-  let currentY = chartHeight * 0.85; // Start lower for more room to grow
   let globalLessonIndex = 0;
+  
+                // Predefined Y positions for each circle - creates smooth upward trend
+              const yPositions = [
+                // Unit 1 (7 lessons) - starts lower, gentle upward trend
+                351, 288, 297, 256.5, 283.5, 229.5, 198,
+                // Unit 2 (6 lessons) - continues upward with some variation
+                288, 234, 265.5, 220.5, 198, 130.5,
+                // Unit 3 (8 lessons) - higher position, more variation
+                252, 229.5, 256.5, 216, 198, 211.5, 180, 157.5,
+                // Unit 4 (5 lessons) - continues climbing
+                261, 265.5, 184.5, 171, 166.5,
+                // Unit 5 (9 lessons) - higher still
+                144, 139.5, 148.5, 135, 130.5, 139.5, 126, 121.5, 117,
+                // Unit 6 (6 lessons) - near the top
+                94.5, 90, 99, 85.5, 81, 76.5
+              ];
   
   chapters.forEach((chapter, chapterIndex) => {
     const numLessons = lessonsPerUnit[chapterIndex] || 6;
@@ -44,32 +59,8 @@ const generateContinuousStockChartPath = (chapters: EducationChapter[], chartWid
     for (let localIndex = 0; localIndex < numLessons; localIndex++) {
       const x = globalLessonIndex * stepX;
       
-      // Calculate overall progress through all lessons (0 to 1)
-      const overallProgress = globalLessonIndex / Math.max(totalLessons - 1, 1);
-      
-      // Use seeded random for consistent results
-      const seed = globalLessonIndex * 123.456; // Fixed seed based on lesson index
-      const random1 = seededRandom(seed);
-      const random2 = seededRandom(seed + 1);
-      const random3 = seededRandom(seed + 2);
-      const random4 = seededRandom(seed + 3);
-      
-      // More aggressive movements for jerky stock chart feel (but consistent)
-      const randomChange = (random1 - 0.45) * 50; // Bigger swings, slight upward bias
-      
-      // Overall upward trend - gradual but consistent
-      const globalTrend = -overallProgress * chartHeight * 0.7; // More upward movement
-      
-      // Add some local volatility within each chapter
-      const volatility = (random2 - 0.5) * 30; // Pure randomness for jerkiness
-      
-      // Occasional big jumps (10% chance)
-      const bigJump = random3 < 0.1 ? (random4 - 0.3) * 60 : 0;
-      
-      currentY = Math.max(
-        chartHeight * 0.05, // Minimum 5% from top
-        Math.min(chartHeight * 0.95, currentY + randomChange + globalTrend * 0.08 + volatility + bigJump)
-      );
+      // Use predefined Y position
+      const y = yPositions[globalLessonIndex] || 100;
       
       // Create fake lesson data
       const lesson = {
@@ -80,7 +71,7 @@ const generateContinuousStockChartPath = (chapters: EducationChapter[], chartWid
       
       path.push({ 
         x, 
-        y: currentY, 
+        y, 
         chapterIndex, 
         lessonIndex: localIndex,
         lesson 
@@ -112,11 +103,11 @@ const LessonCircle = ({
   onClick: () => void;
 }) => {
   return (
-    <g>
+    <g style={{ zIndex: 10 }}>
       <circle
         cx={x}
         cy={y}
-        r={20}
+        r={28}
         fill={isCompleted ? "#10b981" : isLocked ? "#9ca3af" : isCurrent ? "#3b82f6" : "#e5e7eb"}
         stroke={isCurrent ? "#1d4ed8" : "white"}
         strokeWidth={isCurrent ? 3 : 2}
@@ -125,7 +116,7 @@ const LessonCircle = ({
       />
       {isCompleted ? (
         <g>
-          <circle cx={x} cy={y} r={8} fill="white" />
+          <circle cx={x} cy={y} r={16} fill="white" />
           <path 
             d={`M ${x-4} ${y} L ${x-1} ${y+3} L ${x+4} ${y-2}`}
             stroke="#10b981" 
@@ -137,8 +128,8 @@ const LessonCircle = ({
         </g>
       ) : isLocked ? (
         <g>
-          <rect x={x-6} y={y-4} width={12} height={8} rx={2} fill="white" stroke="#9ca3af" strokeWidth={1} />
-          <rect x={x-4} y={y-7} width={8} height={6} rx={2} fill="none" stroke="#9ca3af" strokeWidth={1.5} />
+          <rect x={x-6} y={y-4} width={16} height={16} rx={2} fill="white" stroke="#9ca3af" strokeWidth={1.5} />
+          <rect x={x-4} y={y-7} width={12} height={12} rx={2} fill="none" stroke="#9ca3af" strokeWidth={1.5} />
         </g>
       ) : (
         <polygon 
@@ -149,7 +140,7 @@ const LessonCircle = ({
       {/* Lesson number */}
       <text
         x={x}
-        y={y + 40}
+        y={y + 50}
         textAnchor="middle"
         className="text-xs font-semibold fill-gray-600"
       >
@@ -261,41 +252,21 @@ export default function EducationPage() {
     </div>
   );
 
-  return (
-    <div className="min-h-screen bg-gray-50">
+      return (
+      <div className="min-h-screen ">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-50 bg-white/90 backdrop-blur-sm border-b border-green-200">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Learning Journey</h1>
-              <p className="text-sm text-gray-600">Currently viewing: <span className="font-semibold text-green-700">{currentUnit}</span></p>
-            </div>
-            <div className="flex items-center space-x-6">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">{completedCount}</div>
-                <div className="text-xs text-gray-500">Completed</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">{totalLessons}</div>
-                <div className="text-xs text-gray-500">Total Lessons</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">{Math.round((completedCount / Math.max(totalLessons, 1)) * 100)}%</div>
-                <div className="text-xs text-gray-500">Progress</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Main Scrollable Content - Horizontal and Vertical */}
-      <div 
-        ref={scrollContainerRef}
-        className="overflow-x-auto overflow-y-auto"
-        onScroll={handleScroll}
-        style={{ height: 'calc(100vh - 120px)' }}
-      >
+      {/* Main Content Container - Split Layout */}
+      <div className="flex h-full" style={{ height: 'calc(100vh - 120px)' }}>
+                  {/* Chart Section - 65% width */}
+          <div style={{ width: '65%' }} className="flex flex-col h-full">
+            {/* Chart Scrollable Container */}
+          <div 
+            ref={scrollContainerRef}
+            className="overflow-x-auto overflow-y-auto"
+            onScroll={handleScroll}
+            style={{ height: 'calc(100vh - 20px)' }}
+          >
         {(() => {
           // Generate the continuous chart path across all units
           const chartWidth = chapters.length * 800 - 100; // Total width minus padding
@@ -313,9 +284,43 @@ export default function EducationPage() {
               className="relative"
               style={{ 
                 width: `${chapters.length * 800}px`,
-                height: `${1200 + (chapters.length * 300)}px` // Taller container for vertical scrolling
+                height: `${600 + (chapters.length * 100)}px` // Much smaller height to move content up
               }}
             >
+                              {/* Continuous connecting line between units - render first so circles appear on top */}
+                <div className="absolute top-32 left-8">
+                <svg 
+                  width={chartWidth + 100} 
+                  height={600 + (chapters.length * 100)}
+                  className="overflow-visible"
+                >
+                  {/* Continuous stock chart line spanning all units */}
+                  <path
+                    d={(() => {
+                      // Use the same positioning as the circles
+                      return allPoints.map((point, index) => {
+                        const chapterIndex = point.chapterIndex;
+                        const verticalOffset = (chapters.length - 1 - chapterIndex) * 250; // Match unit positioning
+                        
+                        // Use the same Y position as the circles, with unit offset
+                        const adjustedY = point.y + verticalOffset; // Match the circle positioning exactly
+                        
+                        // Adjust X position to match circle positioning within units
+                        const relativeX = (point.x % 800) * (750 / 800);
+                        const unitOffsetX = chapterIndex * 800;
+                        const adjustedX = unitOffsetX + relativeX;
+                        
+                        return `${index === 0 ? 'M' : 'L'} ${adjustedX} ${adjustedY}`;
+                      }).join(' ');
+                    })()}
+                    fill="none"
+                    stroke="#10b981"
+                    strokeWidth="4"
+                    className="drop-shadow-sm"
+                  />
+                </svg>
+              </div>
+
               {/* Unit sections with ascending layout */}
               {chapters.map((chapter, chapterIndex) => {
                 // Calculate vertical offset - first unit at bottom, others go higher
@@ -336,8 +341,8 @@ export default function EducationPage() {
                     }}
                   >
                     {/* Unit Header */}
-                    <div className="absolute top-0 left-8 right-8 z-10 text-center">
-                      <div className="bg-emerald-500 rounded-xl px-6 py-4 shadow-lg">
+                    <div className="absolute top-12 left-8 right-8 z-10 text-center px-24">
+                      <div className="bg-emerald-500 rounded-xl px-2 py-2 shadow-lg ">
                         <h2 className="text-2xl font-bold text-white">
                           Unit {chapter.order_index}: {chapter.title}
                         </h2>
@@ -396,7 +401,7 @@ export default function EducationPage() {
                     {/* Vertical divider line at the end of this unit (except for last unit) */}
                     {chapterIndex < chapters.length - 1 && (
                       <div 
-                        className="absolute top-20 right-0 w-0.5 h-96 opacity-60"
+                        className="absolute -top-100 right-0 w-0.5 h-296 opacity-60"
                         style={{
                           background: 'repeating-linear-gradient(to bottom, #9ca3af 0, #9ca3af 8px, transparent 8px, transparent 12px)'
                         }}
@@ -405,43 +410,179 @@ export default function EducationPage() {
                   </div>
                 );
               })}
-
-              {/* Continuous connecting line between units */}
-              <div className="absolute top-32 left-8">
-                <svg 
-                  width={chartWidth + 100} 
-                  height={1200 + (chapters.length * 300)}
-                  className="overflow-visible"
-                >
-                  {/* Continuous stock chart line spanning all units */}
-                  <path
-                    d={(() => {
-                      // Adjust path points to account for vertical offsets
-                      return allPoints.map((point, index) => {
-                        const chapterIndex = point.chapterIndex;
-                        const verticalOffset = (chapters.length - 1 - chapterIndex) * 250; // Match unit positioning
-                        
-                        const adjustedY = point.y + verticalOffset + 52; // 52px offset for header space
-                        
-                        return `${index === 0 ? 'M' : 'L'} ${point.x} ${adjustedY}`;
-                      }).join(' ');
-                    })()}
-                    fill="none"
-                    stroke="#10b981"
-                    strokeWidth="4"
-                    className="drop-shadow-sm"
-                  />
-                </svg>
-              </div>
             </div>
           );
         })()}
+          </div>
+
+
+        </div>
+
+        {/* Leaderboard Section - 35% width */}
+        <div className="w-[35%] bg-gray-50 overflow-y-auto border-l border-gray-200">
+          <div className="p-6">
+            {/* Daily Quests Section */}
+            <div className="mb-8">
+              <h3 className="text-xl font-bold text-gray-800 mb-4">Daily Quests</h3>
+              
+              {/* Daily Quest Progress Bar */}
+              <div className="bg-white rounded-lg p-3 shadow-sm mb-4 border-l-4 border-yellow-500">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-sm font-medium text-gray-600">Complete all challenges for an earnings multiplier!</div>
+                  <div className="text-sm font-medium text-gray-600">0/3</div>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2 relative">
+                  <div className="bg-yellow-500 h-2 rounded-full" style={{ width: '0%' }}></div>
+                  <div className="absolute -right-1 top-1/2 transform -translate-y-1/2">
+                    <span className="text-2xl">💰</span>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Separator line */}
+              <div className="border-t border-gray-200 my-4"></div>
+              
+              <div className="space-y-3">
+                {/* Quest 1 */}
+                <div className="bg-white rounded-lg p-3 shadow-sm border-l-4 border-blue-500">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                        <span className="text-blue-600 text-sm">📚</span>
+                      </div>
+                      <div>
+                        <div className="font-medium text-gray-800">Complete 5 modules</div>
+                      </div>
+                    </div>
+                    <div className="text-sm font-medium text-gray-600">0/5</div>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-blue-500 h-2 rounded-full" style={{ width: '0%' }}></div>
+                  </div>
+                </div>
+
+                {/* Quest 2 */}
+                <div className="bg-white rounded-lg p-3 shadow-sm border-l-4 border-green-500">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                        <span className="text-green-600 text-sm">✅</span>
+                      </div>
+                      <div>
+                        <div className="font-medium text-gray-800">Pass a quiz with no mistakes</div>
+                      </div>
+                    </div>
+                    <div className="text-sm font-medium text-gray-600">0/1</div>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-green-500 h-2 rounded-full" style={{ width: '0%' }}></div>
+                  </div>
+                </div>
+
+                {/* Quest 3 */}
+                <div className="bg-white rounded-lg p-3 shadow-sm border-l-4 border-purple-500">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                        <span className="text-purple-600 text-sm">🏆</span>
+                      </div>
+                      <div>
+                        <div className="font-medium text-gray-800">Move up 3 spots in leaderboard</div>
+                      </div>
+                    </div>
+                    <div className="text-sm font-medium text-gray-600">0/3</div>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-purple-500 h-2 rounded-full" style={{ width: '0%' }}></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Leaderboard Title */}
+            <div className="relative mb-8">
+              <div className="absolute inset-0 bg-gradient-to-br from-amber-50 to-orange-50 rounded-lg opacity-60"></div>
+              <h2 className="relative text-3xl font-bold text-gray-800 text-center py-4">Leaderboard</h2>
+            </div>
+
+            {/* Top 3 Section */}
+            <div className="mb-8">
+              <div className="flex justify-center items-end space-x-4 mb-6">
+                {/* Rank #2 */}
+                <div className="flex flex-col items-center">
+                  <div className="w-16 h-16 rounded-full bg-gray-300 mb-2 flex items-center justify-center">
+                    <span className="text-2xl">🤖</span>
+                  </div>
+                  <div className="text-center mb-2">
+                    <div className="font-semibold text-gray-800">Jack Nicklson</div>
+                    <div className="bg-orange-100 text-gray-700 px-3 py-1 rounded-full text-sm flex items-center">
+                      <span className="mr-1">💎</span> 48,105
+                    </div>
+                  </div>
+                  <div className="bg-orange-200 w-20 h-24 rounded-lg flex items-center justify-center">
+                    <span className="font-bold text-gray-800">#2</span>
+                  </div>
+                </div>
+
+                {/* Rank #1 */}
+                <div className="flex flex-col items-center">
+                  <div className="w-16 h-16 rounded-full bg-gray-300 mb-2 flex items-center justify-center">
+                    <span className="text-2xl">🤖</span>
+                  </div>
+                  <div className="text-center mb-2">
+                    <div className="font-semibold text-gray-800">Brody Bellson</div>
+                    <div className="bg-green-100 text-gray-700 px-3 py-1 rounded-full text-sm flex items-center">
+                      <span className="mr-1">💎</span> 65,322
+                    </div>
+                  </div>
+                  <div className="bg-green-200 w-20 h-32 rounded-lg flex items-center justify-center">
+                    <span className="font-bold text-gray-800">#1</span>
+                  </div>
+                </div>
+
+                {/* Rank #3 */}
+                <div className="flex flex-col items-center">
+                  <div className="w-16 h-16 rounded-full bg-gray-300 mb-2 flex items-center justify-center">
+                    <span className="text-2xl">🤖</span>
+                  </div>
+                  <div className="text-center mb-2">
+                    <div className="font-semibold text-gray-800">Timoty Bell</div>
+                    <div className="bg-pink-100 text-gray-700 px-3 py-1 rounded-full text-sm flex items-center">
+                      <span className="mr-1">💎</span> 21,780
+                    </div>
+                  </div>
+                  <div className="bg-pink-200 w-20 h-16 rounded-lg flex items-center justify-center">
+                    <span className="font-bold text-gray-800">#3</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Ranked List */}
+            <div className="space-y-3">
+              {[4, 5, 6, 6, 7].map((rank, index) => (
+                <div key={index} className="bg-white rounded-lg p-3 flex items-center space-x-3 shadow-sm">
+                  <div className="font-bold text-gray-800 min-w-[30px]">#{rank}</div>
+                  <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center">
+                    <span className="text-lg">🤖</span>
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-semibold text-gray-800">Brody Bennet</div>
+                    <div className="bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs flex items-center">
+                      <span className="mr-1">💎</span> {[19231, 15322, 15101, 13899, 12456][index]}
+                    </div>
+                  </div>
+                  <div className={`w-0 h-0 border-l-4 border-r-4 border-b-8 ${
+                    index % 2 === 0 ? 'border-l-transparent border-r-transparent border-b-green-500' : 'border-l-transparent border-r-transparent border-b-red-500'
+                  }`}></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Navigation hints */}
-      <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg px-4 py-2 shadow-lg border border-green-200">
-        <p className="text-xs text-gray-600">← → Scroll horizontally • ↑ ↓ Scroll vertically</p>
-      </div>
+
     </div>
   );
 }
