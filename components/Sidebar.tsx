@@ -30,43 +30,41 @@ interface SidebarProps {
 }
 
 const studentNavLinks = [
-  { name: 'Dashboard', href: '/', icon: Home },
-  { name: 'Learn', href: '/education', icon: BookOpen },
-  { name: 'Challenges', href: '/challenges', icon: Target },
-  { name: 'Invest', href: '/invest', icon: TrendingUp },
-  { name: 'Wealth Calculator', href: '/wealth-calculator', icon: Calculator },
-  { name: 'Credit Builder', href: '/credit-card', icon: CreditCard },
-  { name: 'Explore', href: '/explore', icon: Search },
-  { name: 'Compete', href: '/compete', icon: Trophy },
-  { name: 'Events', href: '/events', icon: Calendar },
-  { name: 'Careers', href: '/careers', icon: Briefcase },
-  { name: 'Applied Jobs', href: '/applied-jobs', icon: FileText },
-  { name: 'Profile', href: '/profile', icon: User },
+  { name: 'Dashboard', href: '/', icon: Home, color: 'text-blue-500' },
+  { name: 'Learn', href: '/education', icon: BookOpen, color: 'text-purple-500' },
+  { name: 'Challenges', href: '/challenges', icon: Target, color: 'text-orange-500' },
+  { name: 'Invest', href: '/invest', icon: TrendingUp, color: 'text-emerald-500' },
+  { name: 'Wealth Calculator', href: '/wealth-calculator', icon: Calculator, color: 'text-yellow-500' },
+  { name: 'Credit Builder', href: '/credit-card', icon: CreditCard, color: 'text-indigo-500' },
+  { name: 'Explore', href: '/explore', icon: Search, color: 'text-pink-500' },
+  { name: 'Compete', href: '/compete', icon: Trophy, color: 'text-amber-500' },
+  { name: 'Events', href: '/events', icon: Calendar, color: 'text-cyan-500' },
+  { name: 'Careers', href: '/careers', icon: Briefcase, color: 'text-red-500' },
+  { name: 'Applied Jobs', href: '/applied-jobs', icon: FileText, color: 'text-teal-500' },
+  { name: 'Profile', href: '/profile', icon: User, color: 'text-violet-500' },
 ];
 
 const recruiterNavLinks = [
-  { name: 'Dashboard', href: '/recruit', icon: Home },
-  { name: 'Post Jobs', href: '/recruit/post-job', icon: Briefcase },
-  { name: 'Applicants', href: '/applicants', icon: Users },
-  { name: 'All Users', href: '/users', icon: Users },
-  { name: 'Events', href: '/events', icon: Calendar },
-  { name: 'Company Profile', href: '/company-about-us', icon: Building2 },
-  { name: 'User Valuations', href: '/explore', icon: TrendingUp },
-  { name: 'Credit Builder', href: '/credit-card', icon: CreditCard },
-  { name: 'Competitions', href: '/compete', icon: Trophy },
-
-
+  { name: 'Dashboard', href: '/recruit', icon: Home, color: 'text-blue-500' },
+  { name: 'Post Jobs', href: '/recruit/post-job', icon: Briefcase, color: 'text-red-500' },
+  { name: 'Applicants', href: '/applicants', icon: Users, color: 'text-purple-500' },
+  { name: 'All Users', href: '/users', icon: Users, color: 'text-indigo-500' },
+  { name: 'Events', href: '/events', icon: Calendar, color: 'text-cyan-500' },
+  { name: 'Company Profile', href: '/company-about-us', icon: Building2, color: 'text-orange-500' },
+  { name: 'User Valuations', href: '/explore', icon: TrendingUp, color: 'text-emerald-500' },
+  { name: 'Credit Builder', href: '/credit-card', icon: CreditCard, color: 'text-yellow-500' },
+  { name: 'Competitions', href: '/compete', icon: Trophy, color: 'text-amber-500' },
 ];
 
 const studentBottomLinks = [
-  { name: 'Messages', href: '/messages', icon: MessageCircle },
-  { name: 'Settings', href: '/settings', icon: Settings },
+  { name: 'Messages', href: '/messages', icon: MessageCircle, color: 'text-pink-500' },
+  { name: 'Settings', href: '/settings', icon: Settings, color: 'text-gray-500' },
 ];
 
 const recruiterBottomLinks = [
-  { name: 'Settings', href: '/settings', icon: Settings },
-  { name: 'Messages', href: '/messages', icon: MessageCircle },
-  { name: 'Refer', href: '/refer', icon: Gift },
+  { name: 'Settings', href: '/settings', icon: Settings, color: 'text-gray-500' },
+  { name: 'Messages', href: '/messages', icon: MessageCircle, color: 'text-pink-500' },
+  { name: 'Refer', href: '/refer', icon: Gift, color: 'text-green-500' },
 ];
 
 export default function Sidebar({ userType = 'student' }: SidebarProps) {
@@ -91,7 +89,7 @@ export default function Sidebar({ userType = 'student' }: SidebarProps) {
     <aside className={`fixed top-0 left-0 h-screen w-64 bg-white border-r border-gray-100 flex flex-col justify-between z-40 ${
       userType === 'student' ? 'border-green-100' : 'border-emerald-100'
     }`}>
-      <nav className="flex-1 pt-8 pb-4 px-4">
+      <nav className="flex-1 pt-8 pb-2 px-4">
         <div className="mb-6 px-4">
           <h2 className={`text-lg font-bold ${
             userType === 'student' ? 'text-green-900' : 'text-emerald-900'
@@ -100,7 +98,7 @@ export default function Sidebar({ userType = 'student' }: SidebarProps) {
           </h2>
         </div>
         <ul className="space-y-2">
-          {navLinks.map(({ name, href, icon: Icon }) => {
+          {navLinks.map(({ name, href, icon: Icon, color }) => {
             const isActive =
               href === '/'
                 ? pathname === '/'
@@ -114,7 +112,7 @@ export default function Sidebar({ userType = 'student' }: SidebarProps) {
                   className={`flex items-center px-4 py-2 rounded-xl transition-colors font-medium text-base gap-3
                     ${isActive ? getActiveColor() : 'text-gray-900 hover:bg-gray-50'}`}
                 >
-                  <Icon className={`h-5 w-5 ${isActive ? getActiveIconColor() : 'text-gray-500'} self-center`} />
+                  <Icon className={`h-5 w-5 ${isActive ? getActiveIconColor() : color} self-center`} />
                   {name}
                   {isActive && (
                     <span className="ml-auto">
@@ -131,13 +129,13 @@ export default function Sidebar({ userType = 'student' }: SidebarProps) {
       </nav>
       <div className="px-4 pb-8">
         <ul className="space-y-2">
-          {bottomLinks.map(({ name, href, icon: Icon }) => (
+          {bottomLinks.map(({ name, href, icon: Icon, color }) => (
             <li key={name}>
               <Link
                 href={href}
                 className="flex items-center px-4 py-2 rounded-xl transition-colors font-medium text-base gap-3 text-gray-900 hover:bg-gray-50"
               >
-                <Icon className="h-5 w-5 text-gray-500" />
+                <Icon className={`h-5 w-5 ${color}`} />
                 {name}
                 {name === 'Messages' && (
                   <MessageCountBadge className="ml-auto" />

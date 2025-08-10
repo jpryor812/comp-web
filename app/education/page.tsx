@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Trophy, Star, BookOpen, BarChart2, Zap, Flame, Play, CheckCircle, Lock } from 'lucide-react';
+import { Trophy, Star, BookOpen, BarChart2, Zap, Flame, Play, CheckCircle, Lock, DollarSign, GraduationCap, Coins } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase, fetchEducationModulesWithDescriptions, fetchEducationLessons } from '@/utils/supabase';
 
@@ -92,7 +92,9 @@ const LessonCircle = ({
   isCompleted, 
   isLocked, 
   isCurrent, 
-  onClick 
+  onClick,
+  lessonIndex,
+  totalLessonsInUnit
 }: {
   x: number;
   y: number;
@@ -101,42 +103,143 @@ const LessonCircle = ({
   isLocked: boolean;
   isCurrent: boolean;
   onClick: () => void;
+  lessonIndex: number;
+  totalLessonsInUnit: number;
 }) => {
+  // Determine lesson type based on position
+  const isLastLesson = lessonIndex === totalLessonsInUnit - 1;
+  const isMoneyLesson = lessonIndex % 2 === 1; // Every other lesson (1, 3, 5, etc.)
+  
+  // Get appropriate colors based on lesson type
+  let gradientColors = {
+    light: isCompleted ? "#86efac" : "#d1d5db",
+    dark: isCompleted ? "#4ade80" : "#9ca3af"
+  };
+  
+  if (isMoneyLesson && isCompleted) {
+    gradientColors = { light: "#fde047", dark: "#eab308" }; // Gold gradient for money lessons
+  }
+  
+  const numberColor = isCompleted ? "black" : "white";
   return (
     <g style={{ zIndex: 10 }}>
-      <circle
-        cx={x}
-        cy={y}
-        r={28}
-        fill={isCompleted ? "#10b981" : isLocked ? "#9ca3af" : isCurrent ? "#3b82f6" : "#e5e7eb"}
-        stroke={isCurrent ? "#1d4ed8" : "white"}
-        strokeWidth={isCurrent ? 3 : 2}
-        className={`transition-all duration-200 ${!isLocked ? 'cursor-pointer hover:scale-110' : 'cursor-not-allowed'}`}
-        onClick={!isLocked ? onClick : undefined}
-      />
-      {isCompleted ? (
+      {/* 3D Circle with gradient and shadow */}
+      <defs>
+        <filter id={`shadow-${lesson.id}`} x="-50%" y="-50%" width="200%" height="200%">
+          <feDropShadow dx="3.2" dy="6.4" stdDeviation="4.8" floodColor="rgba(0,0,0,0.3)"/>
+        </filter>
+        <linearGradient id={`gradient-${lesson.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={gradientColors.light} />
+          <stop offset="100%" stopColor={gradientColors.dark} />
+        </linearGradient>
+        <linearGradient id={`inner-glow-${lesson.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.4)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+        </linearGradient>
+      </defs>
+      
+      {isLastLesson ? (
+        // Star shape for final lesson
         <g>
-          <circle cx={x} cy={y} r={16} fill="white" />
-          <path 
-            d={`M ${x-4} ${y} L ${x-1} ${y+3} L ${x+4} ${y-2}`}
-            stroke="#10b981" 
-            strokeWidth="2" 
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+          {/* Star path */}
+          <path
+            d={`M ${x} ${y-33.6} L ${x+9.6} ${y-9.6} L ${x+33.6} ${y-9.6} L ${x+14.4} ${y+9.6} L ${x+19.2} ${y+33.6} L ${x} ${y+19.2} L ${x-19.2} ${y+33.6} L ${x-14.4} ${y+9.6} L ${x-33.6} ${y-9.6} L ${x-9.6} ${y-9.6} Z`}
+            fill={`url(#gradient-${lesson.id})`}
+            stroke="white"
+            strokeWidth={3.6}
+            filter={`url(#shadow-${lesson.id})`}
+            className={`transition-all duration-200 ${!isLocked ? 'cursor-pointer hover:scale-110' : 'cursor-not-allowed'}`}
+            onClick={!isLocked ? onClick : undefined}
           />
+          {/* Inner highlight for 3D effect */}
+          <path
+            d={`M ${x} ${y-24} L ${x+7.2} ${y-7.2} L ${x+24} ${y-7.2} L ${x+10.8} ${y+7.2} L ${x+14.4} ${y+24} L ${x} ${y+14.4} L ${x-14.4} ${y+24} L ${x-10.8} ${y+7.2} L ${x-24} ${y-7.2} L ${x-7.2} ${y-7.2} Z`}
+            fill={`url(#inner-glow-${lesson.id})`}
+            style={{ pointerEvents: 'none' }}
+          />
+          {/* Bold number inside star */}
+          <text
+            x={x}
+            y={y + 9.6}
+            textAnchor="middle"
+            fontSize="21.6"
+            fontWeight="bold"
+            fill={numberColor}
+            style={{ pointerEvents: 'none' }}
+          >
+            {lesson.order_index}
+          </text>
         </g>
-      ) : isLocked ? (
+      ) : isMoneyLesson ? (
+        // Money bag icon for money lessons
         <g>
-          <rect x={x-6} y={y-4} width={16} height={16} rx={2} fill="white" stroke="#9ca3af" strokeWidth={1.5} />
-          <rect x={x-4} y={y-7} width={12} height={12} rx={2} fill="none" stroke="#9ca3af" strokeWidth={1.5} />
+          <circle
+            cx={x}
+            cy={y}
+            r={33.6}
+            fill={`url(#gradient-${lesson.id})`}
+            stroke="white"
+            strokeWidth={3.6}
+            filter={`url(#shadow-${lesson.id})`}
+            className={`transition-all duration-200 ${!isLocked ? 'cursor-pointer hover:scale-110' : 'cursor-not-allowed'}`}
+            onClick={!isLocked ? onClick : undefined}
+          />
+          
+          {/* Inner highlight for 3D effect */}
+          <circle
+            cx={x - 9.6}
+            cy={y - 9.6}
+            r={14.4}
+            fill={`url(#inner-glow-${lesson.id})`}
+            style={{ pointerEvents: 'none' }}
+          />
+          
+          {/* Coins icon */}
+          <foreignObject x={x-19.2} y={y-19.2} width={38.4} height={38.4}>
+            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Coins size={28.8} color={numberColor} />
+            </div>
+          </foreignObject>
         </g>
       ) : (
-        <polygon 
-          points={`${x-4},${y-3} ${x-4},${y+3} ${x+3},${y}`}
-          fill="white"
-        />
+        // Regular circle for other lessons
+        <g>
+          <circle
+            cx={x}
+            cy={y}
+            r={33.6}
+            fill={`url(#gradient-${lesson.id})`}
+            stroke="white"
+            strokeWidth={3.6}
+            filter={`url(#shadow-${lesson.id})`}
+            className={`transition-all duration-200 ${!isLocked ? 'cursor-pointer hover:scale-110' : 'cursor-not-allowed'}`}
+            onClick={!isLocked ? onClick : undefined}
+          />
+          
+          {/* Inner highlight for 3D effect */}
+          <circle
+            cx={x - 9.6}
+            cy={y - 9.6}
+            r={14.4}
+            fill={`url(#inner-glow-${lesson.id})`}
+            style={{ pointerEvents: 'none' }}
+          />
+          
+          {/* Bold number inside circle */}
+          <text
+            x={x}
+            y={y + 9.6}
+            textAnchor="middle"
+            fontSize="24"
+            fontWeight="bold"
+            fill={numberColor}
+            style={{ pointerEvents: 'none' }}
+          >
+            {lesson.order_index}
+          </text>
+        </g>
       )}
+      
       {/* Lesson number */}
       <text
         x={x}
@@ -215,6 +318,19 @@ export default function EducationPage() {
     fetchData();
   }, []);
 
+  // Force re-render after component mounts to fix initial rendering issue
+  useEffect(() => {
+    if (!loading && chapters.length > 0) {
+      // Trigger a small scroll to force the content to render
+      setTimeout(() => {
+        if (scrollContainerRef.current) {
+          scrollContainerRef.current.scrollLeft = 1;
+          scrollContainerRef.current.scrollLeft = 0;
+        }
+      }, 100);
+    }
+  }, [loading, chapters.length]);
+
   // Handle scroll to update current unit and create smooth diagonal scroll
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const scrollLeft = e.currentTarget.scrollLeft;
@@ -246,6 +362,14 @@ export default function EducationPage() {
     }
   };
 
+  // Handle mouse wheel for horizontal scrolling
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollLeft += e.deltaY;
+    }
+  };
+
   if (loading) return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center">
       <div className="text-xl font-semibold text-gray-600">Loading your learning journey...</div>
@@ -253,20 +377,75 @@ export default function EducationPage() {
   );
 
       return (
-      <div className="min-h-screen ">
+      <div className="max-h-screen">
+        <style jsx>{`
+          .education-scrollbar::-webkit-scrollbar {
+            width: 0px;
+            height: 0px;
+            display: none;
+          }
+          
+          .education-scrollbar:hover::-webkit-scrollbar {
+            width: 0px;
+            height: 16px;
+            display: block !important;
+          }
+          
+          .education-scrollbar::-webkit-scrollbar-track {
+            background: #e5e7eb;
+            border-radius: 6px;
+            display: none;
+            border: 2px solid #d1d5db;
+          }
+          
+          .education-scrollbar:hover::-webkit-scrollbar-track {
+            display: block !important;
+          }
+          
+          .education-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #10b981;
+            border-radius: 6px;
+            border: 2px solid #f1f5f9;
+            display: none;
+          }
+          
+          .education-scrollbar:hover::-webkit-scrollbar-thumb {
+            display: block !important;
+          }
+          
+          .education-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #059669;
+          }
+          
+          .education-scrollbar::-webkit-scrollbar-corner {
+            background: #f1f5f9;
+            display: none;
+          }
+          
+          .education-scrollbar:hover::-webkit-scrollbar-corner {
+            display: block;
+          }
+        `}</style>
       {/* Sticky Header */}
 
       {/* Main Content Container - Split Layout */}
-      <div className="flex h-full" style={{ height: 'calc(100vh - 120px)' }}>
+      <div className="flex h-full" style={{ height: 'calc(100vh - 96px)' }}>
                   {/* Chart Section - 65% width */}
-          <div style={{ width: '65%' }} className="flex flex-col h-full">
+          <div style={{ width: '68%' }} className="flex flex-col h-full">
             {/* Chart Scrollable Container */}
-          <div 
-            ref={scrollContainerRef}
-            className="overflow-x-auto overflow-y-auto"
-            onScroll={handleScroll}
-            style={{ height: 'calc(100vh - 20px)' }}
-          >
+                      <div 
+              ref={scrollContainerRef}
+              className="overflow-x-scroll overflow-y-hidden education-scrollbar"
+              onScroll={handleScroll}
+              onWheel={handleWheel}
+              style={{ 
+                height: 'calc(100vh - 120px)',
+                paddingBottom: '20px',
+                scrollbarWidth: 'thin',
+                scrollbarColor: '#10b981 #f1f5f9',
+                overflowX: 'scroll',
+              }}
+            >
         {(() => {
           // Generate the continuous chart path across all units
           const chartWidth = chapters.length * 800 - 100; // Total width minus padding
@@ -284,40 +463,40 @@ export default function EducationPage() {
               className="relative"
               style={{ 
                 width: `${chapters.length * 800}px`,
-                height: `${600 + (chapters.length * 100)}px` // Much smaller height to move content up
+                height: `${300 + (chapters.length * 40)}px` // Much smaller to force scrollbar into viewport
               }}
             >
                               {/* Continuous connecting line between units - render first so circles appear on top */}
                 <div className="absolute top-32 left-8">
                 <svg 
                   width={chartWidth + 100} 
-                  height={600 + (chapters.length * 100)}
+                  height={300 + (chapters.length * 40)}
                   className="overflow-visible"
                 >
                   {/* Continuous stock chart line spanning all units */}
-                  <path
-                    d={(() => {
-                      // Use the same positioning as the circles
-                      return allPoints.map((point, index) => {
-                        const chapterIndex = point.chapterIndex;
-                        const verticalOffset = (chapters.length - 1 - chapterIndex) * 250; // Match unit positioning
-                        
-                        // Use the same Y position as the circles, with unit offset
-                        const adjustedY = point.y + verticalOffset; // Match the circle positioning exactly
-                        
-                        // Adjust X position to match circle positioning within units
-                        const relativeX = (point.x % 800) * (750 / 800);
-                        const unitOffsetX = chapterIndex * 800;
-                        const adjustedX = unitOffsetX + relativeX;
-                        
-                        return `${index === 0 ? 'M' : 'L'} ${adjustedX} ${adjustedY}`;
-                      }).join(' ');
-                    })()}
-                    fill="none"
-                    stroke="#10b981"
-                    strokeWidth="4"
-                    className="drop-shadow-sm"
-                  />
+                                              <path
+                              d={(() => {
+                                // Use the same positioning as the circles
+                                return allPoints.map((point, index) => {
+                                  const chapterIndex = point.chapterIndex;
+                                  const verticalOffset = (chapters.length - 1 - chapterIndex) * 250; // Match unit positioning
+                                  
+                                  // Use the same Y position as the circles, with unit offset
+                                  const adjustedY = point.y + verticalOffset; // Match the circle positioning exactly
+                                  
+                                  // Adjust X position to match circle positioning within units
+                                  const relativeX = (point.x % 800) * (750 / 800);
+                                  const unitOffsetX = chapterIndex * 800;
+                                  const adjustedX = unitOffsetX + relativeX;
+                                  
+                                  return `${index === 0 ? 'M' : 'L'} ${adjustedX} ${adjustedY}`;
+                                }).join(' ');
+                              })()}
+                              fill="none"
+                              stroke="#4ade80"
+                              strokeWidth="4"
+                              className="drop-shadow-sm"
+                            />
                 </svg>
               </div>
 
@@ -341,8 +520,28 @@ export default function EducationPage() {
                     }}
                   >
                     {/* Unit Header */}
-                    <div className="absolute top-12 left-8 right-8 z-10 text-center px-24">
-                      <div className="bg-emerald-500 rounded-xl px-2 py-2 shadow-lg ">
+                    <div className="absolute top-2 left-8 right-8 z-10 text-center px-24">
+                      {/* Animated Arrow and Text - Only for first unit */}
+                      {chapterIndex === 0 && (
+                        <>
+                          <div className="flex justify-end mb-2">
+                            <div className="animate-bounce-x">
+                              <svg className="w-12 h-12 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                              </svg>
+                            </div>
+                          </div>
+                          
+                          {/* Scroll instruction text */}
+                          <div className="flex justify-end mb-12 -mt-4">
+                              <p className="text-sm text-green-500 font-medium">
+                              Scroll right or up to view more chapters
+                            </p>
+                          </div>
+                        </>
+                      )}
+                      
+                      <div className="bg-green-500 rounded-xl px-2 py-2 shadow-lg ">
                         <h2 className="text-2xl font-bold text-white">
                           Unit {chapter.order_index}: {chapter.title}
                         </h2>
@@ -386,6 +585,8 @@ export default function EducationPage() {
                               isCompleted={isCompleted}
                               isLocked={isLocked}
                               isCurrent={isCurrent}
+                              lessonIndex={lessonIdx}
+                              totalLessonsInUnit={chapterLessons.length}
                               onClick={() => {
                                 if (!isLocked) {
                                   console.log(`Navigate to lesson: ${lesson.title}`);
@@ -396,12 +597,14 @@ export default function EducationPage() {
                           );
                         })}
                       </svg>
+                      
+
                     </div>
 
                     {/* Vertical divider line at the end of this unit (except for last unit) */}
                     {chapterIndex < chapters.length - 1 && (
                       <div 
-                        className="absolute -top-100 right-0 w-0.5 h-296 opacity-60"
+                        className="absolute -top-10 right-0 w-0.5 h-296 opacity-60"
                         style={{
                           background: 'repeating-linear-gradient(to bottom, #9ca3af 0, #9ca3af 8px, transparent 8px, transparent 12px)'
                         }}
@@ -419,8 +622,8 @@ export default function EducationPage() {
         </div>
 
         {/* Leaderboard Section - 35% width */}
-        <div className="w-[35%] bg-gray-50 overflow-y-auto border-l border-gray-200">
-          <div className="p-6">
+        <div className="w-[32%] bg-gray-50 overflow-y-auto border-l border-gray-200">
+          <div className="p-4">
             {/* Daily Quests Section */}
             <div className="mb-8">
               <h3 className="text-xl font-bold text-gray-800 mb-4">Daily Quests</h3>

@@ -24,7 +24,7 @@ export default function StudentLayout({ children, profile }: StudentLayoutProps)
       <Sidebar userType="student" />
       <main className="pl-64">
         <Header userType="student" profile={profile} />
-        <div className="p-6">
+        <div className="px-2" style={{ transform: 'translateY(96px)' }}>
           {children}
         </div>
       </main>

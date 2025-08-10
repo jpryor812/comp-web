@@ -134,7 +134,7 @@ export default function Header({ userType = 'student', profile }: HeaderProps) {
   );
 
   return (
-    <header className={`sticky top-0 z-30 bg-white/70 backdrop-blur-lg border-b border-gray-200 flex items-center justify-between px-6 py-3 h-24 w-full ${
+    <header className={`fixed top-0 left-64 z-30 bg-white/70 backdrop-blur-lg border-b border-gray-200 flex items-center justify-between px-6 py-1 h-24 w-full ${
       userType === 'student' ? 'border-blue-200' : 'border-emerald-200'
     }`}>
       {/* Main Content Area */}

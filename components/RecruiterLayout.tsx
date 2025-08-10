@@ -24,7 +24,7 @@ export default function RecruiterLayout({ children, profile }: RecruiterLayoutPr
       <Sidebar userType="recruiter" />
       <main className="pl-64">
         <Header userType="recruiter" profile={profile} />
-        <div className="p-6">
+        <div className="p-0">
           {children}
         </div>
       </main>
