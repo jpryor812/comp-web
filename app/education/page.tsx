@@ -38,18 +38,18 @@ const generateContinuousStockChartPath = (chapters: EducationChapter[], chartWid
   
                 // Predefined Y positions for each circle - creates smooth upward trend
               const yPositions = [
-                // Unit 1 (7 lessons) - starts lower, gentle upward trend
-                351, 288, 297, 256.5, 283.5, 229.5, 198,
-                // Unit 2 (6 lessons) - continues upward with some variation
-                288, 234, 265.5, 220.5, 198, 130.5,
-                // Unit 3 (8 lessons) - higher position, more variation
-                252, 229.5, 256.5, 216, 198, 211.5, 180, 157.5,
-                // Unit 4 (5 lessons) - continues climbing
-                261, 265.5, 184.5, 171, 166.5,
-                // Unit 5 (9 lessons) - higher still
-                144, 139.5, 148.5, 135, 130.5, 139.5, 126, 121.5, 117,
-                // Unit 6 (6 lessons) - near the top
-                94.5, 90, 99, 85.5, 81, 76.5
+                // Unit 1 (7 lessons) - starts lower, more dramatic variation
+                360, 240, 300, 260, 310, 200, 160,
+                // Unit 2 (6 lessons) - continues upward with bigger swings
+                320, 260, 300, 230, 200, 120,
+                // Unit 3 (8 lessons) - higher position, more dramatic variation
+                280, 250, 290, 220, 200, 230, 170, 140,
+                // Unit 4 (5 lessons) - continues climbing with bigger drops
+                290, 300, 180, 160, 150,
+                // Unit 5 (9 lessons) - higher still with more variance
+                130, 125, 140, 115, 110, 125, 100, 95, 85,
+                // Unit 6 (6 lessons) - near the top with final dramatic swings
+                70, 65, 80, 60, 55, 45
               ];
   
   chapters.forEach((chapter, chapterIndex) => {
@@ -122,7 +122,7 @@ const LessonCircle = ({
   
   const numberColor = isCompleted ? "black" : "white";
   return (
-    <g style={{ zIndex: 10 }}>
+    <g style={{ zIndex: 10 }} className="group">
       {/* 3D Circle with gradient and shadow */}
       <defs>
         <filter id={`shadow-${lesson.id}`} x="-50%" y="-50%" width="200%" height="200%">
@@ -148,7 +148,7 @@ const LessonCircle = ({
             stroke="white"
             strokeWidth={3.6}
             filter={`url(#shadow-${lesson.id})`}
-            className={`transition-all duration-200 ${!isLocked ? 'cursor-pointer hover:scale-110' : 'cursor-not-allowed'}`}
+            className={`${!isLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
             onClick={!isLocked ? onClick : undefined}
           />
           {/* Inner highlight for 3D effect */}
@@ -169,6 +169,20 @@ const LessonCircle = ({
           >
             {lesson.order_index}
           </text>
+          
+          {/* Tooltip for regular lessons */}
+          <foreignObject x={x-60} y={y-80} width={120} height={60} style={{ pointerEvents: 'none' }}>
+            <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
+              {lesson.order_index === 1 && "Introduction to Stocks"}
+              {lesson.order_index === 2 && "Market Fundamentals"}
+              {lesson.order_index === 3 && "Technical Analysis"}
+              {lesson.order_index === 4 && "Risk Management"}
+              {lesson.order_index === 5 && "Portfolio Strategy"}
+              {lesson.order_index === 6 && "Advanced Trading"}
+              {lesson.order_index === 7 && "Market Psychology"}
+              {lesson.order_index === 8 && "Final Assessment"}
+            </div>
+          </foreignObject>
         </g>
       ) : isMoneyLesson ? (
         // Money bag icon for money lessons
@@ -181,7 +195,7 @@ const LessonCircle = ({
             stroke="white"
             strokeWidth={3.6}
             filter={`url(#shadow-${lesson.id})`}
-            className={`transition-all duration-200 ${!isLocked ? 'cursor-pointer hover:scale-110' : 'cursor-not-allowed'}`}
+            className={`${!isLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
             onClick={!isLocked ? onClick : undefined}
           />
           
@@ -200,6 +214,21 @@ const LessonCircle = ({
               <Coins size={28.8} color={numberColor} />
             </div>
           </foreignObject>
+          
+          {/* Tooltip for money lessons */}
+          <foreignObject x={x-80} y={y-80} width={160} height={60} style={{ pointerEvents: 'none' }}>
+            <div className="bg-gray-800 text-yellow-400 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
+              <div className="font-bold text-yellow-300">Dividend Level</div>
+              {lesson.order_index === 1 && "Earn $5 - Stock Basics"}
+              {lesson.order_index === 2 && "Earn $10 - Market Analysis"}
+              {lesson.order_index === 3 && "Earn $15 - Trading Skills"}
+              {lesson.order_index === 4 && "Earn $20 - Advanced Concepts"}
+              {lesson.order_index === 5 && "Earn $25 - Portfolio Mastery"}
+              {lesson.order_index === 6 && "Earn $30 - Expert Trading"}
+              {lesson.order_index === 7 && "Earn $35 - Market Psychology"}
+              {lesson.order_index === 8 && "Earn $40 - Final Challenge"}
+            </div>
+          </foreignObject>
         </g>
       ) : (
         // Regular circle for other lessons
@@ -212,7 +241,7 @@ const LessonCircle = ({
             stroke="white"
             strokeWidth={3.6}
             filter={`url(#shadow-${lesson.id})`}
-            className={`transition-all duration-200 ${!isLocked ? 'cursor-pointer hover:scale-110' : 'cursor-not-allowed'}`}
+            className={`${!isLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
             onClick={!isLocked ? onClick : undefined}
           />
           
@@ -237,6 +266,20 @@ const LessonCircle = ({
           >
             {lesson.order_index}
           </text>
+          
+          {/* Tooltip for regular lessons */}
+          <foreignObject x={x-60} y={y-80} width={120} height={60} style={{ pointerEvents: 'none' }}>
+            <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
+              {lesson.order_index === 1 && "Introduction to Stocks"}
+              {lesson.order_index === 2 && "Market Fundamentals"}
+              {lesson.order_index === 3 && "Technical Analysis"}
+              {lesson.order_index === 4 && "Risk Management"}
+              {lesson.order_index === 5 && "Portfolio Strategy"}
+              {lesson.order_index === 6 && "Advanced Trading"}
+              {lesson.order_index === 7 && "Market Psychology"}
+              {lesson.order_index === 8 && "Final Assessment"}
+            </div>
+          </foreignObject>
         </g>
       )}
       
@@ -431,7 +474,7 @@ export default function EducationPage() {
       {/* Main Content Container - Split Layout */}
       <div className="flex h-full" style={{ height: 'calc(100vh - 96px)' }}>
                   {/* Chart Section - 65% width */}
-          <div style={{ width: '68%' }} className="flex flex-col h-full">
+          <div style={{ width: '70%' }} className="flex flex-col h-full">
             {/* Chart Scrollable Container */}
                       <div 
               ref={scrollContainerRef}
@@ -462,14 +505,15 @@ export default function EducationPage() {
             <div 
               className="relative"
               style={{ 
-                width: `${chapters.length * 800}px`,
-                height: `${300 + (chapters.length * 40)}px` // Much smaller to force scrollbar into viewport
+                width: `${Math.max(chapters.length * 800, 2000)}px`,
+                height: `${300 + (chapters.length * 40)}px`, // Much smaller to force scrollbar into viewport
+                paddingLeft: '16px'
               }}
             >
                               {/* Continuous connecting line between units - render first so circles appear on top */}
                 <div className="absolute top-32 left-8">
                 <svg 
-                  width={chartWidth + 100} 
+                  width={Math.max(chartWidth + 100, 2100)} 
                   height={300 + (chapters.length * 40)}
                   className="overflow-visible"
                 >
@@ -486,7 +530,7 @@ export default function EducationPage() {
                                   
                                   // Adjust X position to match circle positioning within units
                                   const relativeX = (point.x % 800) * (750 / 800);
-                                  const unitOffsetX = chapterIndex * 800;
+                                  const unitOffsetX = (chapterIndex * 800) + 32; // Add the same 32px offset as the unit sections
                                   const adjustedX = unitOffsetX + relativeX;
                                   
                                   return `${index === 0 ? 'M' : 'L'} ${adjustedX} ${adjustedY}`;
@@ -513,7 +557,7 @@ export default function EducationPage() {
                     key={chapter.id}
                     className="absolute"
                     style={{ 
-                      left: `${chapterIndex * 800}px`,
+                      left: `${(chapterIndex * 800) + 32}px`,
                       top: `${50 + verticalOffset}px`, // First unit at bottom, others go up
                       width: '800px',
                       height: '600px'
@@ -524,6 +568,26 @@ export default function EducationPage() {
                       {/* Animated Arrow and Text - Only for first unit */}
                       {chapterIndex === 0 && (
                         <>
+                          {/* Progress stats in top left */}
+                          <div className="fixed top-8 left-8 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-lg border border-green-200 z-50">
+                            <div className="text-xs font-semibold text-gray-700 mb-2">Your Progress</div>
+                            <div className="space-y-2">
+                              <div className="flex items-center space-x-2">
+                                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                <span className="text-sm font-medium text-gray-800">7/104</span>
+                                <span className="text-xs text-gray-600">modules completed</span>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                                <span className="text-sm font-bold text-yellow-600">$98</span>
+                                <span className="text-xs text-gray-600">left to earn</span>
+                              </div>
+                            </div>
+                            <div className="mt-2 text-xs text-green-600 font-medium">
+                              🚀 Keep going! You're crushing it!
+                            </div>
+                          </div>
+                          
                           <div className="flex justify-end mb-2">
                             <div className="animate-bounce-x">
                               <svg className="w-12 h-12 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -621,8 +685,8 @@ export default function EducationPage() {
 
         </div>
 
-        {/* Leaderboard Section - 35% width */}
-        <div className="w-[32%] bg-gray-50 overflow-y-auto border-l border-gray-200">
+        {/* Leaderboard Section - 25% width */}
+        <div className="w-[30%] bg-gray-50 overflow-y-auto border-l border-gray-200">
           <div className="p-4">
             {/* Daily Quests Section */}
             <div className="mb-8">
