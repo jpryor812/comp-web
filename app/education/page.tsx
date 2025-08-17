@@ -19,13 +19,7 @@ const seededRandom = (seed: number) => {
 };
 
 // Generate continuous stock chart path with hardcoded lessons per unit for styling
-const generateContinuousStockChartPath = (chapters: EducationChapter[], chartWidth: number, chartHeight: number) => {
-  // Hardcode 5-10 lessons per unit for now
-  const lessonsPerUnit = [7, 6, 8, 5, 9, 6]; // Different amounts per unit
-  const totalLessons = chapters.reduce((sum, _, index) => sum + (lessonsPerUnit[index] || 6), 0);
-  
-  if (totalLessons === 0) return { allPoints: [] };
-  
+const generateContinuousStockChartPath = (chapters: EducationChapter[], lessonsByChapter: { [chapterId: string]: any[] }, chartWidth: number, chartHeight: number) => {
   const path: Array<{
     x: number;
     y: number;
@@ -33,7 +27,7 @@ const generateContinuousStockChartPath = (chapters: EducationChapter[], chartWid
     lessonIndex: number;
     lesson: { id: string; order_index: number; title: string };
   }> = [];
-  const stepX = chartWidth / Math.max(totalLessons - 1, 1);
+  
   let globalLessonIndex = 0;
   
                 // Predefined Y positions for each circle - creates smooth upward trend
@@ -53,32 +47,35 @@ const generateContinuousStockChartPath = (chapters: EducationChapter[], chartWid
               ];
   
   chapters.forEach((chapter, chapterIndex) => {
-    const numLessons = lessonsPerUnit[chapterIndex] || 6;
+    // Get real lessons for this chapter from Supabase
+    const chapterLessons = lessonsByChapter[chapter.id] || [];
     
-    // Generate lessons for this chapter
-    for (let localIndex = 0; localIndex < numLessons; localIndex++) {
-      const x = globalLessonIndex * stepX;
+    // Calculate equidistant spacing within the unit container (750px width)
+    const unitWidth = 750;
+    const spacing = chapterLessons.length > 1 ? unitWidth / (chapterLessons.length - 1) : unitWidth / 2;
+    
+    // Generate lessons for this chapter using real data
+    chapterLessons.forEach((lesson: any, localIndex: number) => {
+      // Calculate X position within the unit container
+      const x = localIndex * spacing;
       
-      // Use predefined Y position
-      const y = yPositions[globalLessonIndex] || 100;
-      
-      // Create fake lesson data
-      const lesson = {
-        id: `lesson-${chapterIndex}-${localIndex}`,
-        order_index: localIndex + 1,
-        title: `Lesson ${localIndex + 1}`
-      };
+      // Use predefined Y position - ensure we don't go beyond the array
+      const y = yPositions[globalLessonIndex] || yPositions[yPositions.length - 1] || 100;
       
       path.push({ 
         x, 
         y, 
         chapterIndex, 
         lessonIndex: localIndex,
-        lesson 
+        lesson: {
+          id: lesson.id,
+          order_index: lesson.order_index,
+          title: lesson.title
+        }
       });
       
       globalLessonIndex++;
-    }
+    });
   });
   
   return { allPoints: path };
@@ -170,17 +167,11 @@ const LessonCircle = ({
             {lesson.order_index}
           </text>
           
-          {/* Tooltip for regular lessons */}
+          {/* Tooltip for star lessons */}
           <foreignObject x={x-60} y={y-80} width={120} height={60} style={{ pointerEvents: 'none' }}>
             <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
-              {lesson.order_index === 1 && "Introduction to Stocks"}
-              {lesson.order_index === 2 && "Market Fundamentals"}
-              {lesson.order_index === 3 && "Technical Analysis"}
-              {lesson.order_index === 4 && "Risk Management"}
-              {lesson.order_index === 5 && "Portfolio Strategy"}
-              {lesson.order_index === 6 && "Advanced Trading"}
-              {lesson.order_index === 7 && "Market Psychology"}
-              {lesson.order_index === 8 && "Final Assessment"}
+              <div className="font-bold text-blue-300">Unit Complete!</div>
+              {lesson.title}
             </div>
           </foreignObject>
         </g>
@@ -219,14 +210,7 @@ const LessonCircle = ({
           <foreignObject x={x-80} y={y-80} width={160} height={60} style={{ pointerEvents: 'none' }}>
             <div className="bg-gray-800 text-yellow-400 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
               <div className="font-bold text-yellow-300">Dividend Level</div>
-              {lesson.order_index === 1 && "Earn $5 - Stock Basics"}
-              {lesson.order_index === 2 && "Earn $10 - Market Analysis"}
-              {lesson.order_index === 3 && "Earn $15 - Trading Skills"}
-              {lesson.order_index === 4 && "Earn $20 - Advanced Concepts"}
-              {lesson.order_index === 5 && "Earn $25 - Portfolio Mastery"}
-              {lesson.order_index === 6 && "Earn $30 - Expert Trading"}
-              {lesson.order_index === 7 && "Earn $35 - Market Psychology"}
-              {lesson.order_index === 8 && "Earn $40 - Final Challenge"}
+              {lesson.title}
             </div>
           </foreignObject>
         </g>
@@ -270,14 +254,7 @@ const LessonCircle = ({
           {/* Tooltip for regular lessons */}
           <foreignObject x={x-60} y={y-80} width={120} height={60} style={{ pointerEvents: 'none' }}>
             <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
-              {lesson.order_index === 1 && "Introduction to Stocks"}
-              {lesson.order_index === 2 && "Market Fundamentals"}
-              {lesson.order_index === 3 && "Technical Analysis"}
-              {lesson.order_index === 4 && "Risk Management"}
-              {lesson.order_index === 5 && "Portfolio Strategy"}
-              {lesson.order_index === 6 && "Advanced Trading"}
-              {lesson.order_index === 7 && "Market Psychology"}
-              {lesson.order_index === 8 && "Final Assessment"}
+              {lesson.title}
             </div>
           </foreignObject>
         </g>
@@ -494,7 +471,7 @@ export default function EducationPage() {
           const chartWidth = chapters.length * 800 - 100; // Total width minus padding
           const chartHeight = 400;
           const svgHeight = 600;
-          const { allPoints } = generateContinuousStockChartPath(chapters, chartWidth, chartHeight);
+          const { allPoints } = generateContinuousStockChartPath(chapters, lessonsByChapter, chartWidth, chartHeight);
           
           // Create SVG path string for the continuous line
           const pathString = allPoints.map((point, index) => 
@@ -654,7 +631,7 @@ export default function EducationPage() {
                               onClick={() => {
                                 if (!isLocked) {
                                   console.log(`Navigate to lesson: ${lesson.title}`);
-                                  // router.push(`/lesson/${lesson.id}`);
+                                  router.push(`/lesson/${lesson.id}`);
                                 }
                               }}
                             />

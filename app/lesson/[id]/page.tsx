@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { supabase, fetchQuizQuestions, fetchQuizOptions, fetchEducationLessons } from '@/utils/supabase';
+import { supabase, fetchQuizQuestions, fetchQuizOptions, fetchEducationLessons, fetchEducationParagraphs } from '@/utils/supabase';
 import { Trophy, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -10,6 +10,8 @@ export default function LessonPage() {
   const params = useParams();
   const router = useRouter();
   const [lesson, setLesson] = useState<{ title: string; content: string } | null>(null);
+  const [paragraphs, setParagraphs] = useState<any[]>([]);
+  const [currentParagraphIndex, setCurrentParagraphIndex] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // Quiz state
@@ -124,6 +126,11 @@ export default function LessonPage() {
         .single();
       setLesson(lessonData);
 
+      // Fetch paragraphs for this lesson
+      const paragraphsData = await fetchEducationParagraphs(params.id as string);
+      setParagraphs(paragraphsData);
+      setCurrentParagraphIndex(0);
+
       // Fetch all lessons in this chapter
       if (lessonData?.chapter_id) {
         const lessons = await fetchEducationLessons();
@@ -171,13 +178,13 @@ export default function LessonPage() {
     options.filter(opt => opt.question_id === questionId);
 
   // Calculate progress
-  let totalSteps = allLessons.length;
-  let currentStep = currentLessonIndex + 1; // 1-based
+  let totalSteps = paragraphs.length;
+  let currentStep = currentParagraphIndex + 1; // 1-based
 
   if (showQuiz && totalSteps > 0) {
     // If on quiz, count as the next step
-    currentStep = currentLessonIndex + 2;
-    totalSteps = allLessons.length + 1; // lessons + quizzes
+    currentStep = paragraphs.length + 1;
+    totalSteps = paragraphs.length + 1; // paragraphs + quiz
   }
   const progressPercent = Math.min((currentStep / totalSteps) * 100, 100);
 
@@ -198,9 +205,20 @@ export default function LessonPage() {
         <>
           <div className="bg-white rounded-xl shadow-lg p-8 mb-6">
             <h1 className="text-2xl font-bold mb-4">{lesson.title}</h1>
-            <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
-              {lesson.content.replace(/\/n/g, '\n')}
-            </div>
+            {paragraphs.length > 0 ? (
+              <>
+                <div className="mb-4 text-sm text-gray-500">
+                  Paragraph {currentParagraphIndex + 1} of {paragraphs.length}
+                </div>
+                <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
+                  {paragraphs[currentParagraphIndex]?.content || 'No content available'}
+                </div>
+              </>
+            ) : (
+              <div className="prose text-lg text-gray-500">
+                No paragraphs available for this lesson.
+              </div>
+            )}
           </div>
           
           {/* Next button with arrow */}
@@ -209,6 +227,12 @@ export default function LessonPage() {
               className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 hover:bg-purple-700 transition-colors"
               disabled={savingCompletion}
               onClick={async () => {
+                // If there are more paragraphs, go to next paragraph
+                if (paragraphs.length > 0 && currentParagraphIndex < paragraphs.length - 1) {
+                  setCurrentParagraphIndex(currentParagraphIndex + 1);
+                  return;
+                }
+                
                 // If there is a quiz AND at least one question, show the quiz
                 if (quiz && questions.length > 0) {
                   setShowQuiz(true);
@@ -234,7 +258,8 @@ export default function LessonPage() {
                 }
               }}
             >
-              {savingCompletion ? 'Saving...' : 'Next'}
+              {savingCompletion ? 'Saving...' : 
+                paragraphs.length > 0 && currentParagraphIndex < paragraphs.length - 1 ? 'Next Paragraph' : 'Next'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

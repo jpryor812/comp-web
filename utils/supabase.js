@@ -287,6 +287,21 @@ export async function fetchChallengeOptions() {
     return data;
   }
 
+  export async function fetchEducationParagraphs(lessonId) {
+    const { data, error } = await supabase
+      .from('education_paragraphs')
+      .select('id, lesson_id, content, order_index')
+      .eq('lesson_id', lessonId)
+      .order('order_index', { ascending: true });
+
+    if (error) {
+      console.error('❌ Error in fetchEducationParagraphs:', error);
+      return [];
+    }
+    
+    return data;
+  }
+
 
   // Fetch questions for a quiz
   export async function fetchQuizQuestions(lessonId) {

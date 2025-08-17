@@ -39,6 +39,12 @@ export function fetchEducationModulesWithDescriptions(): Promise<any>;
 export function fetchChallengesWithDescriptions(): Promise<any>;
 
 export function fetchEducationLessons(): Promise<any>;
+export function fetchEducationParagraphs(lessonId: string): Promise<Array<{
+  id: string;
+  lesson_id: string;
+  content: string;
+  order_index: number;
+}>>;
 
 export function fetchQuizQuestions(lessonId: string): Promise<any>;
 
