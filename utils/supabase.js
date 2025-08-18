@@ -290,7 +290,7 @@ export async function fetchChallengeOptions() {
   export async function fetchEducationParagraphs(lessonId) {
     const { data, error } = await supabase
       .from('education_paragraphs')
-      .select('id, lesson_id, content, order_index')
+      .select('id, lesson_id, content, order_index, main_idea')
       .eq('lesson_id', lessonId)
       .order('order_index', { ascending: true });
 

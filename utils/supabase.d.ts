@@ -44,6 +44,7 @@ export function fetchEducationParagraphs(lessonId: string): Promise<Array<{
   lesson_id: string;
   content: string;
   order_index: number;
+  main_idea?: string;
 }>>;
 
 export function fetchQuizQuestions(lessonId: string): Promise<any>;

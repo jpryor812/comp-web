@@ -189,8 +189,8 @@ export default function LessonPage() {
   const progressPercent = Math.min((currentStep / totalSteps) * 100, 100);
 
   return (
-    <div className="max-w-2xl mx-auto p-8">
-      <div className="w-full max-w-2xl mx-auto flex items-center px-2 pt-2 pb-4">
+    <div className="max-w-6xl mx-auto p-8">
+      <div className="w-full max-w-6xl mx-auto flex items-center px-2 pt-2 pb-4">
         <div className="flex-1 mr-2">
           <div className="w-full h-3 bg-gray-200 rounded-full relative">
             <div
@@ -202,68 +202,120 @@ export default function LessonPage() {
         <Trophy className="h-6 w-6 text-yellow-500 ml-2" />
       </div>
       {!showQuiz ? (
-        <>
-          <div className="bg-white rounded-xl shadow-lg p-8 mb-6">
-            <h1 className="text-2xl font-bold mb-4">{lesson.title}</h1>
-            {paragraphs.length > 0 ? (
-              <>
-                <div className="mb-4 text-sm text-gray-500">
-                  Paragraph {currentParagraphIndex + 1} of {paragraphs.length}
+        <div className="flex gap-8">
+          {/* Main Content - Left Side */}
+          <div className="flex-1">
+            <div className="bg-white rounded-xl shadow-lg p-8 mb-6">
+              <h1 className="text-2xl font-bold mb-4">{lesson.title}</h1>
+              {paragraphs.length > 0 ? (
+                <>
+                  <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
+                    {paragraphs[currentParagraphIndex]?.content || 'No content available'}
+                  </div>
+                </>
+              ) : (
+                <div className="prose text-lg text-gray-500">
+                  No paragraphs available for this lesson.
                 </div>
-                <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
-                  {paragraphs[currentParagraphIndex]?.content || 'No content available'}
-                </div>
-              </>
-            ) : (
-              <div className="prose text-lg text-gray-500">
-                No paragraphs available for this lesson.
-              </div>
-            )}
-          </div>
-          
-          {/* Next button with arrow */}
-          <div className="flex justify-end">
-            <button
-              className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 hover:bg-purple-700 transition-colors"
-              disabled={savingCompletion}
-              onClick={async () => {
-                // If there are more paragraphs, go to next paragraph
-                if (paragraphs.length > 0 && currentParagraphIndex < paragraphs.length - 1) {
-                  setCurrentParagraphIndex(currentParagraphIndex + 1);
-                  return;
-                }
-                
-                // If there is a quiz AND at least one question, show the quiz
-                if (quiz && questions.length > 0) {
-                  setShowQuiz(true);
-                } else {
-                  // No quiz, so record lesson completion first
-                  const success = await recordLessonCompletion(params.id as string);
-                  
-                  if (success) {
-                    if (
-                      currentLessonIndex !== -1 &&
-                      allLessons.length > 0 &&
-                      currentLessonIndex < allLessons.length - 1
-                    ) {
-                      // Go to the next lesson
-                      const nextLessonId = allLessons[currentLessonIndex + 1].id;
-                      router.push(`/lesson/${nextLessonId}`);
-                    } else {
-                      alert('Chapter complete! 🎉');
-                    }
-                  } else {
-                    alert('Failed to save lesson progress. Please try again.');
+              )}
+            </div>
+            
+            {/* Next button with arrow */}
+            <div className="flex justify-end">
+              <button
+                className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 hover:bg-purple-700 transition-colors"
+                disabled={savingCompletion}
+                onClick={async () => {
+                  // If there are more paragraphs, go to next paragraph
+                  if (paragraphs.length > 0 && currentParagraphIndex < paragraphs.length - 1) {
+                    setCurrentParagraphIndex(currentParagraphIndex + 1);
+                    return;
                   }
-                }
-              }}
-            >
-              {savingCompletion ? 'Saving...' : 
-                paragraphs.length > 0 && currentParagraphIndex < paragraphs.length - 1 ? 'Next Paragraph' : 'Next'}
-              <ArrowRight className="h-4 w-4" />
-            </button>
+                  
+                  // If there is a quiz AND at least one question, show the quiz
+                  if (quiz && questions.length > 0) {
+                    setShowQuiz(true);
+                  } else {
+                    // No quiz, so record lesson completion first
+                    const success = await recordLessonCompletion(params.id as string);
+                    
+                    if (success) {
+                      if (
+                        currentLessonIndex !== -1 &&
+                        allLessons.length > 0 &&
+                        currentLessonIndex < allLessons.length - 1
+                      ) {
+                        // Go to the next lesson
+                        const nextLessonId = allLessons[currentLessonIndex + 1].id;
+                        router.push(`/lesson/${nextLessonId}`);
+                      } else {
+                        alert('Chapter complete! 🎉');
+                      }
+                    } else {
+                      alert('Failed to save lesson progress. Please try again.');
+                    }
+                  }
+                }}
+              >
+                {savingCompletion ? 'Saving...' : 
+                  paragraphs.length > 0 && currentParagraphIndex < paragraphs.length - 1 ? 'Next' : 'Next'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-        </>
+
+          {/* Notebook Panel - Right Side */}
+          <div className="w-[420px] flex-shrink-0">
+            <div className="bg-white rounded-xl shadow-lg p-4 border-2 border-gray-200">
+              <h3 className="text-lg font-bold mb-4 text-gray-800">📓 Key Points</h3>
+              
+              {/* Notebook Lines */}
+              <div className="space-y-2">
+                {paragraphs.map((paragraph, index) => (
+                  <div 
+                    key={paragraph.id}
+                    className={`relative p-2 rounded-lg transition-all duration-200 cursor-pointer ${
+                      index === currentParagraphIndex 
+                        ? 'bg-blue-50 border-2 border-blue-300 shadow-md' 
+                        : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
+                    }`}
+                    onClick={() => setCurrentParagraphIndex(index)}
+                  >
+                    {/* Notebook line background */}
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-100 to-transparent opacity-20 rounded-lg"></div>
+                    
+                    {/* Content */}
+                    <div className="relative z-10">
+                      <div className="flex items-start gap-3">
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-semibold ${
+                          index === currentParagraphIndex 
+                            ? 'bg-blue-500 text-white' 
+                            : 'bg-gray-300 text-gray-600'
+                        }`}>
+                          {index + 1}
+                        </div>
+                        <div className="flex-1">
+                          <div className={`text-sm font-medium text-gray-800 leading-relaxed transition-all duration-700 ease-out ${
+                            index > currentParagraphIndex 
+                              ? 'blur-sm select-none opacity-60' 
+                              : index === currentParagraphIndex 
+                                ? 'blur-0 opacity-100 scale-105' 
+                                : 'blur-0 opacity-100'
+                          }`}>
+                            {index > currentParagraphIndex 
+                              ? 'Key point will be revealed...' 
+                              : (paragraph.main_idea || `Paragraph ${index + 1}`)
+                            }
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       ) : (
         <div className="flex flex-col items-center w-full relative">
           {/* Back to Lesson button */}
