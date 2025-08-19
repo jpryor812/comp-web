@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase, fetchQuizQuestions, fetchQuizOptions, fetchEducationLessons, fetchEducationParagraphs } from '@/utils/supabase';
-import { Trophy, ArrowRight } from 'lucide-react';
+import { Trophy, ArrowRight, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function LessonPage() {
@@ -12,6 +12,7 @@ export default function LessonPage() {
   const [lesson, setLesson] = useState<{ title: string; content: string } | null>(null);
   const [paragraphs, setParagraphs] = useState<any[]>([]);
   const [currentParagraphIndex, setCurrentParagraphIndex] = useState(0);
+  const [readParagraphs, setReadParagraphs] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
 
   // Quiz state
@@ -28,6 +29,7 @@ export default function LessonPage() {
 
   const [quiz, setQuiz] = useState<any>(null);
   const [savingCompletion, setSavingCompletion] = useState(false);
+  const [showQuizOverlay, setShowQuizOverlay] = useState(false);
 
   // Function to trigger confetti
   const triggerConfetti = () => {
@@ -37,6 +39,13 @@ export default function LessonPage() {
       origin: { y: 0.65, x: 0.58 }
     });
   };
+
+  // Don't mark first paragraph as read initially - it should only be revealed after moving past it
+  // useEffect(() => {
+  //   if (paragraphs.length > 0 && readParagraphs.size === 0) {
+  //     setReadParagraphs(new Set([0]));
+  //   }
+  // }, [paragraphs.length, readParagraphs.size]);
 
   // Function to record lesson completion in database
   const recordLessonCompletion = async (lessonId: string) => {
@@ -142,27 +151,17 @@ export default function LessonPage() {
         setCurrentLessonIndex(idx);
       }
 
-      // Fetch quiz for this lesson
-      const { data: quizData } = await supabase
-        .from('education_quizzes')
-        .select('id')
-        .eq('lesson_id', params.id)
-        .single();
-      setQuiz(quizData);
+        // Fetch quizzes for this lesson (we'll check paragraph-specific quizzes)
+  const { data: quizData } = await supabase
+    .from('education_quizzes')
+    .select('id, paragraph_id')
+    .eq('lesson_id', params.id);
+  setQuiz(quizData);
 
-      if (quizData) {
-        // 2. Fetch questions for this quiz
-        const { data: questions } = await supabase
-          .from('education_quiz_questions')
-          .select('*')
-          .eq('quiz_id', quizData.id)
-          .order('order_index', { ascending: true });
-        setQuestions(questions ?? []);
-
-        // 3. Fetch options for all questions
-        const questionIds = (questions ?? []).map(q => q.id);
-        const optionsData = await fetchQuizOptions(questionIds);
-        setOptions(optionsData ?? []);
+      if (quizData && quizData.length > 0) {
+        // We'll handle quiz fetching when we need it for specific paragraphs
+        // For now, just store the quiz data
+        console.log('Found quizzes for lesson:', quizData);
       }
 
       setLoading(false);
@@ -176,6 +175,38 @@ export default function LessonPage() {
   // Helper to get options for a question
   const getOptions = (questionId: string) =>
     options.filter(opt => opt.question_id === questionId);
+
+  // Helper to check if current paragraph has a quiz and fetch it
+  const checkAndFetchParagraphQuiz = async (paragraphId: string) => {
+    if (!quiz || !Array.isArray(quiz)) return false;
+    
+    const paragraphQuiz = quiz.find(q => q.paragraph_id === paragraphId);
+    if (!paragraphQuiz) return false;
+    
+    try {
+      // Fetch questions for this specific quiz
+      const { data: questionsData } = await supabase
+        .from('education_quiz_questions')
+        .select('*')
+        .eq('quiz_id', paragraphQuiz.id)
+        .order('order_index', { ascending: true });
+      
+      if (questionsData && questionsData.length > 0) {
+        setQuestions(questionsData);
+        
+        // Fetch options for all questions
+        const questionIds = questionsData.map(q => q.id);
+        const optionsData = await fetchQuizOptions(questionIds);
+        setOptions(optionsData ?? []);
+        
+        return true;
+      }
+    } catch (error) {
+      console.error('Error fetching paragraph quiz:', error);
+    }
+    
+    return false;
+  };
 
   // Calculate progress
   let totalSteps = paragraphs.length;
@@ -205,19 +236,70 @@ export default function LessonPage() {
         <div className="flex gap-8">
           {/* Main Content - Left Side */}
           <div className="flex-1">
-            <div className="bg-white rounded-xl shadow-lg p-8 mb-6">
-              <h1 className="text-2xl font-bold mb-4">{lesson.title}</h1>
-              {paragraphs.length > 0 ? (
-                <>
-                  <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
-                    {paragraphs[currentParagraphIndex]?.content || 'No content available'}
+            <div className="bg-white rounded-xl shadow-lg p-8 mb-6 relative overflow-hidden min-h-[400px] transition-all duration-500">
+              <h1 className={`text-2xl font-bold mb-4 transition-all duration-500 ${
+                showQuizOverlay ? 'opacity-0' : 'opacity-100'
+              }`}>{lesson.title}</h1>
+              
+              {/* Paragraph Content */}
+              <div className={`transition-all duration-500 ease-in-out min-h-[300px] ${
+                showQuizOverlay ? 'transform -translate-y-full opacity-0' : 'transform translate-y-0 opacity-100'
+              }`}>
+                {paragraphs.length > 0 ? (
+                  <>
+                    <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
+                      {paragraphs[currentParagraphIndex]?.content || 'No content available'}
+                    </div>
+                  </>
+                ) : (
+                  <div className="prose text-lg text-gray-500">
+                    No paragraphs available for this lesson.
                   </div>
-                </>
-              ) : (
-                <div className="prose text-lg text-gray-500">
-                  No paragraphs available for this lesson.
+                )}
+              </div>
+              
+              {/* Quiz Content */}
+              <div className={`absolute inset-0 p-8 transition-all duration-500 ease-in-out ${
+                showQuizOverlay ? 'transform translate-x-0 opacity-100' : 'transform -translate-x-full opacity-0'
+              }`}>
+                <div className="min-h-full flex flex-col">
+                  <div className="mb-6">
+                    <div className="text-2xl font-extrabold text-gray-900 mb-6">
+                      {questions[currentQuestionIdx]?.question_text || 'Loading question...'}
+                    </div>
+                    <div className="flex flex-col gap-4">
+                      {getOptions(questions[currentQuestionIdx]?.id || '').map(opt => (
+                        <button
+                          key={opt.id}
+                          className={`w-full text-left px-6 py-4 rounded-xl border-2 font-semibold text-lg transition-all
+                            ${selectedOption === opt.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-gray-50 hover:border-blue-300'}
+                            ${checked && selectedOption === opt.id && !isCorrect ? 'border-red-500 bg-red-50' : ''}
+                            ${checked && selectedOption === opt.id && isCorrect ? 'border-green-500 bg-green-50' : ''}`}
+                          disabled={checked}
+                          onClick={() => {
+                            if (!checked) setSelectedOption(opt.id);
+                          }}
+                        >
+                          {opt.option_text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  {/* Feedback */}
+                  {checked && (
+                    <div className="mb-4 text-center">
+                      {isCorrect ? (
+                        <div className="text-green-600 font-bold text-lg mb-1 animate-pulse">Correct! 🎉</div>
+                      ) : (
+                        <div className="text-yellow-500 font-bold text-lg mb-1">Not Quite. Let's Review the Lesson Again!</div>
+                      )}
+                    </div>
+                  )}
+                  
+
                 </div>
-              )}
+              </div>
             </div>
             
             {/* Next button with arrow */}
@@ -226,16 +308,87 @@ export default function LessonPage() {
                 className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 hover:bg-purple-700 transition-colors"
                 disabled={savingCompletion}
                 onClick={async () => {
+                  // If quiz is showing, handle quiz logic
+                  if (showQuizOverlay) {
+                    // If quiz is checked and correct, move to next paragraph
+                    if (checked && isCorrect) {
+                      // Close quiz and move to next paragraph
+                      setShowQuizOverlay(false);
+                      setCurrentQuestionIdx(0);
+                      setSelectedOption(null);
+                      setChecked(false);
+                      setIsCorrect(null);
+                      
+                      // Mark current paragraph as read and go to next
+                      setReadParagraphs(prev => new Set([...prev, currentParagraphIndex]));
+                      if (currentParagraphIndex < paragraphs.length - 1) {
+                        setCurrentParagraphIndex(currentParagraphIndex + 1);
+                      } else if (currentLessonIndex !== -1 && allLessons.length > 0 && currentLessonIndex < allLessons.length - 1) {
+                        const nextLessonId = allLessons[currentLessonIndex + 1].id;
+                        router.push(`/lesson/${nextLessonId}`);
+                      } else {
+                        // Only record lesson completion when we're actually at the end
+                        const success = await recordLessonCompletion(params.id as string);
+                        if (success) {
+                          alert('Chapter complete! 🎉');
+                        } else {
+                          alert('Failed to save lesson progress. Please try again.');
+                        }
+                      }
+                      return;
+                    }
+                    
+                    // If quiz is not checked yet, check the answer
+                    if (!checked) {
+                      if (!selectedOption) return;
+                      setChecked(true);
+                      const correct = getOptions(questions[currentQuestionIdx]?.id || '').find(opt => opt.id === selectedOption)?.is_correct;
+                      setIsCorrect(!!correct);
+                      
+                      // Trigger confetti if answer is correct
+                      if (correct) {
+                        triggerConfetti();
+                      }
+                      return;
+                    }
+                    
+                    // If quiz is checked but incorrect, allow retry
+                    if (checked && !isCorrect) {
+                      setShowQuizOverlay(false);
+                      setCurrentQuestionIdx(0);
+                      setSelectedOption(null);
+                      setChecked(false);
+                      setIsCorrect(null);
+                      return;
+                    }
+                  }
+                  
+                  // Check if current paragraph has a quiz
+                  const currentParagraph = paragraphs[currentParagraphIndex];
+                  if (currentParagraph) {
+                    const hasQuiz = await checkAndFetchParagraphQuiz(currentParagraph.id);
+                    if (hasQuiz) {
+                      // Reset quiz state for new paragraph
+                      setCurrentQuestionIdx(0);
+                      setSelectedOption(null);
+                      setChecked(false);
+                      setIsCorrect(null);
+                      setShowQuizOverlay(true);
+                      return;
+                    }
+                  }
+                  
                   // If there are more paragraphs, go to next paragraph
                   if (paragraphs.length > 0 && currentParagraphIndex < paragraphs.length - 1) {
+                    // Mark current paragraph as read before moving to next
+                    // This will reveal its key point in the right panel
+                    setReadParagraphs(prev => new Set([...prev, currentParagraphIndex]));
                     setCurrentParagraphIndex(currentParagraphIndex + 1);
                     return;
                   }
                   
-                  // If there is a quiz AND at least one question, show the quiz
-                  if (quiz && questions.length > 0) {
-                    setShowQuiz(true);
-                  } else {
+                  // If we're at the last paragraph and no quiz, record completion
+                  if (currentParagraphIndex === paragraphs.length - 1) {
                     // No quiz, so record lesson completion first
                     const success = await recordLessonCompletion(params.id as string);
                     
@@ -258,8 +411,10 @@ export default function LessonPage() {
                 }}
               >
                 {savingCompletion ? 'Saving...' : 
-                  paragraphs.length > 0 && currentParagraphIndex < paragraphs.length - 1 ? 'Next' : 'Next'}
-                <ArrowRight className="h-4 w-4" />
+                  showQuizOverlay && checked && isCorrect ? 'Next' : 
+                  showQuizOverlay ? 'Check' : 'Next'}
+                {showQuizOverlay && checked && isCorrect ? <ArrowRight className="h-4 w-4" /> : 
+                 showQuizOverlay ? <Check className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
               </button>
             </div>
           </div>
@@ -277,9 +432,15 @@ export default function LessonPage() {
                     className={`relative p-2 rounded-lg transition-all duration-200 cursor-pointer ${
                       index === currentParagraphIndex 
                         ? 'bg-blue-50 border-2 border-blue-300 shadow-md' 
-                        : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
+                        : readParagraphs.has(index)
+                          ? 'bg-green-50 border border-green-200 hover:bg-green-100'
+                          : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
                     }`}
-                    onClick={() => setCurrentParagraphIndex(index)}
+                    onClick={() => {
+                      setCurrentParagraphIndex(index);
+                      // Only allow clicking to navigate, not to reveal key points prematurely
+                      // Key points are only revealed after moving past paragraphs
+                    }}
                   >
                     {/* Notebook line background */}
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-100 to-transparent opacity-20 rounded-lg"></div>
@@ -290,21 +451,25 @@ export default function LessonPage() {
                         <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-semibold ${
                           index === currentParagraphIndex 
                             ? 'bg-blue-500 text-white' 
-                            : 'bg-gray-300 text-gray-600'
+                            : readParagraphs.has(index)
+                              ? 'bg-green-500 text-white'
+                              : 'bg-gray-300 text-gray-600'
                         }`}>
                           {index + 1}
                         </div>
                         <div className="flex-1">
                           <div className={`text-sm font-medium text-gray-800 leading-relaxed transition-all duration-700 ease-out ${
-                            index > currentParagraphIndex 
+                            index >= currentParagraphIndex
                               ? 'blur-sm select-none opacity-60' 
-                              : index === currentParagraphIndex 
-                                ? 'blur-0 opacity-100 scale-105' 
-                                : 'blur-0 opacity-100'
+                              : readParagraphs.has(index)
+                                ? 'blur-0 opacity-100' 
+                                : 'blur-sm select-none opacity-60'
                           }`}>
-                            {index > currentParagraphIndex 
+                            {index >= currentParagraphIndex 
                               ? 'Key point will be revealed...' 
-                              : (paragraph.main_idea || `Paragraph ${index + 1}`)
+                              : readParagraphs.has(index)
+                                ? (paragraph.main_idea || `Paragraph ${index + 1}`)
+                                : 'Key point will be revealed...'
                             }
                           </div>
                         </div>
@@ -317,147 +482,10 @@ export default function LessonPage() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center w-full relative">
-          {/* Back to Lesson button */}
-          <button
-            className="absolute -left-50 bg-purple-200 text-sm text-white px-3 py-2 rounded-lg font-semibold shadow hover:bg-purple-400"
-            onClick={() => {
-              setShowQuiz(false);
-              setCurrentQuestionIdx(0);
-              setSelectedOption(null);
-              setChecked(false);
-              setIsCorrect(null);
-            }}
-          >
-            ← Back to Lesson
-          </button>
-          {questions.length > 0 ? (
-            <div className="w-full max-w-xl bg-white rounded-2xl shadow-lg p-8">
-              <div className="mb-6">
-                <div className="text-lg font-bold text-blue-900 mb-2">
-                  Question {currentQuestionIdx + 1} of {questions.length}
-                </div>
-                <div className="text-2xl font-extrabold text-gray-900 mb-6">
-                  {questions[currentQuestionIdx].question_text}
-                </div>
-                <div className="flex flex-col gap-4">
-                  {getOptions(questions[currentQuestionIdx].id).map(opt => (
-                    <button
-                      key={opt.id}
-                      className={`w-full text-left px-6 py-4 rounded-xl border-2 font-semibold text-lg transition-all
-                        ${selectedOption === opt.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-gray-50 hover:border-blue-300'}
-                        ${checked && selectedOption === opt.id && !isCorrect ? 'border-red-500 bg-red-50' : ''}
-                        ${checked && selectedOption === opt.id && isCorrect ? 'border-green-500 bg-green-50' : ''}`}
-                      disabled={checked}
-                      onClick={() => {
-                        if (!checked) setSelectedOption(opt.id);
-                      }}
-                    >
-                      {opt.option_text}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {/* Feedback and navigation */}
-              {checked && (
-                <div className="mb-4 text-center">
-                  {isCorrect ? (
-                    <div className="text-green-600 font-bold text-lg mb-1">Correct!</div>
-                  ) : (
-                    <div className="text-yellow-500 font-bold text-lg mb-1">Not Quite. Let's Review the Lesson Again!</div>
-                  )}
-                </div>
-              )}
-              <div className="flex gap-4">
-                {!checked ? (
-                  <button
-                    className={`flex-1 py-3 rounded-xl font-bold text-lg transition-colors
-                      ${selectedOption ? 'bg-purple-600 text-white hover:bg-purple-700' : 'bg-purple-200 text-white cursor-not-allowed'}`}
-                    onClick={() => {
-                      if (!selectedOption) return;
-                      setChecked(true);
-                      const correct = getOptions(questions[currentQuestionIdx].id).find(opt => opt.id === selectedOption)?.is_correct;
-                      setIsCorrect(!!correct);
-                      
-                      // Trigger confetti if answer is correct
-                      if (correct) {
-                        triggerConfetti();
-                      }
-                    }}
-                    disabled={!selectedOption}
-                  >
-                    Check
-                  </button>
-                ) : (
-                  // Show 'Next' or 'Review Lesson' on last question, otherwise 'Next'
-                  currentQuestionIdx === questions.length - 1 ? (
-                    isCorrect ? (
-                      <button
-                        className="flex-1 py-3 rounded-xl bg-emerald-500 text-white font-bold text-lg hover:bg-emerald-600 transition-colors"
-                        disabled={savingCompletion}
-                        onClick={async () => {
-                          // Record lesson completion in database
-                          const success = await recordLessonCompletion(params.id as string);
-                          
-                          if (success) {
-                            setShowQuiz(false);
-                            setCurrentQuestionIdx(0);
-                            setSelectedOption(null);
-                            setChecked(false);
-                            setIsCorrect(null);
+        <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-none"></div>
+      )}  
+      
 
-                            // Go to next lesson if it exists
-                            if (currentLessonIndex !== -1 && allLessons.length > 0 && currentLessonIndex < allLessons.length - 1) {
-                              const nextLessonId = allLessons[currentLessonIndex + 1].id;
-                              router.push(`/lesson/${nextLessonId}`);
-                            } else {
-                              // Optionally show a 'Chapter Complete' message or redirect
-                              alert('Chapter complete! 🎉');
-                            }
-                          } else {
-                            alert('Failed to save lesson progress. Please try again.');
-                          }
-                        }}
-                      >
-                        {savingCompletion ? 'Saving...' : 'Next'}
-                      </button>
-                    ) : (
-                      <button
-                        className="flex-1 py-3 rounded-xl bg-yellow-500 text-white font-bold text-lg hover:bg-yellow-600 transition-colors"
-                        onClick={() => {
-                          setShowQuiz(false);
-                          setCurrentQuestionIdx(0);
-                          setSelectedOption(null);
-                          setChecked(false);
-                          setIsCorrect(null);
-                        }}
-                      >
-                        Review Lesson
-                      </button>
-                    )
-                  ) : (
-                    <button
-                      className="flex-1 py-3 rounded-xl bg-emerald-500 text-white font-bold text-lg hover:bg-emerald-600 transition-colors"
-                      onClick={() => {
-                        setChecked(false);
-                        setIsCorrect(null);
-                        setSelectedOption(null);
-                        if (isCorrect && currentQuestionIdx < questions.length - 1) {
-                          setCurrentQuestionIdx(idx => idx + 1);
-                        }
-                      }}
-                    >
-                      Next
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-          ) : (
-            <div>No quiz questions found for this lesson.</div>
-          )}
-        </div>
-      )}
     </div>
   );
 } 
