@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Trophy, Star, BookOpen, BarChart2, Zap, Flame, Play, CheckCircle, Lock, DollarSign, GraduationCap, Coins } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase, fetchEducationModulesWithDescriptions, fetchEducationLessons } from '@/utils/supabase';
+import confetti from 'canvas-confetti';
 
 type EducationChapter = {
   id: string;
@@ -87,6 +88,7 @@ const LessonCircle = ({
   y, 
   lesson, 
   isCompleted, 
+  isNewlyCompleted,
   isLocked, 
   isCurrent, 
   onClick,
@@ -97,6 +99,7 @@ const LessonCircle = ({
   y: number;
   lesson: any;
   isCompleted: boolean;
+  isNewlyCompleted: boolean;
   isLocked: boolean;
   isCurrent: boolean;
   onClick: () => void;
@@ -109,15 +112,15 @@ const LessonCircle = ({
   
   // Get appropriate colors based on lesson type
   let gradientColors = {
-    light: isCompleted ? "#86efac" : "#d1d5db",
-    dark: isCompleted ? "#4ade80" : "#9ca3af"
+    light: (isCompleted && !isNewlyCompleted) ? "#86efac" : "#d1d5db",
+    dark: (isCompleted && !isNewlyCompleted) ? "#4ade80" : "#9ca3af"
   };
   
-  if (isMoneyLesson && isCompleted) {
+  if (isMoneyLesson && isCompleted && !isNewlyCompleted) {
     gradientColors = { light: "#fde047", dark: "#eab308" }; // Gold gradient for money lessons
   }
   
-  const numberColor = isCompleted ? "black" : "white";
+  const numberColor = (isCompleted && !isNewlyCompleted) ? "black" : "white";
   return (
     <g style={{ zIndex: 10 }} className="group">
       {/* 3D Circle with gradient and shadow */}
@@ -129,6 +132,13 @@ const LessonCircle = ({
           <stop offset="0%" stopColor={gradientColors.light} />
           <stop offset="100%" stopColor={gradientColors.dark} />
         </linearGradient>
+        <style>
+          {`
+            #gradient-${lesson.id} stop {
+              transition: stop-color 0.8s ease-in-out;
+            }
+          `}
+        </style>
         <linearGradient id={`inner-glow-${lesson.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="rgba(255,255,255,0.4)" />
           <stop offset="100%" stopColor="rgba(255,255,255,0)" />
@@ -138,16 +148,28 @@ const LessonCircle = ({
       {isLastLesson ? (
         // Star shape for final lesson
         <g>
-          {/* Star path */}
+          {/* Gray background star (always visible) */}
           <path
             d={`M ${x} ${y-33.6} L ${x+9.6} ${y-9.6} L ${x+33.6} ${y-9.6} L ${x+14.4} ${y+9.6} L ${x+19.2} ${y+33.6} L ${x} ${y+19.2} L ${x-19.2} ${y+33.6} L ${x-14.4} ${y+9.6} L ${x-33.6} ${y-9.6} L ${x-9.6} ${y-9.6} Z`}
-            fill={`url(#gradient-${lesson.id})`}
+            fill="#d1d5db"
             stroke="white"
             strokeWidth={3.6}
             filter={`url(#shadow-${lesson.id})`}
             className={`${!isLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
             onClick={!isLocked ? onClick : undefined}
           />
+          
+          {/* Green overlay star (sweeps in from left) */}
+          {isCompleted && !isNewlyCompleted && (
+            <path
+              d={`M ${x} ${y-33.6} L ${x+9.6} ${y-9.6} L ${x+33.6} ${y-9.6} L ${x+14.4} ${y+9.6} L ${x+19.2} ${y+33.6} L ${x} ${y+19.2} L ${x-19.2} ${y+33.6} L ${x-14.4} ${y+9.6} L ${x-33.6} ${y-9.6} L ${x-9.6} ${y-9.6} Z`}
+              fill="#86efac"
+              stroke="white"
+              strokeWidth={3.6}
+              className="lesson-sweep"
+              style={{ pointerEvents: 'none' }}
+            />
+          )}
           {/* Inner highlight for 3D effect */}
           <path
             d={`M ${x} ${y-24} L ${x+7.2} ${y-7.2} L ${x+24} ${y-7.2} L ${x+10.8} ${y+7.2} L ${x+14.4} ${y+24} L ${x} ${y+14.4} L ${x-14.4} ${y+24} L ${x-10.8} ${y+7.2} L ${x-24} ${y-7.2} L ${x-7.2} ${y-7.2} Z`}
@@ -161,7 +183,8 @@ const LessonCircle = ({
             textAnchor="middle"
             fontSize="21.6"
             fontWeight="bold"
-            fill={numberColor}
+            fill={isCompleted && !isNewlyCompleted ? "#3b82f6" : "white"}
+            className={isCompleted && !isNewlyCompleted ? "number-transition" : ""}
             style={{ pointerEvents: 'none' }}
           >
             {lesson.order_index}
@@ -178,17 +201,32 @@ const LessonCircle = ({
       ) : isMoneyLesson ? (
         // Money bag icon for money lessons
         <g>
+          {/* Gray background circle (always visible) */}
           <circle
             cx={x}
             cy={y}
             r={33.6}
-            fill={`url(#gradient-${lesson.id})`}
+            fill="#d1d5db"
             stroke="white"
             strokeWidth={3.6}
             filter={`url(#shadow-${lesson.id})`}
             className={`${!isLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
             onClick={!isLocked ? onClick : undefined}
           />
+          
+          {/* Gold overlay circle (sweeps in from left) */}
+          {isCompleted && !isNewlyCompleted && (
+            <circle
+              cx={x}
+              cy={y}
+              r={33.6}
+              fill="#fde047"
+              stroke="white"
+              strokeWidth={3.6}
+              className="lesson-sweep"
+              style={{ pointerEvents: 'none' }}
+            />
+          )}
           
           {/* Inner highlight for 3D effect */}
           <circle
@@ -202,7 +240,7 @@ const LessonCircle = ({
           {/* Coins icon */}
           <foreignObject x={x-19.2} y={y-19.2} width={38.4} height={38.4}>
             <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Coins size={28.8} color={numberColor} />
+              <Coins size={28.8} color={isCompleted && !isNewlyCompleted ? "#3b82f6" : "white"} />
             </div>
           </foreignObject>
           
@@ -217,17 +255,32 @@ const LessonCircle = ({
       ) : (
         // Regular circle for other lessons
         <g>
+          {/* Gray background circle (always visible) */}
           <circle
             cx={x}
             cy={y}
             r={33.6}
-            fill={`url(#gradient-${lesson.id})`}
+            fill="#d1d5db"
             stroke="white"
             strokeWidth={3.6}
             filter={`url(#shadow-${lesson.id})`}
             className={`${!isLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
             onClick={!isLocked ? onClick : undefined}
           />
+          
+          {/* Green overlay circle (sweeps in from left) */}
+          {isCompleted && !isNewlyCompleted && (
+            <circle
+              cx={x}
+              cy={y}
+              r={33.6}
+              fill="#86efac"
+              stroke="white"
+              strokeWidth={3.6}
+              className="lesson-sweep"
+              style={{ pointerEvents: 'none' }}
+            />
+          )}
           
           {/* Inner highlight for 3D effect */}
           <circle
@@ -245,7 +298,8 @@ const LessonCircle = ({
             textAnchor="middle"
             fontSize="24"
             fontWeight="bold"
-            fill={numberColor}
+            fill={isCompleted && !isNewlyCompleted ? "#3b82f6" : "white"}
+            className={isCompleted && !isNewlyCompleted ? "number-transition" : ""}
             style={{ pointerEvents: 'none' }}
           >
             {lesson.order_index}
@@ -279,14 +333,29 @@ export default function EducationPage() {
   const [chapters, setChapters] = useState<EducationChapter[]>([]);
   const [lessonsByChapter, setLessonsByChapter] = useState<{ [chapterId: string]: any[] }>({});
   const [completedLessons, setCompletedLessons] = useState<Set<string>>(new Set());
+  const [newlyCompletedLessons, setNewlyCompletedLessons] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [pageReady, setPageReady] = useState(false);
   const [currentUnit, setCurrentUnit] = useState<string>('');
   const [scrollX, setScrollX] = useState(0);
 
-  // Calculate total lessons completed and stats (hardcoded for demo)
+  // Calculate total lessons completed and stats from real data
   const lessonsPerUnit = [7, 6, 8, 5, 9, 6];
   const totalLessons = chapters.reduce((sum, _, index) => sum + (lessonsPerUnit[index] || 6), 0);
-  const completedCount = 8; // Hardcoded for demo - first 8 lessons completed
+  const completedCount = completedLessons.size; // Use real completion data
+
+  // Function to trigger confetti for lesson completion
+  const triggerLessonConfetti = (x: number, y: number) => {
+    confetti({
+      particleCount: 50,
+      spread: 60,
+      origin: { 
+        x: (x + 400) / 800, // Convert SVG coordinates to viewport coordinates
+        y: (y + 200) / 600 
+      },
+      colors: ['#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ef4444']
+    });
+  };
 
   useEffect(() => {
     async function fetchData() {
@@ -310,6 +379,26 @@ export default function EducationPage() {
           }
         }
 
+        // Check if user is coming from lesson completion (check URL or session storage)
+        const isFromLessonCompletion = sessionStorage.getItem('lessonJustCompleted');
+        let lessonToAnimate: string | null = null;
+        
+        if (isFromLessonCompletion) {
+          // Get the lesson ID that was just completed
+          lessonToAnimate = sessionStorage.getItem('completedLessonId');
+          sessionStorage.removeItem('lessonJustCompleted');
+          sessionStorage.removeItem('completedLessonId');
+          
+          // Mark this lesson as newly completed for animation
+          if (lessonToAnimate) {
+            setNewlyCompletedLessons(new Set([lessonToAnimate]));
+          }
+        }
+
+        // Check for newly completed lessons (no confetti)
+        const previousCompleted = completedLessons;
+        const newlyCompleted = Array.from(completedLessonIds).filter(id => !previousCompleted.has(id));
+
         // Group lessons by chapter_id and add completion status
         const grouped: { [chapterId: string]: any[] } = {};
         lessonsData.forEach((lesson: any) => {
@@ -330,13 +419,44 @@ export default function EducationPage() {
         setCompletedLessons(completedLessonIds);
         setCurrentUnit(chaptersData[0]?.title || '');
         setLoading(false);
+        
+        // Set page as ready after a small delay to ensure smooth rendering
+        setTimeout(() => {
+          setPageReady(true);
+        }, 300);
       } catch (error) {
         console.error('Error fetching education data:', error);
         setLoading(false);
       }
     }
     fetchData();
+    
+    // Refresh data when page becomes visible (user returns from lesson)
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchData();
+      }
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
+
+  // Animate newly completed lessons after page is ready
+  useEffect(() => {
+    if (pageReady && newlyCompletedLessons.size > 0) {
+      // Wait for page to be fully rendered, then animate the lessons
+      const timer = setTimeout(() => {
+        // Clear the newly completed state to show completed colors
+        setNewlyCompletedLessons(new Set());
+      }, 1000); // 1 second delay to ensure smooth page rendering
+
+      return () => clearTimeout(timer);
+    }
+  }, [pageReady, newlyCompletedLessons]);
 
   // Force re-render after component mounts to fix initial rendering issue
   useEffect(() => {
@@ -396,8 +516,8 @@ export default function EducationPage() {
     </div>
   );
 
-      return (
-      <div className="max-h-screen">
+            return (
+        <div className={`max-h-screen transition-opacity duration-500 ${pageReady ? 'opacity-100' : 'opacity-0'}`}>
         <style jsx>{`
           .education-scrollbar::-webkit-scrollbar {
             width: 0px;
@@ -551,17 +671,19 @@ export default function EducationPage() {
                             <div className="space-y-2">
                               <div className="flex items-center space-x-2">
                                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                                <span className="text-sm font-medium text-gray-800">7/104</span>
+                                <span className="text-sm font-medium text-gray-800">{completedCount}/{totalLessons}</span>
                                 <span className="text-xs text-gray-600">modules completed</span>
                               </div>
                               <div className="flex items-center space-x-2">
                                 <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
-                                <span className="text-sm font-bold text-yellow-600">$98</span>
+                                <span className="text-sm font-bold text-yellow-600">${Math.max(0, 100 - completedCount * 2)}</span>
                                 <span className="text-xs text-gray-600">left to earn</span>
                               </div>
                             </div>
                             <div className="mt-2 text-xs text-green-600 font-medium">
-                              🚀 Keep going! You're crushing it!
+                              {completedCount === 0 ? '🚀 Start your learning journey!' : 
+                               completedCount < totalLessons / 2 ? '🚀 Keep going! You\'re making progress!' :
+                               '🚀 You\'re crushing it! Almost there!'}
                             </div>
                           </div>
                           
@@ -612,10 +734,11 @@ export default function EducationPage() {
                           // Adjust x position to be relative to this unit (0-750px range)
                           const relativeX = (point.x % 800) * (750 / 800);
                           
-                          // For demo purposes, make first few lessons completed, some current, rest locked
-                          const isCompleted = globalIndex < 8;
-                          const isCurrent = globalIndex === 8;
-                          const isLocked = globalIndex > 8;
+                          // Use real completion data from database
+                          const isCompleted = completedLessons.has(lesson.id);
+                          const isNewlyCompleted = newlyCompletedLessons.has(lesson.id);
+                          const isLocked = false; // All lessons are unlocked for now
+                          const isCurrent = !isCompleted && !isLocked;
                           
                           return (
                             <LessonCircle
@@ -624,6 +747,7 @@ export default function EducationPage() {
                               y={point.y}
                               lesson={lesson}
                               isCompleted={isCompleted}
+                              isNewlyCompleted={isNewlyCompleted}
                               isLocked={isLocked}
                               isCurrent={isCurrent}
                               lessonIndex={lessonIdx}

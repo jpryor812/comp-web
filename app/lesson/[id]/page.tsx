@@ -57,6 +57,10 @@ export default function LessonPage() {
       if (!success) {
         console.error('Failed to record lesson completion');
       }
+      
+      // Set session storage to indicate lesson was just completed
+      sessionStorage.setItem('lessonJustCompleted', 'true');
+      sessionStorage.setItem('completedLessonId', params.id as string);
     } catch (error) {
       console.error('Error showing lesson completion:', error);
       // Still show completion even if quote fetch fails
@@ -433,7 +437,7 @@ export default function LessonPage() {
           </div>
           ) : (
             /* Lesson Completion UI */
-            <div className="flex-1">
+            <div className="flex-1 lesson-completion-ui">
               <div className="text-center pt-16">
                 {lessonQuote && (
                   <div className="mb-12 animate-fade-in-up">
@@ -446,10 +450,28 @@ export default function LessonPage() {
                 <div className="animate-fade-in-up-delayed">
 
                   <button
-                    onClick={() => router.push('/education')}
-                    className="text-xl text-white bg-purple-600 px-8 py-3 rounded-xl font-semibold flex items-center gap-2 mx-auto"
+                    onClick={async () => {
+                      // Add a small delay to let user see the completion
+                      await new Promise(resolve => setTimeout(resolve, 800));
+                      
+                      // Add slide-down animation class to the completion UI
+                      const completionUI = document.querySelector('.lesson-completion-ui');
+                      if (completionUI) {
+                        completionUI.classList.add('slide-down');
+                      }
+                      
+                      // Wait for animation to complete, then navigate
+                      setTimeout(async () => {
+                        // Navigate to education page
+                        router.push('/education');
+                        
+                        // Keep completion page visible until education page is ready
+                        // The education page will handle the transition
+                      }, 500);
+                    }}
+                    className="text-xl text-white bg-purple-600 px-8 py-3 rounded-xl font-semibold flex items-center gap-2 mx-auto hover:bg-purple-700 transition-colors"
                   >
-                    Complete Lesson
+                    🎉 Complete Lesson
                     <ArrowRight className="h-5 w-5" />
                   </button>
                 </div>

@@ -77,6 +77,46 @@ body {
   }
 }
 
+/* Lesson completion slide-down animation */
+.lesson-completion-ui.slide-down {
+  animation: slideDown 0.5s ease-in-out forwards;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(50px);
+  }
+}
+
+/* Custom duration for smooth transitions */
+.duration-800 {
+  transition-duration: 800ms;
+}
+
+/* Lesson completion sweep animation */
+@keyframes sweepRight {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+  }
+}
+
+.lesson-sweep {
+  animation: sweepRight 1.2s ease-out forwards;
+}
+
+/* Number color transition */
+.number-transition {
+  transition: fill 0.8s ease-in-out 0.6s;
+}
+
 /* Ensure Quill lists display bullets and numbers */
 .ql-editor ul {
   list-style-type: disc !important;
