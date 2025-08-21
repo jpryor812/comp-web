@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { supabase, fetchQuizQuestions, fetchQuizOptions, fetchEducationLessons, fetchEducationParagraphs } from '@/utils/supabase';
-import { Trophy, ArrowRight, Check } from 'lucide-react';
+import { supabase, fetchQuizQuestions, fetchQuizOptions, fetchEducationLessons, fetchEducationParagraphs, fetchLessonQuotes } from '@/utils/supabase';
+import { Trophy, ArrowRight, Check, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function LessonPage() {
@@ -30,6 +30,8 @@ export default function LessonPage() {
   const [quiz, setQuiz] = useState<any>(null);
   const [savingCompletion, setSavingCompletion] = useState(false);
   const [showQuizOverlay, setShowQuizOverlay] = useState(false);
+  const [showLessonComplete, setShowLessonComplete] = useState(false);
+  const [lessonQuote, setLessonQuote] = useState<any>(null);
 
   // Function to trigger confetti
   const triggerConfetti = () => {
@@ -38,6 +40,28 @@ export default function LessonPage() {
       spread: 80,
       origin: { y: 0.65, x: 0.58 }
     });
+  };
+
+  // Function to show lesson completion
+  const showLessonCompletion = async () => {
+    try {
+      // Fetch a random quote for this lesson
+      const quote = await fetchLessonQuotes(params.id as string);
+      setLessonQuote(quote);
+      
+      // Show completion state
+      setShowLessonComplete(true);
+      
+      // Record lesson completion
+      const success = await recordLessonCompletion(params.id as string);
+      if (!success) {
+        console.error('Failed to record lesson completion');
+      }
+    } catch (error) {
+      console.error('Error showing lesson completion:', error);
+      // Still show completion even if quote fetch fails
+      setShowLessonComplete(true);
+    }
   };
 
   // Don't mark first paragraph as read initially - it should only be revealed after moving past it
@@ -217,6 +241,12 @@ export default function LessonPage() {
     currentStep = paragraphs.length + 1;
     totalSteps = paragraphs.length + 1; // paragraphs + quiz
   }
+  
+  if (showLessonComplete) {
+    // If lesson is complete, show 100%
+    currentStep = totalSteps;
+  }
+  
   const progressPercent = Math.min((currentStep / totalSteps) * 100, 100);
 
   return (
@@ -234,39 +264,40 @@ export default function LessonPage() {
       </div>
       {!showQuiz ? (
         <div className="flex gap-8">
-          {/* Main Content - Left Side */}
-          <div className="flex-1">
-            <div className="bg-white rounded-xl shadow-lg p-8 mb-6 relative overflow-hidden min-h-[400px] transition-all duration-500">
-              <h1 className={`text-2xl font-bold mb-4 transition-all duration-500 ${
-                showQuizOverlay ? 'opacity-0' : 'opacity-100'
-              }`}>{lesson.title}</h1>
-              
-              {/* Paragraph Content */}
-              <div className={`transition-all duration-500 ease-in-out min-h-[300px] ${
-                showQuizOverlay ? 'transform -translate-y-full opacity-0' : 'transform translate-y-0 opacity-100'
-              }`}>
-                {paragraphs.length > 0 ? (
-                  <>
-                    <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
-                      {paragraphs[currentParagraphIndex]?.content || 'No content available'}
+                    {/* Main Content - Left Side */}
+          {!showLessonComplete ? (
+            <div className="flex-1">
+              <div className="bg-white rounded-xl shadow-lg p-8 mb-6 relative overflow-hidden min-h-[400px] transition-all duration-500">
+                <h1 className={`text-2xl font-bold mb-4 transition-all duration-500 ${
+                  showQuizOverlay ? 'opacity-0' : 'opacity-100'
+                }`}>{lesson.title}</h1>
+                
+                {/* Paragraph Content */}
+                <div className={`transition-all duration-500 ease-in-out min-h-[300px] ${
+                  showQuizOverlay ? 'transform -translate-y-full opacity-0' : 'transform translate-y-0 opacity-100'
+                }`}>
+                  {paragraphs.length > 0 ? (
+                    <>
+                      <div className="prose text-lg" style={{ whiteSpace: 'pre-wrap' }}>
+                        {paragraphs[currentParagraphIndex]?.content || 'No content available'}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="prose text-lg text-gray-500">
+                      No paragraphs available for this lesson.
                     </div>
-                  </>
-                ) : (
-                  <div className="prose text-lg text-gray-500">
-                    No paragraphs available for this lesson.
-                  </div>
-                )}
-              </div>
-              
-              {/* Quiz Content */}
-              <div className={`absolute inset-0 p-8 transition-all duration-500 ease-in-out ${
-                showQuizOverlay ? 'transform translate-x-0 opacity-100' : 'transform -translate-x-full opacity-0'
-              }`}>
-                <div className="min-h-full flex flex-col">
-                  <div className="mb-6">
-                    <div className="text-2xl font-extrabold text-gray-900 mb-6">
-                      {questions[currentQuestionIdx]?.question_text || 'Loading question...'}
-                    </div>
+                  )}
+                </div>
+                
+                {/* Quiz Content */}
+                <div className={`absolute inset-0 p-8 transition-all duration-500 ease-in-out ${
+                  showQuizOverlay ? 'transform translate-x-0 opacity-100' : 'transform -translate-x-full opacity-0'
+                }`}>
+                  <div className="min-h-full flex flex-col">
+                    <div className="mb-6">
+                      <div className="text-2xl font-extrabold text-gray-900 mb-6">
+                        {questions[currentQuestionIdx]?.question_text || 'Loading question...'}
+                      </div>
                     <div className="flex flex-col gap-4">
                       {getOptions(questions[currentQuestionIdx]?.id || '').map(opt => (
                         <button
@@ -327,13 +358,9 @@ export default function LessonPage() {
                         const nextLessonId = allLessons[currentLessonIndex + 1].id;
                         router.push(`/lesson/${nextLessonId}`);
                       } else {
-                        // Only record lesson completion when we're actually at the end
-                        const success = await recordLessonCompletion(params.id as string);
-                        if (success) {
-                          alert('Chapter complete! 🎉');
-                        } else {
-                          alert('Failed to save lesson progress. Please try again.');
-                        }
+                        // Show lesson completion
+                        await showLessonCompletion();
+                        return;
                       }
                       return;
                     }
@@ -352,7 +379,7 @@ export default function LessonPage() {
                       return;
                     }
                     
-                    // If quiz is checked but incorrect, allow retry
+                    // If quiz is checked but incorrect, go back to paragraph
                     if (checked && !isCorrect) {
                       setShowQuizOverlay(false);
                       setCurrentQuestionIdx(0);
@@ -387,42 +414,57 @@ export default function LessonPage() {
                     return;
                   }
                   
-                  // If we're at the last paragraph and no quiz, record completion
-                  if (currentParagraphIndex === paragraphs.length - 1) {
-                    // No quiz, so record lesson completion first
-                    const success = await recordLessonCompletion(params.id as string);
-                    
-                    if (success) {
-                      if (
-                        currentLessonIndex !== -1 &&
-                        allLessons.length > 0 &&
-                        currentLessonIndex < allLessons.length - 1
-                      ) {
-                        // Go to the next lesson
-                        const nextLessonId = allLessons[currentLessonIndex + 1].id;
-                        router.push(`/lesson/${nextLessonId}`);
-                      } else {
-                        alert('Chapter complete! 🎉');
+                                        // If we're at the last paragraph and no quiz, show completion
+                      if (currentParagraphIndex === paragraphs.length - 1) {
+                        await showLessonCompletion();
+                        return;
                       }
-                    } else {
-                      alert('Failed to save lesson progress. Please try again.');
-                    }
-                  }
                 }}
               >
                 {savingCompletion ? 'Saving...' : 
                   showQuizOverlay && checked && isCorrect ? 'Next' : 
+                  showQuizOverlay && checked && !isCorrect ? 'Back' :
                   showQuizOverlay ? 'Check' : 'Next'}
                 {showQuizOverlay && checked && isCorrect ? <ArrowRight className="h-4 w-4" /> : 
+                 showQuizOverlay && checked && !isCorrect ? <ArrowLeft className="h-4 w-4" /> :
                  showQuizOverlay ? <Check className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
               </button>
             </div>
           </div>
+          ) : (
+            /* Lesson Completion UI */
+            <div className="flex-1">
+              <div className="text-center pt-16">
+                {lessonQuote && (
+                  <div className="mb-12 animate-fade-in-up">
+                    <blockquote className="text-4xl italic font-bold text-black leading-relaxed">
+                      {lessonQuote.content}
+                    </blockquote>
+                  </div>
+                )}
+                
+                <div className="animate-fade-in-up-delayed">
+
+                  <button
+                    onClick={() => router.push('/education')}
+                    className="text-xl text-white bg-purple-600 px-8 py-3 rounded-xl font-semibold flex items-center gap-2 mx-auto"
+                  >
+                    Complete Lesson
+                    <ArrowRight className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Notebook Panel - Right Side */}
-          <div className="w-[420px] flex-shrink-0">
+          <div className={`w-[420px] flex-shrink-0 transition-all duration-700 ease-out ${
+            showLessonComplete ? 'animate-slide-up-keypoints' : ''
+          }`}>
             <div className="bg-white rounded-xl shadow-lg p-4 border-2 border-gray-200">
-              <h3 className="text-lg font-bold mb-4 text-gray-800">📓 Key Points</h3>
+              <h3 className="text-lg font-bold mb-4 text-gray-800">
+                {showLessonComplete ? '📚 All Key Points' : '📓 Key Points'}
+              </h3>
               
               {/* Notebook Lines */}
               <div className="space-y-2">
@@ -430,16 +472,18 @@ export default function LessonPage() {
                   <div 
                     key={paragraph.id}
                     className={`relative p-2 rounded-lg transition-all duration-200 cursor-pointer ${
-                      index === currentParagraphIndex 
-                        ? 'bg-blue-50 border-2 border-blue-300 shadow-md' 
-                        : readParagraphs.has(index)
-                          ? 'bg-green-50 border border-green-200 hover:bg-green-100'
-                          : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
+                      showLessonComplete 
+                        ? 'bg-green-50 border border-green-200' // All completed when lesson is done
+                        : index === currentParagraphIndex 
+                          ? 'bg-blue-50 border-2 border-blue-300 shadow-md' 
+                          : readParagraphs.has(index)
+                            ? 'bg-green-50 border border-green-200 hover:bg-green-100'
+                            : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
                     }`}
                     onClick={() => {
-                      setCurrentParagraphIndex(index);
-                      // Only allow clicking to navigate, not to reveal key points prematurely
-                      // Key points are only revealed after moving past paragraphs
+                      if (!showLessonComplete) {
+                        setCurrentParagraphIndex(index);
+                      }
                     }}
                   >
                     {/* Notebook line background */}
@@ -449,27 +493,25 @@ export default function LessonPage() {
                     <div className="relative z-10">
                       <div className="flex items-start gap-3">
                         <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-semibold ${
-                          index === currentParagraphIndex 
-                            ? 'bg-blue-500 text-white' 
-                            : readParagraphs.has(index)
-                              ? 'bg-green-500 text-white'
-                              : 'bg-gray-300 text-gray-600'
+                          showLessonComplete 
+                            ? 'bg-green-500 text-white' // All completed
+                            : index === currentParagraphIndex 
+                              ? 'bg-blue-500 text-white' 
+                              : readParagraphs.has(index)
+                                ? 'bg-green-500 text-white'
+                                : 'bg-gray-300 text-gray-600'
                         }`}>
                           {index + 1}
                         </div>
                         <div className="flex-1">
                           <div className={`text-sm font-medium text-gray-800 leading-relaxed transition-all duration-700 ease-out ${
-                            index >= currentParagraphIndex
-                              ? 'blur-sm select-none opacity-60' 
-                              : readParagraphs.has(index)
-                                ? 'blur-0 opacity-100' 
-                                : 'blur-sm select-none opacity-60'
+                            showLessonComplete || readParagraphs.has(index) || index < currentParagraphIndex
+                              ? 'blur-0 opacity-100' // Show all key points when lesson is complete
+                              : 'blur-sm select-none opacity-60'
                           }`}>
-                            {index >= currentParagraphIndex 
-                              ? 'Key point will be revealed...' 
-                              : readParagraphs.has(index)
-                                ? (paragraph.main_idea || `Paragraph ${index + 1}`)
-                                : 'Key point will be revealed...'
+                            {showLessonComplete || readParagraphs.has(index) || index < currentParagraphIndex
+                              ? (paragraph.main_idea || `Paragraph ${index + 1}`)
+                              : 'Key point will be revealed...'
                             }
                           </div>
                         </div>

@@ -1985,6 +1985,27 @@ export async function fetchChallengeOptions() {
     }
   }
 
+  // Fetch lesson quotes
+  export async function fetchLessonQuotes(lessonId) {
+    try {
+      const { data, error } = await supabase
+        .from('lesson_quotes')
+        .select('*')
+        .eq('lesson_id', lessonId)
+        .single();
+
+      if (error) {
+        console.error('Error fetching lesson quotes:', error);
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Exception in fetchLessonQuotes:', error);
+      return null;
+    }
+  }
+
   // Get match scores for a job (for recruiters)
   export async function getJobMatchScores(jobId) {
     try {
