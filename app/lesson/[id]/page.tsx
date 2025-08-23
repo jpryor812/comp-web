@@ -32,6 +32,7 @@ export default function LessonPage() {
   const [showQuizOverlay, setShowQuizOverlay] = useState(false);
   const [showLessonComplete, setShowLessonComplete] = useState(false);
   const [lessonQuote, setLessonQuote] = useState<any>(null);
+  const [lessonReward, setLessonReward] = useState<number>(0);
 
   // Function to trigger confetti
   const triggerConfetti = () => {
@@ -41,6 +42,8 @@ export default function LessonPage() {
       origin: { y: 0.65, x: 0.58 }
     });
   };
+
+
 
   // Function to show lesson completion
   const showLessonCompletion = async () => {
@@ -158,10 +161,11 @@ export default function LessonPage() {
       // Fetch lesson
       const { data: lessonData } = await supabase
         .from('education_lessons')
-        .select('id, title, content, chapter_id, order_index')
+        .select('id, title, content, chapter_id, order_index, reward')
         .eq('id', params.id)
         .single();
       setLesson(lessonData);
+      setLessonReward(lessonData?.reward || 0);
 
       // Fetch paragraphs for this lesson
       const paragraphsData = await fetchEducationParagraphs(params.id as string);
@@ -464,17 +468,20 @@ export default function LessonPage() {
                       setTimeout(async () => {
                         // Navigate to education page
                         router.push('/education');
-                        
-                        // Keep completion page visible until education page is ready
-                        // The education page will handle the transition
                       }, 500);
                     }}
-                    className="text-xl text-white bg-purple-600 px-8 py-3 rounded-xl font-semibold flex items-center gap-2 mx-auto hover:bg-purple-700 transition-colors"
+                    className={`text-xl px-8 py-3 rounded-xl font-semibold flex items-center gap-2 mx-auto transition-colors ${
+                      lessonReward > 0 
+                        ? 'text-white bg-yellow-500 hover:bg-yellow-600' 
+                        : 'text-white bg-purple-600 hover:bg-purple-700'
+                    }`}
                   >
-                    🎉 Complete Lesson
+                    {lessonReward > 0 ? '🎉 Complete Level and Earn Reward' : '🎉 Complete Lesson'}
                     <ArrowRight className="h-5 w-5" />
                   </button>
                 </div>
+                
+
               </div>
             </div>
           )}

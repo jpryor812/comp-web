@@ -26,7 +26,7 @@ const generateContinuousStockChartPath = (chapters: EducationChapter[], lessonsB
     y: number;
     chapterIndex: number;
     lessonIndex: number;
-    lesson: { id: string; order_index: number; title: string };
+    lesson: { id: string; order_index: number; title: string; reward?: number };
   }> = [];
   
   let globalLessonIndex = 0;
@@ -71,7 +71,8 @@ const generateContinuousStockChartPath = (chapters: EducationChapter[], lessonsB
         lesson: {
           id: lesson.id,
           order_index: lesson.order_index,
-          title: lesson.title
+          title: lesson.title,
+          reward: lesson.reward
         }
       });
       
@@ -106,9 +107,12 @@ const LessonCircle = ({
   lessonIndex: number;
   totalLessonsInUnit: number;
 }) => {
-  // Determine lesson type based on position
+  // Determine lesson type based on reward value
   const isLastLesson = lessonIndex === totalLessonsInUnit - 1;
-  const isMoneyLesson = lessonIndex % 2 === 1; // Every other lesson (1, 3, 5, etc.)
+  const hasReward = lesson.reward && lesson.reward > 0;
+  const isMoneyLesson = hasReward; // Lessons with reward > 0 are money lessons
+  
+
   
   // Get appropriate colors based on lesson type
   let gradientColors = {
@@ -159,11 +163,11 @@ const LessonCircle = ({
             onClick={!isLocked ? onClick : undefined}
           />
           
-          {/* Green overlay star (sweeps in from left) */}
+          {/* Gold overlay star for final lessons with rewards, green for others */}
           {isCompleted && !isNewlyCompleted && (
             <path
               d={`M ${x} ${y-33.6} L ${x+9.6} ${y-9.6} L ${x+33.6} ${y-9.6} L ${x+14.4} ${y+9.6} L ${x+19.2} ${y+33.6} L ${x} ${y+19.2} L ${x-19.2} ${y+33.6} L ${x-14.4} ${y+9.6} L ${x-33.6} ${y-9.6} L ${x-9.6} ${y-9.6} Z`}
-              fill="#86efac"
+              fill={hasReward ? "#fde047" : "#86efac"}
               stroke="white"
               strokeWidth={3.6}
               className="lesson-sweep"
@@ -176,25 +180,33 @@ const LessonCircle = ({
             fill={`url(#inner-glow-${lesson.id})`}
             style={{ pointerEvents: 'none' }}
           />
-          {/* Bold number inside star */}
-          <text
-            x={x}
-            y={y + 9.6}
-            textAnchor="middle"
-            fontSize="21.6"
-            fontWeight="bold"
-            fill={isCompleted && !isNewlyCompleted ? "#3b82f6" : "white"}
-            className={isCompleted && !isNewlyCompleted ? "number-transition" : ""}
-            style={{ pointerEvents: 'none' }}
-          >
-            {lesson.order_index}
-          </text>
+          {/* Show coin icon for final lessons with rewards, number for others */}
+          {hasReward ? (
+            <foreignObject x={x-19.2} y={y-19.2} width={38.4} height={38.4}>
+              <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Coins size={28.8} color={isCompleted && !isNewlyCompleted ? "black" : "white"} />
+              </div>
+            </foreignObject>
+          ) : (
+            <text
+              x={x}
+              y={y + 9.6}
+              textAnchor="middle"
+              fontSize="21.6"
+              fontWeight="bold"
+              fill={isCompleted && !isNewlyCompleted ? "#3b82f6" : "white"}
+              className={isCompleted && !isNewlyCompleted ? "number-transition" : ""}
+              style={{ pointerEvents: 'none' }}
+            >
+              {lesson.order_index}
+            </text>
+          )}
           
           {/* Tooltip for star lessons */}
           <foreignObject x={x-60} y={y-80} width={120} height={60} style={{ pointerEvents: 'none' }}>
             <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
               <div className="font-bold text-blue-300">Unit Complete!</div>
-              {lesson.title}
+              {hasReward && <div className="text-yellow-400 font-bold">${lesson.reward} Reward</div>}
             </div>
           </foreignObject>
         </g>
@@ -240,7 +252,7 @@ const LessonCircle = ({
           {/* Coins icon */}
           <foreignObject x={x-19.2} y={y-19.2} width={38.4} height={38.4}>
             <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Coins size={28.8} color={isCompleted && !isNewlyCompleted ? "#3b82f6" : "white"} />
+              <Coins size={28.8} color={isCompleted && !isNewlyCompleted ? "black" : "white"} />
             </div>
           </foreignObject>
           
@@ -248,7 +260,7 @@ const LessonCircle = ({
           <foreignObject x={x-80} y={y-80} width={160} height={60} style={{ pointerEvents: 'none' }}>
             <div className="bg-gray-800 text-yellow-400 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
               <div className="font-bold text-yellow-300">Dividend Level</div>
-              {lesson.title}
+              <div className="text-yellow-400 font-bold">${lesson.reward} Reward</div>
             </div>
           </foreignObject>
         </g>
@@ -305,12 +317,6 @@ const LessonCircle = ({
             {lesson.order_index}
           </text>
           
-          {/* Tooltip for regular lessons */}
-          <foreignObject x={x-60} y={y-80} width={120} height={60} style={{ pointerEvents: 'none' }}>
-            <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-center">
-              {lesson.title}
-            </div>
-          </foreignObject>
         </g>
       )}
       
@@ -337,6 +343,8 @@ export default function EducationPage() {
   const [loading, setLoading] = useState(true);
   const [pageReady, setPageReady] = useState(false);
   const [currentUnit, setCurrentUnit] = useState<string>('');
+  const [totalReward, setTotalReward] = useState(0);
+  const [earnedReward, setEarnedReward] = useState(0);
   const [scrollX, setScrollX] = useState(0);
 
   // Calculate total lessons completed and stats from real data
@@ -398,6 +406,21 @@ export default function EducationPage() {
         // Check for newly completed lessons (no confetti)
         const previousCompleted = completedLessons;
         const newlyCompleted = Array.from(completedLessonIds).filter(id => !previousCompleted.has(id));
+
+        // Calculate total and earned rewards
+        let totalRewardAmount = 0;
+        let earnedRewardAmount = 0;
+        
+        lessonsData.forEach((lesson: any) => {
+          const lessonReward = lesson.reward || 0;
+          totalRewardAmount += lessonReward;
+          if (completedLessonIds.has(lesson.id)) {
+            earnedRewardAmount += lessonReward;
+          }
+        });
+        
+        setTotalReward(totalRewardAmount);
+        setEarnedReward(earnedRewardAmount);
 
         // Group lessons by chapter_id and add completion status
         const grouped: { [chapterId: string]: any[] } = {};
@@ -676,7 +699,7 @@ export default function EducationPage() {
                               </div>
                               <div className="flex items-center space-x-2">
                                 <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
-                                <span className="text-sm font-bold text-yellow-600">${Math.max(0, 100 - completedCount * 2)}</span>
+                                <span className="text-sm font-bold text-yellow-600">${Math.max(0, totalReward - earnedReward)}</span>
                                 <span className="text-xs text-gray-600">left to earn</span>
                               </div>
                             </div>

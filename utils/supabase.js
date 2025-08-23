@@ -277,7 +277,7 @@ export async function fetchChallengeOptions() {
   export async function fetchEducationLessons() {
     const { data, error } = await supabase
       .from('education_lessons')
-      .select('id, chapter_id, title, content, order_index')
+      .select('id, chapter_id, title, content, order_index, reward')
       .order('order_index', { ascending: true });
 
     if (error) {
@@ -1371,6 +1371,184 @@ export async function fetchChallengeOptions() {
     } catch (error) {
       console.error('💥 Exception in getUserCompletedChallenges:', error);
       return { success: false, error: 'Failed to fetch completed challenges' };
+    }
+  }
+
+  // Get total number of education modules (chapters) available
+  export async function getTotalEducationModules() {
+    try {
+      const { data, error } = await supabase
+        .from('education_chapters')
+        .select('id')
+        .order('order_index', { ascending: true });
+
+      if (error) {
+        console.error('❌ Error fetching total education modules:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, totalModules: data?.length || 0 };
+    } catch (error) {
+      console.error('💥 Exception in getTotalEducationModules:', error);
+      return { success: false, error: 'Failed to fetch total education modules' };
+    }
+  }
+
+  // Get user's completed education modules count
+  export async function getUserCompletedEducationModules() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in getUserCompletedEducationModules:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      // Get all chapters
+      const { data: allChapters, error: chaptersError } = await supabase
+        .from('education_chapters')
+        .select('id')
+        .order('order_index', { ascending: true });
+
+      if (chaptersError) {
+        console.error('❌ Error fetching chapters:', chaptersError);
+        return { success: false, error: chaptersError.message };
+      }
+
+      if (!allChapters || allChapters.length === 0) {
+        return { success: true, completedModules: 0, totalModules: 0 };
+      }
+
+      // Get user's completed lessons
+      const { data: completedLessons, error: lessonsError } = await supabase
+        .from('education_user_progress')
+        .select(`
+          lesson_id,
+          education_lessons!inner(
+            chapter_id
+          )
+        `)
+        .eq('user_id', user.id)
+        .eq('completed', true);
+
+      if (lessonsError) {
+        console.error('❌ Error fetching completed lessons:', lessonsError);
+        return { success: false, error: lessonsError.message };
+      }
+
+      // Count unique chapters that have at least one completed lesson
+      const completedChapterIds = new Set();
+      completedLessons?.forEach(progress => {
+        if (progress.education_lessons?.chapter_id) {
+          completedChapterIds.add(progress.education_lessons.chapter_id);
+        }
+      });
+
+      return { 
+        success: true, 
+        completedModules: completedChapterIds.size,
+        totalModules: allChapters.length
+      };
+    } catch (error) {
+      console.error('💥 Exception in getUserCompletedEducationModules:', error);
+      return { success: false, error: 'Failed to fetch completed education modules' };
+    }
+  }
+
+  // Get total number of challenges available
+  export async function getTotalChallenges() {
+    try {
+      const { data, error } = await supabase
+        .from('challenges')
+        .select('id')
+        .order('category', { ascending: true })
+        .order('difficulty', { ascending: true });
+
+      if (error) {
+        console.error('❌ Error fetching total challenges:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, totalChallenges: data?.length || 0 };
+    } catch (error) {
+      console.error('💥 Exception in getTotalChallenges:', error);
+      return { success: false, error: 'Failed to fetch total challenges' };
+    }
+  }
+
+  // Get user's completed challenges count
+  export async function getUserCompletedChallengesCount() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in getUserCompletedChallengesCount:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      const { data, error } = await supabase
+        .from('challenge_results')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('completed', true);
+
+      if (error) {
+        console.error('❌ Error fetching completed challenges count:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, completedChallenges: data?.length || 0 };
+    } catch (error) {
+      console.error('💥 Exception in getUserCompletedChallengesCount:', error);
+      return { success: false, error: 'Failed to fetch completed challenges count' };
+    }
+  }
+
+  // Get user's total earned rewards from completed lessons
+  export async function getUserEarnedRewards() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in getUserEarnedRewards:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      // Get user's completed lessons with their rewards
+      const { data: completedLessons, error } = await supabase
+        .from('education_user_progress')
+        .select(`
+          lesson_id,
+          education_lessons!inner(
+            id,
+            title,
+            reward
+          )
+        `)
+        .eq('user_id', user.id)
+        .eq('completed', true);
+
+      if (error) {
+        console.error('❌ Error fetching completed lessons with rewards:', error);
+        return { success: false, error: error.message };
+      }
+
+      // Calculate total rewards (only count lessons that actually have rewards)
+      const totalRewards = completedLessons?.reduce((total, progress) => {
+        const lesson = progress.education_lessons;
+        if (lesson && lesson.reward && typeof lesson.reward === 'number') {
+          return total + lesson.reward;
+        }
+        return total;
+      }, 0) || 0;
+
+      console.log('💰 User earned rewards calculation:', {
+        completedLessonsCount: completedLessons?.length || 0,
+        lessonsWithRewards: completedLessons?.filter(p => p.education_lessons?.reward)?.length || 0,
+        totalRewards
+      });
+
+      return { success: true, totalRewards };
+    } catch (error) {
+      console.error('💥 Exception in getUserEarnedRewards:', error);
+      return { success: false, error: 'Failed to fetch earned rewards' };
     }
   }
 
