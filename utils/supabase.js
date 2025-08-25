@@ -56,7 +56,7 @@ export async function getCurrentUser() {
 export function hasRouteAccess(userType, route) {
   const studentRoutes = [
     '/', '/dashboard', '/portfolio', '/invest', '/stocks', '/challenges', '/education', 
-    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview', '/careers', '/messages', '/wealth-calculator'
+    '/lesson', '/compete', '/leaderboard', '/profile', '/dcf-builder', '/investment-thesis-preview', '/careers', '/messages', '/wealth-calculator', '/journal'
   ];
   
   const recruiterRoutes = [
@@ -1499,6 +1499,91 @@ export async function fetchChallengeOptions() {
     } catch (error) {
       console.error('💥 Exception in getUserCompletedChallengesCount:', error);
       return { success: false, error: 'Failed to fetch completed challenges count' };
+    }
+  }
+
+  // Get user's journal entries (completed lessons with key points)
+  export async function getUserJournalEntries() {
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Auth error in getUserJournalEntries:', authError);
+        return { success: false, error: 'Not authenticated' };
+      }
+
+      console.log('🔍 Fetching journal entries for user:', user.id);
+
+      // Get user's completed lessons with lesson details
+      const { data: completedLessons, error: lessonsError } = await supabase
+        .from('education_user_progress')
+        .select(`
+          lesson_id,
+          updated_at,
+          education_lessons!inner(
+            id,
+            chapter_id,
+            title,
+            content,
+            order_index,
+            reward
+          )
+        `)
+        .eq('user_id', user.id)
+        .eq('completed', true)
+        .order('updated_at', { ascending: true });
+
+      if (lessonsError) {
+        console.error('❌ Error fetching completed lessons:', lessonsError);
+        return { success: false, error: lessonsError.message };
+      }
+
+      // Get key points for all completed lessons
+      const journalEntries = [];
+      
+      for (const progress of completedLessons || []) {
+        const lesson = progress.education_lessons;
+        if (lesson) {
+          // Fetch key points for this lesson
+          const { data: paragraphs, error: paragraphsError } = await supabase
+            .from('education_paragraphs')
+            .select('main_idea, order_index')
+            .eq('lesson_id', lesson.id)
+            .not('main_idea', 'is', null)
+            .order('order_index', { ascending: true });
+
+          if (!paragraphsError) {
+            const keyPoints = paragraphs
+              ?.map((p, index) => ({
+                text: p.main_idea,
+                paragraphIndex: p.order_index - 1 // Convert to 0-based index
+              }))
+              .filter(p => p.text) || [];
+
+            journalEntries.push({
+              lesson: {
+                id: lesson.id,
+                chapter_id: lesson.chapter_id,
+                title: lesson.title,
+                content: lesson.content,
+                order_index: lesson.order_index,
+                reward: lesson.reward
+              },
+              keyPoints,
+              completedAt: progress.updated_at
+            });
+          }
+        }
+      }
+
+      console.log('✅ getUserJournalEntries result:', {
+        entriesCount: journalEntries.length,
+        entries: journalEntries
+      });
+
+      return { success: true, journalEntries };
+    } catch (error) {
+      console.error('💥 Exception in getUserJournalEntries:', error);
+      return { success: false, error: 'Failed to fetch journal entries' };
     }
   }
 

@@ -56,6 +56,26 @@ export function fetchEducationLessons(): Promise<Array<{
   reward: number;
 }>>;
 
+export function getUserJournalEntries(): Promise<{
+  success: boolean;
+  journalEntries?: Array<{
+    lesson: {
+      id: string;
+      chapter_id: string;
+      title: string;
+      content: string;
+      order_index: number;
+      reward?: number;
+    };
+    keyPoints: Array<{
+      text: string;
+      paragraphIndex: number;
+    }>;
+    completedAt: string;
+  }>;
+  error?: string;
+}>;
+
 export function fetchQuizQuestions(lessonId: string): Promise<any>;
 
 export function fetchQuizOptions(questionIds: string[]): Promise<any>;

@@ -170,7 +170,22 @@ export default function LessonPage() {
       // Fetch paragraphs for this lesson
       const paragraphsData = await fetchEducationParagraphs(params.id as string);
       setParagraphs(paragraphsData);
-      setCurrentParagraphIndex(0);
+      
+      // Check for paragraph index in URL search params
+      const urlParams = new URLSearchParams(window.location.search);
+      const paragraphIndex = urlParams.get('paragraph');
+      if (paragraphIndex && !isNaN(Number(paragraphIndex))) {
+        const index = Math.min(Number(paragraphIndex), paragraphsData.length - 1);
+        setCurrentParagraphIndex(index);
+        // Mark all paragraphs up to this index as read
+        const readSet = new Set<number>();
+        for (let i = 0; i <= index; i++) {
+          readSet.add(i);
+        }
+        setReadParagraphs(readSet);
+      } else {
+        setCurrentParagraphIndex(0);
+      }
 
       // Fetch all lessons in this chapter
       if (lessonData?.chapter_id) {

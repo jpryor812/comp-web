@@ -22,6 +22,7 @@ import {
   Calendar,
   Calculator,
   CreditCard,
+  BookText,
 } from 'lucide-react';
 import MessageCountBadge from './MessageCountBadge';
 
@@ -32,6 +33,7 @@ interface SidebarProps {
 const studentNavLinks = [
   { name: 'Dashboard', href: '/', icon: Home, color: 'text-blue-500' },
   { name: 'Learn', href: '/education', icon: BookOpen, color: 'text-purple-500' },
+  { name: 'Journal', href: '/journal', icon: BookText, color: 'text-indigo-500' },
   { name: 'Challenges', href: '/challenges', icon: Target, color: 'text-orange-500' },
   { name: 'Invest', href: '/invest', icon: TrendingUp, color: 'text-emerald-500' },
   { name: 'Wealth Calculator', href: '/wealth-calculator', icon: Calculator, color: 'text-yellow-500' },
